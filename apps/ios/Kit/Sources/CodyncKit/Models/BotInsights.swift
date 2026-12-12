@@ -329,6 +329,7 @@ public struct BotInsights: Decodable, Sendable {
     public let teamboard: InsightTeamBoard
     public let sheetedit: InsightSheetEdit
     public let devicenotices: InsightDeviceNotices
+    public let presence: InsightPresence
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -839,6 +840,97 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of availability, written lines and agent faces.
+public struct InsightPresence: Decodable, Sendable {
+    public struct Choice: Decodable, Sendable {
+        public let choice: String
+        public let presence: String
+    }
+    public struct Suggestion: Decodable, Sendable {
+        public let key: String
+        public let emoji: String
+        public let until: String
+        public let availability: String
+    }
+    public struct Until: Decodable, Sendable {
+        public let never: Int64?
+        public let m30: Int64?
+        public let h1: Int64?
+        public let h2: Int64?
+        public let h4: Int64?
+        public let today: Int64?
+        public let week: Int64?
+    }
+    public struct Draft: Decodable, Sendable {
+        public let availability: String
+        public let emoji: String?
+        public let text: String
+        public let until: String?
+    }
+    public struct LineText: Decodable, Sendable {
+        public let emoji: String
+        public let plain: String
+    }
+    public struct Faces: Decodable, Sendable {
+        public let busy: String
+        public let held: String
+        public let out: String
+        public let waiting: String
+        public let working: String
+        public let free: String
+        public let runKeeps: String
+        public let noAi: String
+        public let noAiFlag: Bool
+    }
+    public struct Why: Decodable, Sendable {
+        public let out: String?
+        public let offline: String?
+        public let noAi: String?
+        public let work: String?
+        public let off: Bool
+    }
+    public struct Lines: Decodable, Sendable {
+        public let work: String?
+        public let line: String?
+        public let why: String?
+        public let none: String?
+    }
+    public struct Live: Decodable, Sendable {
+        public let future: Bool
+        public let past: Bool
+        public let never: Bool
+    }
+    public struct Words: Decodable, Sendable {
+        public let online: String
+        public let idle: String
+        public let waiting: String
+    }
+    public struct Notices: Decodable, Sendable {
+        public let outOfOffice: Bool
+        public let budget: Bool
+        public let other: Bool
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let availability: [Choice]
+    public let readBack: [String]
+    public let suggestions: [Suggestion]
+    public let until: Until
+    public let draft: Draft
+    public let suggestion: Bool
+    public let other: Bool
+    public let text: LineText
+    public let faces: Faces
+    public let why: Why
+    public let lines: Lines
+    public let live: Live
+    public let words: Words
+    public let notices: Notices
     public let line: String
     public let summary: [InsightSummaryRow]
 }

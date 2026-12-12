@@ -87,7 +87,7 @@ impl Check {
 }
 
 /// The epoch millisecond of local midnight for the day `now` falls on.
-fn day_start(now: i64, offset: i64) -> i64 {
+pub fn day_start(now: i64, offset: i64) -> i64 {
     let local = now + offset * MINUTE_MS;
     let midnight = local - local.rem_euclid(DAY_MS);
     midnight - offset * MINUTE_MS

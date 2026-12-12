@@ -1062,6 +1062,14 @@ import com.codync.android.design.*
                 row { ValueRow("Waiting", devicenotices.waits.waiting?.device ?: "—") }
                 row { ValueRow("Hosts", devicenotices.devices.hosts.joinToString(", ").ifEmpty { "—" }) }
             }
+            val presence = insights.presence
+            CardSection("Presence") {
+                row { Text(presence.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Availability", presence.availability.joinToString(" · ") { "${it.choice} → ${it.presence}" }) }
+                row { ValueRow("Draft", "${presence.draft.availability} · ${presence.draft.emoji ?: ""} ${presence.draft.text}") }
+                row { ValueRow("Faces", "${presence.faces.working} · ${presence.faces.waiting} · ${presence.faces.held}") }
+                row { ValueRow("Words", "${presence.words.online} · ${presence.words.idle} · ${presence.words.waiting}") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

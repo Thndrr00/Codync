@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Presencia de agentes-chat (24 adiciones + UI en 4 clientes)
+
+`bdots_presence_board.rs` añade 15 helpers, 3 constantes y 6 tipos adaptados de `apps/mobile/src/features/status/logic.ts`
+y `packages/client/src/lib/presence.ts` de **agentes-chat** (Apache 2.0): lo que una persona elige. La disponibilidad
+(auto, ausente, ocupado, fuera, oculto) y cómo se aparece con cada una; lo que se lee de cómo apareces; el borrador con su
+emoji, su línea y hasta cuándo dura; si el borrador es una de las sugerencias tal como se eligió. Cuándo se borra una
+línea: media hora, una, dos o cuatro horas, al final del día local (23:59) o hasta el domingo por la noche. Las caras de
+un agente: retenido, fuera de la oficina, sin IA, esperando por ti, trabajando, inactivo o libre; un run que esta app oye
+lo mantiene trabajando salvo que los operadores lo retengan, y estar trabajando implica IA. También: por qué está apagado
+(`out`, `offline`, `noAi`), qué línea lleva en una lista (su trabajo, su línea o el porqué), una línea caducada que ya no
+se lee, y la palabra de cada cara. Reutiliza el inicio del día local de `bdots_reminders`. El endpoint `botInsights` añade
+el campo `presence`; la sección «Presence» se muestra en los cuatro clientes.
+
 ## Dispositivos de agentes-chat (21 adiciones + UI en 4 clientes)
 
 `bdots_device_notices.rs` añade 12 helpers, 4 constantes y 5 tipos adaptados de `apps/mobile/src/features/devices/logic.ts`

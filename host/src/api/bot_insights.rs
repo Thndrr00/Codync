@@ -8835,6 +8835,11 @@ fn device_notices_view() -> Value {
     crate::bdots_device_notices::view()
 }
 
+/// Availability, written lines and agent faces, from agentes-chat's presence.
+fn presence_board_view() -> Value {
+    crate::bdots_presence_board::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9217,6 +9222,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "teamboard": team_board_view(),
         "sheetedit": sheet_edit_view(),
         "devicenotices": device_notices_view(),
+        "presence": presence_board_view(),
         "description": description,
         "model": model,
         "provider": provider,

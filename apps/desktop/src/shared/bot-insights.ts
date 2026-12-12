@@ -488,6 +488,46 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightPresence {
+  headline: string
+  tone: string
+  icon: string
+  availability: { choice: string; presence: string }[]
+  readBack: string[]
+  suggestions: { key: string; emoji: string; until: string; availability: string }[]
+  until: {
+    never: number | null
+    m30: number | null
+    h1: number | null
+    h2: number | null
+    h4: number | null
+    today: number | null
+    week: number | null
+  }
+  draft: { availability: string; emoji: string | null; text: string; until: string | null }
+  suggestion: boolean
+  other: boolean
+  text: { emoji: string; plain: string }
+  faces: {
+    busy: string
+    held: string
+    out: string
+    waiting: string
+    working: string
+    free: string
+    runKeeps: string
+    noAi: string
+    noAiFlag: boolean
+  }
+  why: { out: string | null; offline: string | null; noAi: string | null; work: string | null; off: boolean }
+  lines: { work: string | null; line: string | null; why: string | null; none: string | null }
+  live: { future: boolean; past: boolean; never: boolean }
+  words: { online: string; idle: string; waiting: string }
+  notices: { outOfOffice: boolean; budget: boolean; other: boolean }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightDeviceNotices {
   headline: string
   tone: string
@@ -5983,6 +6023,7 @@ export interface BotInsights {
   teamboard: InsightTeamBoard
   sheetedit: InsightSheetEdit
   devicenotices: InsightDeviceNotices
+  presence: InsightPresence
   routines: InsightRoutine[]
   usage: {
     used: number

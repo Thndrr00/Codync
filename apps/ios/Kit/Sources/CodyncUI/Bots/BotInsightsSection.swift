@@ -546,6 +546,10 @@ struct BotInsightsSection: View {
                     Text(devicenotices.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Device")): \(devicenotices.notices.join?.device ?? "—") · \(L10n.tr("Tool")) \(devicenotices.notices.tool?.tool ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Waiting")): \(devicenotices.waits.waiting?.device ?? "—") · \(L10n.tr("Hosts")) \(devicenotices.devices.hosts.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let presence = insights.presence
+                    Text(presence.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Draft")): \(presence.draft.availability) · \(presence.draft.emoji ?? "") \(presence.draft.text) · \(presence.suggestion ? "✓" : "—")").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Faces")): \(presence.faces.working) · \(presence.faces.waiting) · \(presence.faces.noAi) · \(L10n.tr("Words")) \(presence.words.idle)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

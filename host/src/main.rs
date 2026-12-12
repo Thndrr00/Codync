@@ -230,6 +230,7 @@ mod bdots_plans;
 mod bdots_plugins;
 mod bdots_portfolio;
 mod bdots_power;
+mod bdots_presence_board;
 mod bdots_profile;
 mod bdots_promo;
 mod bdots_prompt_actions;

@@ -331,7 +331,8 @@ data class BotInsights(
     val dashboardkinds: InsightDashboardKinds = InsightDashboardKinds(),
     val teamboard: InsightTeamBoard = InsightTeamBoard(),
     val sheetedit: InsightSheetEdit = InsightSheetEdit(),
-    val devicenotices: InsightDeviceNotices = InsightDeviceNotices(),    val routines: List<InsightRoutine> = emptyList(),
+    val devicenotices: InsightDeviceNotices = InsightDeviceNotices(),
+    val presence: InsightPresence = InsightPresence(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -620,6 +621,62 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of availability, written lines and agent faces. */
+@Serializable
+data class InsightPresence(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val availability: List<Choice> = emptyList(), val readBack: List<String> = emptyList(),
+    val suggestions: List<Suggestion> = emptyList(), val until: Until = Until(),
+    val draft: Draft = Draft(), val suggestion: Boolean = false, val other: Boolean = false,
+    val text: LineText = LineText(), val faces: Faces = Faces(), val why: Why = Why(),
+    val lines: Lines = Lines(), val live: Live = Live(), val words: Words = Words(),
+    val notices: Notices = Notices(), val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Choice(val choice: String = "", val presence: String = "")
+
+    @Serializable
+    data class Suggestion(val key: String = "", val emoji: String = "", val until: String = "", val availability: String = "")
+
+    @Serializable
+    data class Until(
+        val never: Long? = null, val m30: Long? = null, val h1: Long? = null,
+        val h2: Long? = null, val h4: Long? = null, val today: Long? = null, val week: Long? = null,
+    )
+
+    @Serializable
+    data class Draft(val availability: String = "", val emoji: String? = null, val text: String = "", val until: String? = null)
+
+    @Serializable
+    data class LineText(val emoji: String = "", val plain: String = "")
+
+    @Serializable
+    data class Faces(
+        val busy: String = "", val held: String = "", val out: String = "", val waiting: String = "",
+        val working: String = "", val free: String = "", val runKeeps: String = "",
+        val noAi: String = "", val noAiFlag: Boolean = false,
+    )
+
+    @Serializable
+    data class Why(
+        val out: String? = null, val offline: String? = null, val noAi: String? = null,
+        val work: String? = null, val off: Boolean = false,
+    )
+
+    @Serializable
+    data class Lines(val work: String? = null, val line: String? = null, val why: String? = null, val none: String? = null)
+
+    @Serializable
+    data class Live(val future: Boolean = false, val past: Boolean = false, val never: Boolean = false)
+
+    @Serializable
+    data class Words(val online: String = "", val idle: String = "", val waiting: String = "")
+
+    @Serializable
+    data class Notices(val outOfOffice: Boolean = false, val budget: Boolean = false, val other: Boolean = false)
+}
 
 /** A host-computed summary of device notices, waits and setup steps. */
 @Serializable
