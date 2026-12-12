@@ -1070,6 +1070,14 @@ import com.codync.android.design.*
                 row { ValueRow("Faces", "${presence.faces.working} · ${presence.faces.waiting} · ${presence.faces.held}") }
                 row { ValueRow("Words", "${presence.words.online} · ${presence.words.idle} · ${presence.words.waiting}") }
             }
+            val docedit = insights.docedit
+            CardSection("Document editor") {
+                row { Text(docedit.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Runs", "${docedit.runs.text} → ${docedit.runs.slice}") }
+                row { ValueRow("Diff", docedit.diff.middle?.let { "at ${it.at} + ${it.insert}" } ?: "—") }
+                row { ValueRow("Styles", docedit.styles.joinToString(", ")) }
+                row { ValueRow("Numbers", docedit.blocks.numbers.joinToString(" · ") { "${it.id}:${it.number}" }.ifEmpty { "—" }) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

@@ -332,7 +332,8 @@ data class BotInsights(
     val teamboard: InsightTeamBoard = InsightTeamBoard(),
     val sheetedit: InsightSheetEdit = InsightSheetEdit(),
     val devicenotices: InsightDeviceNotices = InsightDeviceNotices(),
-    val presence: InsightPresence = InsightPresence(),    val routines: List<InsightRoutine> = emptyList(),
+    val presence: InsightPresence = InsightPresence(),
+    val docedit: InsightDocEdit = InsightDocEdit(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -621,6 +622,56 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of a live document's text changes, marks and block styles. */
+@Serializable
+data class InsightDocEdit(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val styles: List<String> = emptyList(), val runs: Runs = Runs(), val diff: Diff = Diff(),
+    val blocks: Blocks = Blocks(), val ask: Ask = Ask(), val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Mark(val name: String = "", val kind: String = "")
+
+    @Serializable
+    data class Runs(
+        val text: String = "", val slice: String = "", val bold: Boolean = false,
+        val marks: List<Mark> = emptyList(), val hasBold: Boolean = false, val hasItalic: Boolean = false,
+        val added: List<Mark> = emptyList(), val removed: List<String> = emptyList(), val hashed: String = "",
+    )
+
+    @Serializable
+    data class TextDiff(val at: Long = 0, val remove: Long = 0, val insert: String = "")
+
+    @Serializable
+    data class Diff(
+        val append: TextDiff? = null, val middle: TextDiff? = null, val same: Long? = null,
+        val caretBefore: Long? = null, val caretInside: Long? = null, val caretAfter: Long? = null,
+    )
+
+    @Serializable
+    data class Block(
+        val id: String? = null, val style: String? = null,
+        val editable: Boolean = false, val text: String = "",
+    )
+
+    @Serializable
+    data class Numbered(val id: String = "", val number: Long = 0)
+
+    @Serializable
+    data class Blocks(
+        val list: List<Block> = emptyList(), val picture: Block = Block(), val quote: Block = Block(),
+        val heading: Block = Block(), val code: Block = Block(), val bullet: Block = Block(),
+        val unquote: Block = Block(), val numbers: List<Numbered> = emptyList(),
+    )
+
+    @Serializable
+    data class Selection(val label: String = "", val block: String = "", val text: String? = null)
+
+    @Serializable
+    data class Ask(val selection: Selection? = null, val whole: String? = null, val nobody: String? = null)
+}
 
 /** A host-computed summary of availability, written lines and agent faces. */
 @Serializable

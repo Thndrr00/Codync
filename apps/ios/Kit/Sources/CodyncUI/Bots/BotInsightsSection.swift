@@ -550,6 +550,10 @@ struct BotInsightsSection: View {
                     Text(presence.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Draft")): \(presence.draft.availability) · \(presence.draft.emoji ?? "") \(presence.draft.text) · \(presence.suggestion ? "✓" : "—")").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Faces")): \(presence.faces.working) · \(presence.faces.waiting) · \(presence.faces.noAi) · \(L10n.tr("Words")) \(presence.words.idle)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let docedit = insights.docedit
+                    Text(docedit.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Runs")): \(docedit.runs.text) → \(docedit.runs.slice) · \(L10n.tr("Styles")) \(docedit.styles.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Numbers")): \(docedit.blocks.numbers.map { $0.id + ":" + String($0.number) }.joined(separator: " · "))").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

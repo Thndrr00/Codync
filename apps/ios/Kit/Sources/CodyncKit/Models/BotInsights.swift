@@ -330,6 +330,7 @@ public struct BotInsights: Decodable, Sendable {
     public let sheetedit: InsightSheetEdit
     public let devicenotices: InsightDeviceNotices
     public let presence: InsightPresence
+    public let docedit: InsightDocEdit
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -840,6 +841,78 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of a live document's text changes, marks and block styles.
+public struct InsightDocEdit: Decodable, Sendable {
+    public struct Mark: Decodable, Sendable {
+        public let name: String
+        public let kind: String
+    }
+    public struct Runs: Decodable, Sendable {
+        public let text: String
+        public let slice: String
+        public let bold: Bool
+        public let marks: [Mark]
+        public let hasBold: Bool
+        public let hasItalic: Bool
+        public let added: [Mark]
+        public let removed: [String]
+        public let hashed: String
+    }
+    public struct TextDiff: Decodable, Sendable {
+        public let at: Int
+        public let remove: Int
+        public let insert: String
+    }
+    public struct Diff: Decodable, Sendable {
+        public let append: TextDiff?
+        public let middle: TextDiff?
+        public let same: Int?
+        public let caretBefore: Int?
+        public let caretInside: Int?
+        public let caretAfter: Int?
+    }
+    public struct Block: Decodable, Sendable {
+        public let id: String?
+        public let style: String?
+        public let editable: Bool
+        public let text: String
+    }
+    public struct Numbered: Decodable, Sendable {
+        public let id: String
+        public let number: Int
+    }
+    public struct Blocks: Decodable, Sendable {
+        public let list: [Block]
+        public let picture: Block
+        public let quote: Block
+        public let heading: Block
+        public let code: Block
+        public let bullet: Block
+        public let unquote: Block
+        public let numbers: [Numbered]
+    }
+    public struct Selection: Decodable, Sendable {
+        public let label: String
+        public let block: String
+        public let text: String?
+    }
+    public struct Ask: Decodable, Sendable {
+        public let selection: Selection?
+        public let whole: String?
+        public let nobody: String?
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let styles: [String]
+    public let runs: Runs
+    public let diff: Diff
+    public let blocks: Blocks
+    public let ask: Ask
     public let line: String
     public let summary: [InsightSummaryRow]
 }

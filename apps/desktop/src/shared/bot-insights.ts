@@ -488,6 +488,62 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightDocEdit {
+  headline: string
+  tone: string
+  icon: string
+  styles: string[]
+  runs: {
+    text: string
+    slice: string
+    bold: boolean
+    marks: { name: string; kind: string }[]
+    hasBold: boolean
+    hasItalic: boolean
+    added: { name: string; kind: string }[]
+    removed: string[]
+    hashed: string
+  }
+  diff: {
+    append: InsightTextDiff | null
+    middle: InsightTextDiff | null
+    same: number | null
+    caretBefore: number | null
+    caretInside: number | null
+    caretAfter: number | null
+  }
+  blocks: {
+    list: InsightDocEditBlock[]
+    picture: InsightDocEditBlock
+    quote: InsightDocEditBlock
+    heading: InsightDocEditBlock
+    code: InsightDocEditBlock
+    bullet: InsightDocEditBlock
+    unquote: InsightDocEditBlock
+    numbers: { id: string; number: number }[]
+  }
+  ask: {
+    selection: { label: string; block: string; text: string | null } | null
+    whole: string | null
+    nobody: string | null
+  }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightTextDiff {
+  at: number
+  remove: number
+  insert: string
+}
+
+export interface InsightDocEditBlock {
+  id: string | null
+  style: string | null
+  editable: boolean
+  text: string
+}
+
 export interface InsightPresence {
   headline: string
   tone: string
@@ -6024,6 +6080,7 @@ export interface BotInsights {
   sheetedit: InsightSheetEdit
   devicenotices: InsightDeviceNotices
   presence: InsightPresence
+  docedit: InsightDocEdit
   routines: InsightRoutine[]
   usage: {
     used: number

@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Documento en vivo de agentes-chat (25 adiciones + UI en 4 clientes)
+
+`bdots_doc_edit.rs` añade 17 helpers, 3 constantes y 5 tipos adaptados de `features/live-files/document/text.ts` y
+`logic.ts` de **agentes-chat** (Apache 2.0): editar las palabras de un documento en vivo carácter a carácter. El cambio
+**más pequeño** entre dos textos (lo que comparten en los extremos se queda) y dónde cae el cursor tras el tecleo de otro;
+un trozo de runs conservando sus marcas; las marcas que llevan las palabras (una marca que puede solaparse se guarda como
+`nombre--<hash>`, y se lee por su nombre) y poner o quitar una. El estilo de un bloque (párrafo, títulos, cita, código),
+su lista alternada (la misma otra vez vuelve a párrafo) y la cita; los números de una lista numerada contados por niveles
+consecutivos; y lo que «Preguntar a Atlas» cita de un bloque, con su etiqueta corta y el texto recortado. Una cita de
+varias partes se edita en un computador. Reutiliza `bdots_doc_blocks` solo como vecino (aquí se editan bloques vivos, no
+markdown). El endpoint `botInsights` añade el campo `docedit`; la sección «Document editor» se muestra en los cuatro
+clientes.
+
 ## Presencia de agentes-chat (24 adiciones + UI en 4 clientes)
 
 `bdots_presence_board.rs` añade 15 helpers, 3 constantes y 6 tipos adaptados de `apps/mobile/src/features/status/logic.ts`

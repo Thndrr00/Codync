@@ -107,6 +107,7 @@ mod bdots_digest;
 mod bdots_direct_apps;
 mod bdots_directory;
 mod bdots_doc_blocks;
+mod bdots_doc_edit;
 mod bdots_doc_sheets;
 mod bdots_dock_places;
 mod bdots_documents;
