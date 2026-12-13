@@ -488,6 +488,66 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightMadeIcon {
+  sky: string
+  color: string
+  look: string
+  pose: string
+}
+
+export interface InsightAppPage {
+  id: string
+  web: string
+  phone: string | null
+  may: string | null
+  label: string
+}
+
+export interface InsightAppShell {
+  headline: string
+  tone: string
+  icon: string
+  icons: string[]
+  defaultIcon: string
+  phoneIcon: string
+  made: {
+    skies: string[]
+    expressions: string[]
+    poses: string[]
+    faces: string[]
+    accessories: string[]
+    looks: string[]
+    default: InsightMadeIcon
+    count: number
+    first: InsightMadeIcon | null
+    last: InsightMadeIcon | null
+  }
+  madeId: string
+  parsed: InsightMadeIcon | null
+  leaningAccessory: InsightMadeIcon | null
+  facingAccessory: boolean
+  bad: {
+    prefix: InsightMadeIcon | null
+    sky: InsightMadeIcon | null
+    look: InsightMadeIcon | null
+    extra: InsightMadeIcon | null
+  }
+  names: { night: string; phone: string }
+  pages: InsightAppPage[]
+  page: InsightAppPage | null
+  missing: InsightAppPage | null
+  app: { yes: boolean; no: boolean }
+  paths: {
+    agent: string | null
+    channel: string | null
+    missingAgent: string | null
+    plain: string | null
+    none: string | null
+  }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightBillingLine {
   key: string
   plan: string | null
@@ -7039,6 +7099,7 @@ export interface BotInsights {
   liveblocks: InsightLiveBlocks
   fencedblocks: InsightFencedBlocks
   billingplans: InsightBillingPlans
+  appshell: InsightAppShell
   routines: InsightRoutine[]
   usage: {
     used: number

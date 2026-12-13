@@ -8940,6 +8940,11 @@ fn billing_plans_view() -> Value {
     crate::bdots_billing_plans::view()
 }
 
+/// The app as a person sees it: its icon choices and the screens a card opens.
+fn app_shell_view() -> Value {
+    crate::bdots_app_shell::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9343,6 +9348,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "liveblocks": live_blocks_view(),
         "fencedblocks": fenced_blocks_view(),
         "billingplans": billing_plans_view(),
+        "appshell": app_shell_view(),
         "description": description,
         "model": model,
         "provider": provider,

@@ -352,7 +352,8 @@ data class BotInsights(
     val artifacts: InsightArtifacts = InsightArtifacts(),
     val liveblocks: InsightLiveBlocks = InsightLiveBlocks(),
     val fencedblocks: InsightFencedBlocks = InsightFencedBlocks(),
-    val billingplans: InsightBillingPlans = InsightBillingPlans(),    val routines: List<InsightRoutine> = emptyList(),
+    val billingplans: InsightBillingPlans = InsightBillingPlans(),
+    val appshell: InsightAppShell = InsightAppShell(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -641,6 +642,55 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the app as a person sees it: its icon choices and the screens a card opens. */
+@Serializable
+data class InsightAppShell(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val icons: List<String> = emptyList(), val defaultIcon: String = "", val phoneIcon: String = "",
+    val made: Made = Made(), val madeId: String = "",
+    val parsed: MadeIcon? = null, val leaningAccessory: MadeIcon? = null,
+    val facingAccessory: Boolean = false, val bad: Bad = Bad(), val names: Names = Names(),
+    val pages: List<Page> = emptyList(), val page: Page? = null, val missing: Page? = null,
+    val app: Checks = Checks(), val paths: Paths = Paths(),
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class MadeIcon(val sky: String = "", val color: String = "", val look: String = "", val pose: String = "")
+
+    @Serializable
+    data class Page(
+        val id: String = "", val web: String = "", val phone: String? = null,
+        val may: String? = null, val label: String = "",
+    )
+
+    @Serializable
+    data class Made(
+        val skies: List<String> = emptyList(), val expressions: List<String> = emptyList(),
+        val poses: List<String> = emptyList(), val faces: List<String> = emptyList(),
+        val accessories: List<String> = emptyList(), val looks: List<String> = emptyList(),
+        @kotlinx.serialization.SerialName("default") val primary: MadeIcon = MadeIcon(),
+        val count: Long = 0, val first: MadeIcon? = null, val last: MadeIcon? = null,
+    )
+
+    @Serializable
+    data class Bad(
+        val prefix: MadeIcon? = null, val sky: MadeIcon? = null,
+        val look: MadeIcon? = null, val extra: MadeIcon? = null,
+    )
+
+    @Serializable
+    data class Names(val night: String = "", val phone: String = "")
+
+    @Serializable
+    data class Checks(val yes: Boolean = false, val no: Boolean = false)
+
+    @Serializable
+    data class Paths(
+        val agent: String? = null, val channel: String? = null, val missingAgent: String? = null,
+        val plain: String? = null, val none: String? = null,
+    )
+}
 
 /** A host-computed summary of a workspace's standing and plan: holds, the paid return, the offer and its discount. */
 @Serializable

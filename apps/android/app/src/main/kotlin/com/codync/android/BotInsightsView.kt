@@ -1237,6 +1237,15 @@ import com.codync.android.design.*
                 row { ValueRow("Discount", billingplans.discount?.let { "${it.percent}%" } ?: "—") }
                 row { ValueRow("Move", billingplans.move.joinToString(", ").ifEmpty { "—" }) }
             }
+            val appshell = insights.appshell
+            CardSection("App shell") {
+                row { Text(appshell.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Icons", appshell.icons.joinToString(", ")) }
+                row { ValueRow("Default", "${appshell.defaultIcon} · ${appshell.phoneIcon}") }
+                row { ValueRow("Made", appshell.madeId) }
+                row { ValueRow("Pages", appshell.pages.take(6).joinToString(", ") { it.id }) }
+                row { ValueRow("Path", appshell.paths.agent ?: "—") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

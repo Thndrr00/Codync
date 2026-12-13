@@ -630,6 +630,10 @@ struct BotInsightsSection: View {
                     Text(billingplans.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Holds")): \(billingplans.holds.joined(separator: ", ")) · \(L10n.tr("Paid")) \(billingplans.paid.plan ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Offer")): \(billingplans.offer?.name ?? "—") · \(L10n.tr("Discount")) \(billingplans.discount.map { "\($0.percent)%" } ?? "—") · \(L10n.tr("Move")) \(billingplans.move.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let appshell = insights.appshell
+                    Text(appshell.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Icons")): \(appshell.icons.joined(separator: ", ")) · \(L10n.tr("Default")) \(appshell.defaultIcon), \(appshell.phoneIcon)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Made")): \(appshell.madeId) · \(L10n.tr("Pages")) \(appshell.pages.count) · \(L10n.tr("Path")) \(appshell.paths.agent ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

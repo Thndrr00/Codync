@@ -29,6 +29,7 @@ mod bdots_anim;
 mod bdots_apierror;
 mod bdots_app_accounts;
 mod bdots_app_links;
+mod bdots_app_shell;
 mod bdots_app_update;
 mod bdots_appearance;
 mod bdots_approval_card;

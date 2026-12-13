@@ -706,6 +706,17 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Iconos y pantallas de la app de agentes-chat (24 adiciones + UI en 4 clientes)
+
+`bdots_app_shell.rs` añade 14 helpers, 8 constantes y 2 tipos adaptados de `lib/app-icons.ts` y `lib/app-pages.ts` de
+**agentes-chat** (Apache 2.0): la app tal como la ve una persona. Los iconos que elige (los que trae la app y los que se
+hacen en el teléfono: un cielo, uno de los colores de los agentes y una cara o un accesorio, de frente o asomándose), sus
+ids como el build nombra los archivos, y el icono que un id representa (un icono asomado lleva solo cara). Y las pantallas
+que abre el «Abrir» de una tarjeta: la dirección de cada página en la web y en el teléfono (o ninguna donde el teléfono no
+tiene esa pantalla), quién puede usarla y su título; una dirección con su agente o canal rellenados, o ninguna cuando
+necesita uno que la tarjeta no tiene. Reutiliza `bdots_agent_edit` para los colores, ojos y accesorios de los agentes. El
+endpoint `botInsights` añade el campo `appshell`; la sección «App shell» se muestra en los cuatro clientes.
+
 ## Facturación y planes de agentes-chat (25 adiciones + UI en 4 clientes)
 
 `bdots_billing_plans.rs` añade 14 helpers, 2 constantes y 9 tipos adaptados de `lib/billing.ts` de **agentes-chat** (Apache

@@ -350,6 +350,7 @@ public struct BotInsights: Decodable, Sendable {
     public let liveblocks: InsightLiveBlocks
     public let fencedblocks: InsightFencedBlocks
     public let billingplans: InsightBillingPlans
+    public let appshell: InsightAppShell
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -860,6 +861,76 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the app as a person sees it: its icon choices and the screens a card opens.
+public struct InsightAppShell: Decodable, Sendable {
+    public struct MadeIcon: Decodable, Sendable {
+        public let sky: String
+        public let color: String
+        public let look: String
+        public let pose: String
+    }
+    public struct Page: Decodable, Sendable {
+        public let id: String
+        public let web: String
+        public let phone: String?
+        public let may: String?
+        public let label: String
+    }
+    public struct Made: Decodable, Sendable {
+        public let skies: [String]
+        public let expressions: [String]
+        public let poses: [String]
+        public let faces: [String]
+        public let accessories: [String]
+        public let looks: [String]
+        public let `default`: MadeIcon
+        public let count: Int
+        public let first: MadeIcon?
+        public let last: MadeIcon?
+    }
+    public struct Bad: Decodable, Sendable {
+        public let prefix: MadeIcon?
+        public let sky: MadeIcon?
+        public let look: MadeIcon?
+        public let extra: MadeIcon?
+    }
+    public struct Names: Decodable, Sendable {
+        public let night: String
+        public let phone: String
+    }
+    public struct Checks: Decodable, Sendable {
+        public let yes: Bool
+        public let no: Bool
+    }
+    public struct Paths: Decodable, Sendable {
+        public let agent: String?
+        public let channel: String?
+        public let missingAgent: String?
+        public let plain: String?
+        public let none: String?
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let icons: [String]
+    public let defaultIcon: String
+    public let phoneIcon: String
+    public let made: Made
+    public let madeId: String
+    public let parsed: MadeIcon?
+    public let leaningAccessory: MadeIcon?
+    public let facingAccessory: Bool
+    public let bad: Bad
+    public let names: Names
+    public let pages: [Page]
+    public let page: Page?
+    public let missing: Page?
+    public let app: Checks
+    public let paths: Paths
     public let line: String
     public let summary: [InsightSummaryRow]
 }
