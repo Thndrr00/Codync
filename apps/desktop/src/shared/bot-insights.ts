@@ -488,6 +488,31 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightMissionTrack {
+  headline: string
+  tone: string
+  icon: string
+  cells: string[]
+  openStates: string[]
+  track: { items: string[]; counted: string[]; single: string | null; dropped: string | null }
+  progress: { items: [number, number]; counted: [number, number] }
+  mission: {
+    active: boolean
+    done: boolean
+    waiting: number
+    noAct: number
+    cards: { reviews: string[]; decisions: string[] }
+    taken: string[]
+    recommended: string | null
+    notRecommended: string | null
+    rows: string[]
+    computer: { on: string; cloud: string; off: string }
+  }
+  sessions: { live: string[]; minutes: number | null; hours: number | null; noHours: number | null }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPickerSections {
   headline: string
   tone: string
@@ -6577,6 +6602,7 @@ export interface BotInsights {
   teamlines: InsightTeamLines
   signinsteps: InsightSignInSteps
   pickersections: InsightPickerSections
+  missiontrack: InsightMissionTrack
   routines: InsightRoutine[]
   usage: {
     used: number

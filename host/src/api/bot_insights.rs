@@ -8895,6 +8895,11 @@ fn picker_sections_view() -> Value {
     crate::bdots_picker_sections::view()
 }
 
+/// A mission's plan track, waits and sessions, from agentes-chat's missions logic.
+fn mission_track_view() -> Value {
+    crate::bdots_mission_track::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9289,6 +9294,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "teamlines": team_lines_view(),
         "signinsteps": sign_in_steps_view(),
         "pickersections": picker_sections_view(),
+        "missiontrack": mission_track_view(),
         "description": description,
         "model": model,
         "provider": provider,

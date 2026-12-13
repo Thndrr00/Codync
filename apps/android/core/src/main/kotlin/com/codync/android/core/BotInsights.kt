@@ -343,7 +343,8 @@ data class BotInsights(
     val chatsarrange: InsightChatsArrange = InsightChatsArrange(),
     val teamlines: InsightTeamLines = InsightTeamLines(),
     val signinsteps: InsightSignInSteps = InsightSignInSteps(),
-    val pickersections: InsightPickerSections = InsightPickerSections(),    val routines: List<InsightRoutine> = emptyList(),
+    val pickersections: InsightPickerSections = InsightPickerSections(),
+    val missiontrack: InsightMissionTrack = InsightMissionTrack(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -632,6 +633,45 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of a mission's plan track, waits and sessions. */
+@Serializable
+data class InsightMissionTrack(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val cells: List<String> = emptyList(), val openStates: List<String> = emptyList(),
+    val track: Track = Track(), val progress: Progress = Progress(),
+    val mission: Mission = Mission(), val sessions: Sessions = Sessions(),
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Track(
+        val items: List<String> = emptyList(), val counted: List<String> = emptyList(),
+        val single: String? = null, val dropped: String? = null,
+    )
+
+    @Serializable
+    data class Progress(val items: List<Long> = emptyList(), val counted: List<Long> = emptyList())
+
+    @Serializable
+    data class Cards(val reviews: List<String> = emptyList(), val decisions: List<String> = emptyList())
+
+    @Serializable
+    data class Computer(val on: String = "", val cloud: String = "", val off: String = "")
+
+    @Serializable
+    data class Mission(
+        val active: Boolean = false, val done: Boolean = false, val waiting: Long = 0, val noAct: Long = 0,
+        val cards: Cards = Cards(), val taken: List<String> = emptyList(),
+        val recommended: String? = null, val notRecommended: String? = null,
+        val rows: List<String> = emptyList(), val computer: Computer = Computer(),
+    )
+
+    @Serializable
+    data class Sessions(
+        val live: List<String> = emptyList(), val minutes: Long? = null,
+        val hours: Long? = null, val noHours: Long? = null,
+    )
+}
 
 /** A host-computed summary of the app's picker options, levels and Connectors links. */
 @Serializable

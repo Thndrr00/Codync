@@ -594,6 +594,10 @@ struct BotInsightsSection: View {
                     Text(pickersections.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Sections")): \(pickersections.sections.map { $0.title ?? $0.key }.joined(separator: ", ")) · \(L10n.tr("Levels")) \(pickersections.levels.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Connectors")): \(pickersections.hrefs.root) · \(L10n.tr("Search from")) \(pickersections.searchFrom)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let missiontrack = insights.missiontrack
+                    Text(missiontrack.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Track")): \(missiontrack.track.items.joined(separator: " · ")) · \(L10n.tr("Progress")) \(missiontrack.progress.items.first ?? 0) / \(missiontrack.progress.items.count > 1 ? missiontrack.progress.items[1] : 0)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Waiting")): \(missiontrack.mission.waiting) · \(L10n.tr("Sessions")) \(missiontrack.sessions.live.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

@@ -1158,6 +1158,14 @@ import com.codync.android.design.*
                 row { ValueRow("Connectors", pickersections.hrefs.root) }
                 row { ValueRow("Search from", pickersections.searchFrom.toString()) }
             }
+            val missiontrack = insights.missiontrack
+            CardSection("Mission track") {
+                row { Text(missiontrack.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Track", missiontrack.track.items.joinToString(" · ")) }
+                row { ValueRow("Progress", "${missiontrack.progress.items.firstOrNull() ?: 0} / ${missiontrack.progress.items.getOrNull(1) ?: 0}") }
+                row { ValueRow("Waiting", missiontrack.mission.waiting.toString()) }
+                row { ValueRow("Sessions", missiontrack.sessions.live.joinToString(", ").ifEmpty { "—" }) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

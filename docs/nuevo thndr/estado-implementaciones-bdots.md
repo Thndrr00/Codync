@@ -124,6 +124,17 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Misión en marcha de agentes-chat (24 adiciones + UI en 4 clientes)
+
+`bdots_mission_track.rs` añade 15 helpers, 2 constantes y 7 tipos adaptados de `features/missions/logic.ts` de
+**agentes-chat** (Apache 2.0): el plan de una misión como tira de celdas (las descartadas fuera; esperar por personas cuenta
+como avanzar), «5 de 12» sin contar las descartadas, si la misión sigue abierta, y cuánto espera por ti (decisiones,
+revisiones, comandos, entregas y provisionales, solo si puedes actuar). Las tarjetas de «esperando por ti»; las decisiones
+tomadas, de la más nueva a la más vieja; las sesiones en el computador ahora, con sus minutos y las horas desde que empezó;
+las filas del plan; la opción recomendada si está entre las suyas; y dónde trabaja (encendido, la nube sin responder,
+apagado). Reutiliza la aritmética de tiempos ya portada. Los tiempos llegan en milisegundos. El endpoint `botInsights` añade
+el campo `missiontrack`; la sección «Mission track» se muestra en los cuatro clientes.
+
 ## Selectores de agentes-chat (20 adiciones + UI en 4 clientes)
 
 `bdots_picker_sections.rs` añade 13 helpers, 5 constantes y 2 tipos adaptados de `features/shared/picker-sections.ts`,

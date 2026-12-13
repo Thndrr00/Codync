@@ -341,6 +341,7 @@ public struct BotInsights: Decodable, Sendable {
     public let teamlines: InsightTeamLines
     public let signinsteps: InsightSignInSteps
     public let pickersections: InsightPickerSections
+    public let missiontrack: InsightMissionTrack
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -851,6 +852,58 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of a mission's plan track, waits and sessions.
+public struct InsightMissionTrack: Decodable, Sendable {
+    public struct Track: Decodable, Sendable {
+        public let items: [String]
+        public let counted: [String]
+        public let single: String?
+        public let dropped: String?
+    }
+    public struct Progress: Decodable, Sendable {
+        public let items: [Int]
+        public let counted: [Int]
+    }
+    public struct Cards: Decodable, Sendable {
+        public let reviews: [String]
+        public let decisions: [String]
+    }
+    public struct Computer: Decodable, Sendable {
+        public let on: String
+        public let cloud: String
+        public let off: String
+    }
+    public struct Mission: Decodable, Sendable {
+        public let active: Bool
+        public let done: Bool
+        public let waiting: Int
+        public let noAct: Int
+        public let cards: Cards
+        public let taken: [String]
+        public let recommended: String?
+        public let notRecommended: String?
+        public let rows: [String]
+        public let computer: Computer
+    }
+    public struct Sessions: Decodable, Sendable {
+        public let live: [String]
+        public let minutes: Int?
+        public let hours: Int?
+        public let noHours: Int?
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let cells: [String]
+    public let openStates: [String]
+    public let track: Track
+    public let progress: Progress
+    public let mission: Mission
+    public let sessions: Sessions
     public let line: String
     public let summary: [InsightSummaryRow]
 }
