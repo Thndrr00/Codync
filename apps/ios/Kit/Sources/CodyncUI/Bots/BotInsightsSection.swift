@@ -606,6 +606,10 @@ struct BotInsightsSection: View {
                     Text(importphone.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Agents")): \(importphone.agents.map { $0.name }.joined(separator: ", ")) · \(L10n.tr("Arrived")) \(importphone.counts.done) / \(importphone.counts.total)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Coming")): \(importphone.groups.map { "\($0.kind) \($0.coming)/\($0.total)" }.joined(separator: " · ")) · \(L10n.tr("Landing")) \(importphone.landing.single?.href ?? L10n.tr("Agents"))").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let taskmanager = insights.taskmanager
+                    Text(taskmanager.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Working")): \(taskmanager.agent.working) · \(L10n.tr("Waiting")) \(taskmanager.agent.waiting) · \(L10n.tr("On you")) \(taskmanager.grouped.you.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Busy")): \(taskmanager.busy.joined(separator: ", ")) · \(L10n.tr("Badge")) \(taskmanager.badge.mark) \(taskmanager.badge.count)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

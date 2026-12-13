@@ -8910,6 +8910,11 @@ fn import_phone_view() -> Value {
     crate::bdots_import_phone::view()
 }
 
+/// The phone's task manager: rows, sections, an agent's tasks and their badge, from agentes-chat's task logic.
+fn task_manager_view() -> Value {
+    crate::bdots_task_manager::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9307,6 +9312,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "missiontrack": mission_track_view(),
         "pixelstrips": pixel_strips_view(),
         "importphone": import_phone_view(),
+        "taskmanager": task_manager_view(),
         "description": description,
         "model": model,
         "provider": provider,

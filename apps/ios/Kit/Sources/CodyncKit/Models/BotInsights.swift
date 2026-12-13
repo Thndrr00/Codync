@@ -344,6 +344,7 @@ public struct BotInsights: Decodable, Sendable {
     public let missiontrack: InsightMissionTrack
     public let pixelstrips: InsightPixelStrips
     public let importphone: InsightImportPhone
+    public let taskmanager: InsightTaskManager
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -854,6 +855,71 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the phone's task manager: rows, sections, an agent's tasks and their badge.
+public struct InsightTaskManager: Decodable, Sendable {
+    public struct Row: Decodable, Sendable {
+        public let id: String
+        public let state: String
+        public let section: String
+        public let held: Bool
+    }
+    public struct Grouped: Decodable, Sendable {
+        public let you: [String]
+        public let working: [String]
+        public let later: [String]
+    }
+    public struct AgentRow: Decodable, Sendable {
+        public let id: String
+        public let here: Bool
+    }
+    public struct Agent: Decodable, Sendable {
+        public let rows: [AgentRow]
+        public let working: Int
+        public let waiting: Int
+        public let you: Int
+        public let stoppable: [String]
+    }
+    public struct Badge: Decodable, Sendable {
+        public let count: Int
+        public let mark: String
+        public let waiting: Int?
+        public let room: Double
+    }
+    public struct Hrefs: Decodable, Sendable {
+        public let chat: String?
+        public let handoff: String?
+        public let background: String?
+        public let agentTasks: String
+        public let plain: String
+    }
+    public struct Words: Decodable, Sendable {
+        public struct Line: Decodable, Sendable {
+            public let who: String?
+            public let place: String?
+        }
+        public let routine: Line
+        public let person: Line
+        public let agent: Line
+        public let asked: String?
+        public let mine: String?
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let states: [String]
+    public let rowStates: [String]
+    public let sections: [String]
+    public let rows: [Row]
+    public let grouped: Grouped
+    public let agent: Agent
+    public let badge: Badge
+    public let busy: [String]
+    public let hrefs: Hrefs
+    public let words: Words
     public let line: String
     public let summary: [InsightSummaryRow]
 }

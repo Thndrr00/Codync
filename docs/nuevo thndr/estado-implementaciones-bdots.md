@@ -124,6 +124,22 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Gestor de tareas de agentes-chat (30 adiciones + UI en 4 clientes)
+
+`bdots_task_manager.rs` añade 18 helpers, 3 constantes y 9 tipos adaptados de `features/task-manager/logic.ts` y
+`lib/task-manager.ts` de **agentes-chat** (Apache 2.0): el gestor de tareas del teléfono, igual en todas las apps. El
+estado de una tarea en su fila (trabajando, espera tu ok, espera una respuesta, en cola, deteniéndose, o retenida por su
+computador, un plan o el presupuesto) y qué la retiene; dónde queda para quien lee (te espera a ti, trabajando o más
+tarde), con las secciones ordenadas por lo que lleva más tiempo esperando o trabajando. Las tareas de un agente: las de
+personas primero y luego las de sus rutinas, las más viejas antes, con cuántas trabajan, cuántas esperan a una persona,
+cuántas te esperan a ti, cuáles se pueden parar y cuáles se pidieron en la conversación desde la que se abrió. También
+dónde abre cada fila (el traspaso de otro agente, o su conversación; nunca una rutina ni una conversación solo de
+agentes), la insignia de su cabecera (cuántas, la marca, cuántas esperan cuando algunas también trabajan y el espacio que
+toma), los computadores ocupados, y el «Pedido»: quién lo pidió (tú, una persona, un agente) y dónde. Reutiliza
+`bdots_app_links` para los enlaces. Los tiempos llegan en milisegundos; la palabra del servidor sobre el estado (`work`)
+manda sobre el status. El endpoint `botInsights` añade el campo `taskmanager`; la sección «Task manager» se muestra en los
+cuatro clientes.
+
 ## Importar agentes de agentes-chat (26 adiciones + UI en 4 clientes)
 
 `bdots_import_phone.rs` añade 14 helpers, 5 constantes y 7 tipos adaptados de `features/agents/import.ts`,

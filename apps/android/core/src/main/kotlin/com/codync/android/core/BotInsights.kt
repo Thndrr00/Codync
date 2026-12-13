@@ -346,7 +346,8 @@ data class BotInsights(
     val pickersections: InsightPickerSections = InsightPickerSections(),
     val missiontrack: InsightMissionTrack = InsightMissionTrack(),
     val pixelstrips: InsightPixelStrips = InsightPixelStrips(),
-    val importphone: InsightImportPhone = InsightImportPhone(),    val routines: List<InsightRoutine> = emptyList(),
+    val importphone: InsightImportPhone = InsightImportPhone(),
+    val taskmanager: InsightTaskManager = InsightTaskManager(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -635,6 +636,53 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the phone's task manager: rows, sections, an agent's tasks and their badge. */
+@Serializable
+data class InsightTaskManager(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val states: List<String> = emptyList(), val rowStates: List<String> = emptyList(),
+    val sections: List<String> = emptyList(), val rows: List<Row> = emptyList(),
+    val grouped: Grouped = Grouped(), val agent: Agent = Agent(), val badge: Badge = Badge(),
+    val busy: List<String> = emptyList(), val hrefs: Hrefs = Hrefs(), val words: Words = Words(),
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Row(val id: String = "", val state: String = "", val section: String = "", val held: Boolean = false)
+
+    @Serializable
+    data class Grouped(
+        val you: List<String> = emptyList(), val working: List<String> = emptyList(),
+        val later: List<String> = emptyList(),
+    )
+
+    @Serializable
+    data class AgentRow(val id: String = "", val here: Boolean = false)
+
+    @Serializable
+    data class Agent(
+        val rows: List<AgentRow> = emptyList(), val working: Long = 0, val waiting: Long = 0,
+        val you: Long = 0, val stoppable: List<String> = emptyList(),
+    )
+
+    @Serializable
+    data class Badge(val count: Long = 0, val mark: String = "", val waiting: Long? = null, val room: Double = 0.0)
+
+    @Serializable
+    data class Hrefs(
+        val chat: String? = null, val handoff: String? = null, val background: String? = null,
+        val agentTasks: String = "", val plain: String = "",
+    )
+
+    @Serializable
+    data class Words(
+        val routine: Line = Line(), val person: Line = Line(), val agent: Line = Line(),
+        val asked: String? = null, val mine: String? = null,
+    ) {
+        @Serializable
+        data class Line(val who: String? = null, val place: String? = null)
+    }
+}
 
 /** A host-computed summary of the phone's agent import: the picks, the plan and where the person lands. */
 @Serializable

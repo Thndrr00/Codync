@@ -488,6 +488,70 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightTaskRow {
+  id: string
+  state: string
+  section: string
+  held: boolean
+}
+
+export interface InsightTaskAgentRow {
+  id: string
+  here: boolean
+}
+
+export interface InsightTaskAgent {
+  rows: InsightTaskAgentRow[]
+  working: number
+  waiting: number
+  you: number
+  stoppable: string[]
+}
+
+export interface InsightTaskBadge {
+  count: number
+  mark: string
+  waiting: number | null
+  room: number
+}
+
+export interface InsightTaskHrefs {
+  chat: string | null
+  handoff: string | null
+  background: string | null
+  agentTasks: string
+  plain: string
+}
+
+export interface InsightTaskWords {
+  who: string | null
+  place: string | null
+}
+
+export interface InsightTaskManager {
+  headline: string
+  tone: string
+  icon: string
+  states: string[]
+  rowStates: string[]
+  sections: string[]
+  rows: InsightTaskRow[]
+  grouped: { you: string[]; working: string[]; later: string[] }
+  agent: InsightTaskAgent
+  badge: InsightTaskBadge
+  busy: string[]
+  hrefs: InsightTaskHrefs
+  words: {
+    routine: InsightTaskWords
+    person: InsightTaskWords
+    agent: InsightTaskWords
+    asked: string | null
+    mine: string | null
+  }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightImportAgent {
   id: string
   name: string
@@ -6673,6 +6737,7 @@ export interface BotInsights {
   missiontrack: InsightMissionTrack
   pixelstrips: InsightPixelStrips
   importphone: InsightImportPhone
+  taskmanager: InsightTaskManager
   routines: InsightRoutine[]
   usage: {
     used: number

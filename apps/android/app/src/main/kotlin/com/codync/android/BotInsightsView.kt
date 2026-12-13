@@ -1183,6 +1183,15 @@ import com.codync.android.design.*
                 row { ValueRow("Landing", importphone.landing.single?.href ?: "Agents") }
                 row { ValueRow("Paste", importphone.paste.link ?: "—") }
             }
+            val taskmanager = insights.taskmanager
+            CardSection("Task manager") {
+                row { Text(taskmanager.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Working", taskmanager.agent.working.toString()) }
+                row { ValueRow("Waiting", taskmanager.agent.waiting.toString()) }
+                row { ValueRow("On you", taskmanager.grouped.you.joinToString(", ").ifEmpty { "—" }) }
+                row { ValueRow("Busy", taskmanager.busy.joinToString(", ").ifEmpty { "—" }) }
+                row { ValueRow("Badge", "${taskmanager.badge.mark} · ${taskmanager.badge.count}") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }
