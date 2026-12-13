@@ -488,6 +488,60 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightS3Input {
+  provider: string
+  endpoint: string
+  region: string
+  bucket: string
+  prefix: string | null
+  pathStyle: boolean
+  accessKeyId: string | null
+  secretAccessKey: string | null
+}
+
+export interface InsightScopeRowView {
+  key: string
+  label: string
+  sensitive: boolean
+}
+
+export interface InsightScopeGroup {
+  id: string
+  name: string
+  note: string
+  scopes: InsightScopeRowView[]
+}
+
+export interface InsightScopeSummaryRow {
+  id: string
+  name: string
+  granted: string
+  gated: string[]
+}
+
+export interface InsightStorageScopes {
+  headline: string
+  tone: string
+  icon: string
+  providers: string[]
+  regions: number
+  fields: { r2: string[] | null; other: string[] | null }
+  inputs: { r2: InsightS3Input; b2: InsightS3Input; s3: InsightS3Input; other: InsightS3Input }
+  missing: { r2: string[]; saved: string[]; s3: string[] }
+  region: string
+  none: string
+  form: { endpoint: string; prefix: string; keys: string; empty: string }
+  policy: string
+  brand: string
+  key: string
+  scopeKey: string
+  groups: InsightScopeGroup[]
+  summary: { rows: InsightScopeSummaryRow[]; total: number; granted: number; connectors: number }
+  custom: InsightScopeRowView[]
+  line: string
+  summaryLine: { key: string; value: string }[]
+}
+
 export interface InsightNotice {
   kind: string
   text: string
@@ -7170,6 +7224,7 @@ export interface BotInsights {
   billingplans: InsightBillingPlans
   appshell: InsightAppShell
   chatnotices: InsightChatNotices
+  storagescopes: InsightStorageScopes
   routines: InsightRoutine[]
   usage: {
     used: number

@@ -1255,6 +1255,15 @@ import com.codync.android.design.*
                 row { ValueRow("Settled", chatnotices.settled.joinToString(", ").ifEmpty { "—" }) }
                 row { ValueRow("Stopped", chatnotices.stopped?.byName ?: "—") }
             }
+            val storagescopes = insights.storagescopes
+            CardSection("Storage and scopes") {
+                row { Text(storagescopes.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Providers", storagescopes.providers.joinToString(", ")) }
+                row { ValueRow("Regions", storagescopes.regions.toString()) }
+                row { ValueRow("Groups", storagescopes.groups.size.toString()) }
+                row { ValueRow("Granted", "${storagescopes.summary.granted} / ${storagescopes.summary.total}") }
+                row { ValueRow("Bucket", storagescopes.inputs.r2.bucket) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

@@ -8950,6 +8950,11 @@ fn chat_notices_view() -> Value {
     crate::bdots_chat_notices::view()
 }
 
+/// The workspace's storage services and the scope grants agents may be given, from agentes-chat.
+fn storage_scopes_view() -> Value {
+    crate::bdots_storage_scopes::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9355,6 +9360,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "billingplans": billing_plans_view(),
         "appshell": app_shell_view(),
         "chatnotices": chat_notices_view(),
+        "storagescopes": storage_scopes_view(),
         "description": description,
         "model": model,
         "provider": provider,

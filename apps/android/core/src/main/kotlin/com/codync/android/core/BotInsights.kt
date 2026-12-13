@@ -354,7 +354,8 @@ data class BotInsights(
     val fencedblocks: InsightFencedBlocks = InsightFencedBlocks(),
     val billingplans: InsightBillingPlans = InsightBillingPlans(),
     val appshell: InsightAppShell = InsightAppShell(),
-    val chatnotices: InsightChatNotices = InsightChatNotices(),    val routines: List<InsightRoutine> = emptyList(),
+    val chatnotices: InsightChatNotices = InsightChatNotices(),
+    val storagescopes: InsightStorageScopes = InsightStorageScopes(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -643,6 +644,68 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the workspace's storage services and the scope grants agents may be given. */
+@Serializable
+data class InsightStorageScopes(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val providers: List<String> = emptyList(), val regions: Long = 0,
+    val fields: Fields = Fields(), val inputs: Inputs = Inputs(), val missing: Missing = Missing(),
+    val region: String = "", val none: String = "", val form: Form = Form(),
+    val policy: String = "", val brand: String = "", val key: String = "", val scopeKey: String = "",
+    val groups: List<Group> = emptyList(), val summary: Summary = Summary(),
+    val custom: List<ScopeRowView> = emptyList(), val line: String = "",
+    val summaryLine: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class S3Input(
+        val provider: String = "", val endpoint: String = "", val region: String = "",
+        val bucket: String = "", val prefix: String? = null, val pathStyle: Boolean = false,
+        val accessKeyId: String? = null, val secretAccessKey: String? = null,
+    )
+
+    @Serializable
+    data class ScopeRowView(val key: String = "", val label: String = "", val sensitive: Boolean = false)
+
+    @Serializable
+    data class Group(
+        val id: String = "", val name: String = "", val note: String = "",
+        val scopes: List<ScopeRowView> = emptyList(),
+    )
+
+    @Serializable
+    data class SummaryRow(
+        val id: String = "", val name: String = "", val granted: String = "",
+        val gated: List<String> = emptyList(),
+    )
+
+    @Serializable
+    data class Summary(
+        val rows: List<SummaryRow> = emptyList(), val total: Long = 0,
+        val granted: Long = 0, val connectors: Long = 0,
+    )
+
+    @Serializable
+    data class Fields(val r2: List<String>? = null, val other: List<String>? = null)
+
+    @Serializable
+    data class Inputs(
+        val r2: S3Input = S3Input(), val b2: S3Input = S3Input(),
+        val s3: S3Input = S3Input(), val other: S3Input = S3Input(),
+    )
+
+    @Serializable
+    data class Missing(
+        val r2: List<String> = emptyList(), val saved: List<String> = emptyList(),
+        val s3: List<String> = emptyList(),
+    )
+
+    @Serializable
+    data class Form(
+        val endpoint: String = "", val prefix: String = "",
+        val keys: String = "", val empty: String = "",
+    )
+}
 
 /** A host-computed summary of the events an agent's conversation got: notice cards, joins, reports and stopped runs. */
 @Serializable

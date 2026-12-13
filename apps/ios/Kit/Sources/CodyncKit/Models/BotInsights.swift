@@ -352,6 +352,7 @@ public struct BotInsights: Decodable, Sendable {
     public let billingplans: InsightBillingPlans
     public let appshell: InsightAppShell
     public let chatnotices: InsightChatNotices
+    public let storagescopes: InsightStorageScopes
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -864,6 +865,84 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let ticket: Ticket?
     public let line: String
     public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the workspace's storage services and the scope grants agents may be given.
+public struct InsightStorageScopes: Decodable, Sendable {
+    public struct S3Input: Decodable, Sendable {
+        public let provider: String
+        public let endpoint: String
+        public let region: String
+        public let bucket: String
+        public let prefix: String?
+        public let pathStyle: Bool
+        public let accessKeyId: String?
+        public let secretAccessKey: String?
+    }
+    public struct ScopeRowView: Decodable, Sendable {
+        public let key: String
+        public let label: String
+        public let sensitive: Bool
+    }
+    public struct Group: Decodable, Sendable {
+        public let id: String
+        public let name: String
+        public let note: String
+        public let scopes: [ScopeRowView]
+    }
+    public struct SummaryRow: Decodable, Sendable {
+        public let id: String
+        public let name: String
+        public let granted: String
+        public let gated: [String]
+    }
+    public struct Summary: Decodable, Sendable {
+        public let rows: [SummaryRow]
+        public let total: Int
+        public let granted: Int
+        public let connectors: Int
+    }
+    public struct Fields: Decodable, Sendable {
+        public let r2: [String]?
+        public let other: [String]?
+    }
+    public struct Inputs: Decodable, Sendable {
+        public let r2: S3Input
+        public let b2: S3Input
+        public let s3: S3Input
+        public let other: S3Input
+    }
+    public struct Missing: Decodable, Sendable {
+        public let r2: [String]
+        public let saved: [String]
+        public let s3: [String]
+    }
+    public struct Form: Decodable, Sendable {
+        public let endpoint: String
+        public let prefix: String
+        public let keys: String
+        public let empty: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let providers: [String]
+    public let regions: Int
+    public let fields: Fields
+    public let inputs: Inputs
+    public let missing: Missing
+    public let region: String
+    public let none: String
+    public let form: Form
+    public let policy: String
+    public let brand: String
+    public let key: String
+    public let scopeKey: String
+    public let groups: [Group]
+    public let summary: Summary
+    public let custom: [ScopeRowView]
+    public let line: String
+    public let summaryLine: [InsightSummaryRow]
 }
 
 /// A host-computed summary of the events an agent's conversation got: notice cards, joins, reports and stopped runs.

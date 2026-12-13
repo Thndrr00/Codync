@@ -706,6 +706,21 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Almacenamiento y ámbitos de agentes-chat (24 adiciones + UI en 4 clientes)
+
+`bdots_storage_scopes.rs` añade 12 helpers, 3 constantes y 9 tipos adaptados de `lib/storage.ts` y `lib/scopes.ts` de
+**agentes-chat** (Apache 2.0): el almacenamiento propio del espacio de trabajo y los ámbitos que pueden darse a los
+agentes. Almacenamiento: los servicios que conoce «Conectar almacenamiento» y los campos que pide cada uno, las regiones
+de Amazon S3, y una dirección pegada leída como origen y bucket (la página del bucket de R2 lo muestra en la ruta). La
+región de R2 es «auto», la de B2 sale de su endpoint, el endpoint de Amazon S3 de su región, y los demás servicios
+conservan lo escrito. Los campos que siguen vacíos antes de un paso («las claves solo si no hay guardadas»), la
+configuración guardada tal como rellena el formulario para editar, y la política IAM que lista un bucket y lee, escribe y
+borra en él, nada más en la cuenta. Ámbitos: la clave de un permiso, un id preparado para las palabras de la app, la marca
+de un conector sin lo que es una variante, los dos ámbitos de un servidor MCP propio, los grupos que lista un perfil
+(integrados primero, luego uno por conexión y luego los servidores revisados), y lo concedido por grupo con qué ámbitos
+concedidos piden aprobación. El endpoint `botInsights` añade el campo `storagescopes`; la sección «Storage and scopes» se
+muestra en los cuatro clientes.
+
 ## Avisos del chat de agentes-chat (27 adiciones + UI en 4 clientes)
 
 `bdots_chat_notices.rs` añade 19 helpers, 2 constantes y 6 tipos adaptados de `lib/notices.ts` de **agentes-chat** (Apache

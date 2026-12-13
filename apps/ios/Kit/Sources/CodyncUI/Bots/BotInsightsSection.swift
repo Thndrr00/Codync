@@ -638,6 +638,10 @@ struct BotInsightsSection: View {
                     Text(chatnotices.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Notice")): \(chatnotices.notice?.kind ?? "—") · \(L10n.tr("Routine")) \(chatnotices.routine ?? "—") · \(L10n.tr("Handle")) \(chatnotices.handle ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Settled")): \(chatnotices.settled.joined(separator: ", ")) · \(L10n.tr("Stopped")) \(chatnotices.stopped?.byName ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let storagescopes = insights.storagescopes
+                    Text(storagescopes.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Providers")): \(storagescopes.providers.joined(separator: ", ")) · \(L10n.tr("Regions")) \(storagescopes.regions)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Groups")): \(storagescopes.groups.count) · \(L10n.tr("Granted")) \(storagescopes.summary.granted)/\(storagescopes.summary.total) · \(L10n.tr("Bucket")) \(storagescopes.inputs.r2.bucket)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

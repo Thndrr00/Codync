@@ -301,6 +301,7 @@ mod bdots_spotify;
 mod bdots_spotlight_index;
 mod bdots_state;
 mod bdots_storage;
+mod bdots_storage_scopes;
 mod bdots_stream;
 mod bdots_stripe_balance;
 mod bdots_subscriptions;
