@@ -347,7 +347,8 @@ data class BotInsights(
     val missiontrack: InsightMissionTrack = InsightMissionTrack(),
     val pixelstrips: InsightPixelStrips = InsightPixelStrips(),
     val importphone: InsightImportPhone = InsightImportPhone(),
-    val taskmanager: InsightTaskManager = InsightTaskManager(),    val routines: List<InsightRoutine> = emptyList(),
+    val taskmanager: InsightTaskManager = InsightTaskManager(),
+    val approvalcard: InsightApprovalCard = InsightApprovalCard(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -636,6 +637,72 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of one approval card: its requests, the line, the runs and the phases. */
+@Serializable
+data class InsightApprovalCard(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val reasonMax: Long = 0, val timing: Timing = Timing(), val card: List<String> = emptyList(),
+    val scope: Scope = Scope(), val byAgent: List<AgentGroup> = emptyList(),
+    val deadline: Long? = null, val cards: List<List<String>> = emptyList(),
+    val line: List<Place> = emptyList(), val ownWords: OwnWords = OwnWords(),
+    val always: List<String> = emptyList(), val alwaysAlso: List<String> = emptyList(),
+    val runs: List<List<String>> = emptyList(), val runKeys: List<String> = emptyList(),
+    val digest: Digest = Digest(), val phases: Phases = Phases(), val ahead: Ahead = Ahead(),
+    val statuses: Statuses = Statuses(), val escaped: Escaped = Escaped(), val words: Words = Words(),
+    val lineText: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Place(
+        val id: String = "", val position: Long = 0, val count: Long = 0,
+        val waitsOn: String? = null, val waitsOnAt: Long? = null, val freeSince: Long? = null,
+    )
+
+    @Serializable
+    data class DigestRow(
+        val id: String = "", val title: String = "", val agentId: String = "",
+        val count: Long = 0, val detail: String = "",
+    )
+
+    @Serializable
+    data class Timing(val running: Long = 0, val stale: Long = 0, val digestRows: Long = 0)
+
+    @Serializable
+    data class Scope(val ids: List<String> = emptyList(), val waiting: Long = 0, val blocked: Long = 0)
+
+    @Serializable
+    data class AgentGroup(val agentId: String = "", val ids: List<String> = emptyList())
+
+    @Serializable
+    data class OwnWords(val why: String? = null, val origin: String? = null)
+
+    @Serializable
+    data class Digest(
+        val routine: List<String> = emptyList(), val rows: List<DigestRow> = emptyList(),
+        val hidden: Long = 0, val folds: Boolean = false,
+    )
+
+    @Serializable
+    data class Phases(
+        val waiting: String = "", val queued: String = "", val running: String = "",
+        val ahead: String = "", val late: String = "", val cancelled: String = "",
+    )
+
+    @Serializable
+    data class Ahead(
+        val asking: String? = null, val scheduled: String? = null,
+        val lapsed: String? = null, val unapproved: String? = null,
+    )
+
+    @Serializable
+    data class Statuses(val done: String? = null, val queued: String? = null, val waiting: String? = null)
+
+    @Serializable
+    data class Escaped(val late: String = "", val open: String = "")
+
+    @Serializable
+    data class Words(val third: String? = null)
+}
 
 /** A host-computed summary of the phone's task manager: rows, sections, an agent's tasks and their badge. */
 @Serializable

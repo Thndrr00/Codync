@@ -345,6 +345,7 @@ public struct BotInsights: Decodable, Sendable {
     public let pixelstrips: InsightPixelStrips
     public let importphone: InsightImportPhone
     public let taskmanager: InsightTaskManager
+    public let approvalcard: InsightApprovalCard
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -856,6 +857,99 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let admitLine: String
     public let ticket: Ticket?
     public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of one approval card: its requests, the line, the runs and the phases.
+public struct InsightApprovalCard: Decodable, Sendable {
+    public struct Place: Decodable, Sendable {
+        public let id: String
+        public let position: Int
+        public let count: Int
+        public let waitsOn: String?
+        public let waitsOnAt: Int?
+        public let freeSince: Int?
+    }
+    public struct DigestRow: Decodable, Sendable {
+        public let id: String
+        public let title: String
+        public let agentId: String
+        public let count: Int
+        public let detail: String
+    }
+    public struct Timing: Decodable, Sendable {
+        public let running: Int
+        public let stale: Int
+        public let digestRows: Int
+    }
+    public struct Scope: Decodable, Sendable {
+        public let ids: [String]
+        public let waiting: Int
+        public let blocked: Int
+    }
+    public struct AgentGroup: Decodable, Sendable {
+        public let agentId: String
+        public let ids: [String]
+    }
+    public struct OwnWords: Decodable, Sendable {
+        public let why: String?
+        public let origin: String?
+    }
+    public struct Digest: Decodable, Sendable {
+        public let routine: [String]
+        public let rows: [DigestRow]
+        public let hidden: Int
+        public let folds: Bool
+    }
+    public struct Phases: Decodable, Sendable {
+        public let waiting: String
+        public let queued: String
+        public let running: String
+        public let ahead: String
+        public let late: String
+        public let cancelled: String
+    }
+    public struct Ahead: Decodable, Sendable {
+        public let asking: String?
+        public let scheduled: String?
+        public let lapsed: String?
+        public let unapproved: String?
+    }
+    public struct Statuses: Decodable, Sendable {
+        public let done: String?
+        public let queued: String?
+        public let waiting: String?
+    }
+    public struct Escaped: Decodable, Sendable {
+        public let late: String
+        public let open: String
+    }
+    public struct Words: Decodable, Sendable {
+        public let third: String?
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let reasonMax: Int
+    public let timing: Timing
+    public let card: [String]
+    public let scope: Scope
+    public let byAgent: [AgentGroup]
+    public let deadline: Int?
+    public let cards: [[String]]
+    public let line: [Place]
+    public let ownWords: OwnWords
+    public let always: [String]
+    public let alwaysAlso: [String]
+    public let runs: [[String]]
+    public let runKeys: [String]
+    public let digest: Digest
+    public let phases: Phases
+    public let ahead: Ahead
+    public let statuses: Statuses
+    public let escaped: Escaped
+    public let words: Words
+    public let lineText: String
     public let summary: [InsightSummaryRow]
 }
 

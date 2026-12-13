@@ -706,6 +706,22 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Tarjeta de aprobación de agentes-chat (30 adiciones + UI en 4 clientes)
+
+`bdots_approval_card.rs` añade 18 helpers, 4 constantes y 8 tipos adaptados de `lib/approval-card.ts` de
+**agentes-chat** (Apache 2.0): una tarjeta de aprobación con sus pedidos (el propio y los del agente que se unieron en la
+misma conversación), del más viejo al más nuevo y sin repetir ids; lo que cubre «Aprobar todo» (los que esperan y puedes
+decidir, y cuántos no puedes); por agente, sobre todas las tarjetas; un pedido pasado de plazo leído como expirado; el
+plazo común de la tarjeta; una lista como sus tarjetas. Y la línea de una tarjeta: una acción aprobada aún por hacer
+espera a los pedidos de su run que siguen esperando a una persona o a los que su run ya sabía, con su posición, a quién
+espera, en qué lugar y desde cuándo está libre. También las palabras propias de cada pedido (su porqué y su origen) en una
+tarjeta compartida; «Aprobar siempre» una vez por tipo; la clave estable de un run; los runs que se dibujan juntos; lo que
+«Aprobar siempre» aprueba con él; el grupo de rutina de un resumen y sus filas (título, cuántos, sus detalles mientras son
+pocos, los que se esconden tras «Ver los otros»); y dónde queda un pedido (esperando, en cola, corriendo, programado,
+hecho, fallido, no ejecutado, rechazado, expirado, cancelado) con la palabra de estado de cada fase. Una acción aprobada
+y libre de correr un rato sin hacerse deja de leerse como corriendo. Los tiempos llegan en milisegundos. El endpoint
+`botInsights` añade el campo `approvalcard`; la sección «Approval card» se muestra en los cuatro clientes.
+
 ## Conversación de un archivo vivo de agentes-chat (28 adiciones + UI en 4 clientes)
 
 `bdots_live_talk.rs` añade 19 helpers, 3 constantes, 5 structs y 1 enum adaptados de

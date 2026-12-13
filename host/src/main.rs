@@ -31,6 +31,7 @@ mod bdots_app_accounts;
 mod bdots_app_links;
 mod bdots_app_update;
 mod bdots_appearance;
+mod bdots_approval_card;
 mod bdots_approval_queue;
 mod bdots_approval_rules;
 mod bdots_approvals;

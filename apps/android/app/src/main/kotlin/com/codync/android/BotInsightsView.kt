@@ -1192,6 +1192,15 @@ import com.codync.android.design.*
                 row { ValueRow("Busy", taskmanager.busy.joinToString(", ").ifEmpty { "—" }) }
                 row { ValueRow("Badge", "${taskmanager.badge.mark} · ${taskmanager.badge.count}") }
             }
+            val approvalcard = insights.approvalcard
+            CardSection("Approval card") {
+                row { Text(approvalcard.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Requests", approvalcard.card.joinToString(", ").ifEmpty { "—" }) }
+                row { ValueRow("Waiting", "${approvalcard.scope.waiting} · ${approvalcard.scope.ids.size}") }
+                row { ValueRow("Runs", approvalcard.runs.joinToString(" · ") { it.joinToString("+") }.ifEmpty { "—" }) }
+                row { ValueRow("Phases", "${approvalcard.phases.queued} · ${approvalcard.phases.running}") }
+                row { ValueRow("Digest", approvalcard.digest.rows.joinToString(" · ") { "${it.title} ${it.count}" }.ifEmpty { "—" }) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

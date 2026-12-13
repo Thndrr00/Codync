@@ -488,6 +488,55 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightApprovalPlace {
+  id: string
+  position: number
+  count: number
+  waitsOn: string | null
+  waitsOnAt: number | null
+  freeSince: number | null
+}
+
+export interface InsightApprovalDigestRow {
+  id: string
+  title: string
+  agentId: string
+  count: number
+  detail: string
+}
+
+export interface InsightApprovalCard {
+  headline: string
+  tone: string
+  icon: string
+  reasonMax: number
+  timing: { running: number; stale: number; digestRows: number }
+  card: string[]
+  scope: { ids: string[]; waiting: number; blocked: number }
+  byAgent: { agentId: string; ids: string[] }[]
+  deadline: number | null
+  cards: string[][]
+  line: InsightApprovalPlace[]
+  ownWords: { why: string | null; origin: string | null }
+  always: string[]
+  alwaysAlso: string[]
+  runs: string[][]
+  runKeys: string[]
+  digest: {
+    routine: string[]
+    rows: InsightApprovalDigestRow[]
+    hidden: number
+    folds: boolean
+  }
+  phases: { waiting: string; queued: string; running: string; ahead: string; late: string; cancelled: string }
+  ahead: { asking: string | null; scheduled: string | null; lapsed: string | null; unapproved: string | null }
+  statuses: { done: string | null; queued: string | null; waiting: string | null }
+  escaped: { late: string; open: string }
+  words: { third: string | null }
+  lineText: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightTaskRow {
   id: string
   state: string
@@ -6738,6 +6787,7 @@ export interface BotInsights {
   pixelstrips: InsightPixelStrips
   importphone: InsightImportPhone
   taskmanager: InsightTaskManager
+  approvalcard: InsightApprovalCard
   routines: InsightRoutine[]
   usage: {
     used: number

@@ -610,6 +610,10 @@ struct BotInsightsSection: View {
                     Text(taskmanager.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Working")): \(taskmanager.agent.working) · \(L10n.tr("Waiting")) \(taskmanager.agent.waiting) · \(L10n.tr("On you")) \(taskmanager.grouped.you.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Busy")): \(taskmanager.busy.joined(separator: ", ")) · \(L10n.tr("Badge")) \(taskmanager.badge.mark) \(taskmanager.badge.count)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let approvalcard = insights.approvalcard
+                    Text(approvalcard.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Requests")): \(approvalcard.card.joined(separator: ", ")) · \(L10n.tr("Waiting")) \(approvalcard.scope.waiting) / \(approvalcard.scope.ids.count)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Runs")): \(approvalcard.runs.map { $0.joined(separator: "+") }.joined(separator: " · ")) · \(L10n.tr("Phases")) \(approvalcard.phases.queued), \(approvalcard.phases.running)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

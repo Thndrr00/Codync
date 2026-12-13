@@ -8915,6 +8915,11 @@ fn task_manager_view() -> Value {
     crate::bdots_task_manager::view()
 }
 
+/// One approval card: its requests, what "Approve all" covers, the line, the runs and the phases.
+fn approval_card_view() -> Value {
+    crate::bdots_approval_card::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9313,6 +9318,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "pixelstrips": pixel_strips_view(),
         "importphone": import_phone_view(),
         "taskmanager": task_manager_view(),
+        "approvalcard": approval_card_view(),
         "description": description,
         "model": model,
         "provider": provider,
