@@ -353,6 +353,7 @@ public struct BotInsights: Decodable, Sendable {
     public let appshell: InsightAppShell
     public let chatnotices: InsightChatNotices
     public let storagescopes: InsightStorageScopes
+    public let chatreach: InsightChatReach
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -867,7 +868,92 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let summary: [InsightSummaryRow]
 }
 
-/// A host-computed summary of the workspace's storage services and the scope grants agents may be given.
+/// A host-computed summary of the chat timeline's small decisions and why a message didn't wake an agent it named.
+public struct InsightChatReach: Decodable, Sendable {
+    public struct ChatUsage: Decodable, Sendable {
+        public struct Line: Decodable, Sendable {
+            public let model: String
+            public let tokens: Int
+        }
+        public let model: String
+        public let input: Int
+        public let output: Int
+        public let line: Line
+    }
+    public struct ReachEntry: Decodable, Sendable {
+        public let agentId: String
+        public let handle: String
+        public let reason: String
+        public let consultationId: String?
+        public let outside: Bool
+        public let keptPrivate: Bool
+        public let noAi: Bool
+        public let routinePost: Bool
+        public let userId: String?
+        public let key: String
+        public let opens: Bool
+    }
+    public struct Motion: Decodable, Sendable {
+        public let fresh: Bool
+        public let old: Bool
+        public let loaded: Bool
+    }
+    public struct Runs: Decodable, Sendable {
+        public let solo: String
+        public let start: String
+        public let mid: String
+        public let end: String
+        public let cut: String
+    }
+    public struct Bottom: Decodable, Sendable {
+        public let near: Bool
+        public let far: Bool
+    }
+    public struct Screen: Decodable, Sendable {
+        public let above: Bool
+        public let not: Bool
+    }
+    public struct Keys: Decodable, Sendable {
+        public let up: Bool
+        public let page: Bool
+        public let space: Bool
+        public let plainSpace: Bool
+        public let down: Bool
+    }
+    public struct Topics: Decodable, Sendable {
+        public let dev: String
+        public let support: String
+        public let marketing: String
+        public let data: String
+        public let product: String
+        public let general: String
+        public let none: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let window: Int
+    public let bottomPx: Double
+    public let topics: [String]
+    public let usage: ChatUsage?
+    public let noUsage: [String: String]?
+    public let motion: Motion
+    public let runs: Runs
+    public let bottom: Bottom
+    public let screen: Screen
+    public let keys: Keys
+    public let topicsOf: Topics
+    public let suggestions: [String]
+    public let reach: [ReachEntry]
+    public let handoffs: [String]
+    public let byAccess: [Bool]
+    public let warnings: [String]
+    public let own: [String]
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the storage services and the scope grants agents may be given.
 public struct InsightStorageScopes: Decodable, Sendable {
     public struct S3Input: Decodable, Sendable {
         public let provider: String

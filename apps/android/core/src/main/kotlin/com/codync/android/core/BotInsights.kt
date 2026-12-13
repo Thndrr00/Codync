@@ -355,7 +355,8 @@ data class BotInsights(
     val billingplans: InsightBillingPlans = InsightBillingPlans(),
     val appshell: InsightAppShell = InsightAppShell(),
     val chatnotices: InsightChatNotices = InsightChatNotices(),
-    val storagescopes: InsightStorageScopes = InsightStorageScopes(),    val routines: List<InsightRoutine> = emptyList(),
+    val storagescopes: InsightStorageScopes = InsightStorageScopes(),
+    val chatreach: InsightChatReach = InsightChatReach(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -644,6 +645,67 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the chat timeline's small decisions and why a message didn't wake an agent it named. */
+@Serializable
+data class InsightChatReach(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val window: Long = 0, val bottomPx: Double = 0.0,
+    val topics: List<String> = emptyList(), val usage: ChatUsage? = null,
+    val noUsage: Map<String, String>? = null, val motion: Motion = Motion(),
+    val runs: Runs = Runs(), val bottom: Bottom = Bottom(), val screen: Screen = Screen(),
+    val keys: Keys = Keys(), val topicsOf: Topics = Topics(),
+    val suggestions: List<String> = emptyList(), val reach: List<ReachEntry> = emptyList(),
+    val handoffs: List<String> = emptyList(), val byAccess: List<Boolean> = emptyList(),
+    val warnings: List<String> = emptyList(), val own: List<String> = emptyList(),
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class ChatUsage(
+        val model: String = "", val input: Long = 0, val output: Long = 0,
+        val line: Line = Line(),
+    ) {
+        @Serializable
+        data class Line(val model: String = "", val tokens: Long = 0)
+    }
+
+    @Serializable
+    data class ReachEntry(
+        val agentId: String = "", val handle: String = "", val reason: String = "",
+        val consultationId: String? = null, val outside: Boolean = false,
+        val keptPrivate: Boolean = false, val noAi: Boolean = false,
+        val routinePost: Boolean = false, val userId: String? = null,
+        val key: String = "", val opens: Boolean = false,
+    )
+
+    @Serializable
+    data class Motion(val fresh: Boolean = false, val old: Boolean = false, val loaded: Boolean = false)
+
+    @Serializable
+    data class Runs(
+        val solo: String = "", val start: String = "", val mid: String = "",
+        val end: String = "", val cut: String = "",
+    )
+
+    @Serializable
+    data class Bottom(val near: Boolean = false, val far: Boolean = false)
+
+    @Serializable
+    data class Screen(val above: Boolean = false, val not: Boolean = false)
+
+    @Serializable
+    data class Keys(
+        val up: Boolean = false, val page: Boolean = false, val space: Boolean = false,
+        val plainSpace: Boolean = false, val down: Boolean = false,
+    )
+
+    @Serializable
+    data class Topics(
+        val dev: String = "", val support: String = "", val marketing: String = "",
+        val data: String = "", val product: String = "", val general: String = "",
+        val none: String = "",
+    )
+}
 
 /** A host-computed summary of the workspace's storage services and the scope grants agents may be given. */
 @Serializable

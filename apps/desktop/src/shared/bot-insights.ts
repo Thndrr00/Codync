@@ -488,6 +488,52 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightChatUsage {
+  model: string
+  input: number
+  output: number
+  line: { model: string; tokens: number }
+}
+
+export interface InsightReachEntry {
+  agentId: string
+  handle: string
+  reason: string
+  consultationId: string | null
+  outside: boolean
+  keptPrivate: boolean
+  noAi: boolean
+  routinePost: boolean
+  userId: string | null
+  key: string
+  opens: boolean
+}
+
+export interface InsightChatReach {
+  headline: string
+  tone: string
+  icon: string
+  window: number
+  bottomPx: number
+  topics: string[]
+  usage: InsightChatUsage | null
+  noUsage: { model: string } | null
+  motion: { fresh: boolean; old: boolean; loaded: boolean }
+  runs: { solo: string; start: string; mid: string; end: string; cut: string }
+  bottom: { near: boolean; far: boolean }
+  screen: { above: boolean; not: boolean }
+  keys: { up: boolean; page: boolean; space: boolean; plainSpace: boolean; down: boolean }
+  topicsOf: { dev: string; support: string; marketing: string; data: string; product: string; general: string; none: string }
+  suggestions: string[]
+  reach: InsightReachEntry[]
+  handoffs: string[]
+  byAccess: boolean[]
+  warnings: string[]
+  own: string[]
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightS3Input {
   provider: string
   endpoint: string
@@ -7225,6 +7271,7 @@ export interface BotInsights {
   appshell: InsightAppShell
   chatnotices: InsightChatNotices
   storagescopes: InsightStorageScopes
+  chatreach: InsightChatReach
   routines: InsightRoutine[]
   usage: {
     used: number

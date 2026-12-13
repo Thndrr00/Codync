@@ -1482,6 +1482,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let chatreach = &data["chatreach"];
+    if chatreach.is_object() {
+        line(buf, &mut y, tr("Chat reach").into_owned(), t.bold.patch(t.panel));
+        let line_text = chatreach["line"].as_str().unwrap_or("");
+        let reach = chatreach["reach"].as_array().map_or(0, Vec::len);
+        line(buf, &mut y, format!("{line_text} - {reach} reach"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

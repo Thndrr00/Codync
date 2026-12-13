@@ -1264,6 +1264,15 @@ import com.codync.android.design.*
                 row { ValueRow("Granted", "${storagescopes.summary.granted} / ${storagescopes.summary.total}") }
                 row { ValueRow("Bucket", storagescopes.inputs.r2.bucket) }
             }
+            val chatreach = insights.chatreach
+            CardSection("Chat reach") {
+                row { Text(chatreach.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Usage", "${chatreach.usage?.line?.model ?: "—"} · ${chatreach.usage?.line?.tokens ?: 0}") }
+                row { ValueRow("Topic", chatreach.topicsOf.dev) }
+                row { ValueRow("Reach", chatreach.reach.joinToString(", ") { it.handle }.ifEmpty { "—" }) }
+                row { ValueRow("Handoffs", chatreach.handoffs.joinToString(", ").ifEmpty { "—" }) }
+                row { ValueRow("Warnings", chatreach.warnings.joinToString(", ").ifEmpty { "—" }) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

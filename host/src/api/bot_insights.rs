@@ -8955,6 +8955,11 @@ fn storage_scopes_view() -> Value {
     crate::bdots_storage_scopes::view()
 }
 
+/// The chat timeline's small decisions and why a message didn't wake an agent it named.
+fn chat_reach_view() -> Value {
+    crate::bdots_chat_reach::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9361,6 +9366,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "appshell": app_shell_view(),
         "chatnotices": chat_notices_view(),
         "storagescopes": storage_scopes_view(),
+        "chatreach": chat_reach_view(),
         "description": description,
         "model": model,
         "provider": provider,

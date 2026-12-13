@@ -706,6 +706,21 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Línea de chat y alcance de agentes-chat (24 adiciones + UI en 4 clientes)
+
+`bdots_chat_reach.rs` añade 17 helpers, 3 constantes y 4 tipos adaptados de `lib/chat.ts` y `lib/reach.ts` de
+**agentes-chat** (Apache 2.0): las pequeñas decisiones de la línea de tiempo del chat y por qué un mensaje no despertó a un
+agente al que nombró. Los números de una respuesta (su modelo y sus tokens, sin dinero); qué entra con animación (una fila
+más nueva que la ventana y que no estaba en la primera carga); dónde queda una fila en una tirada de filas de un mismo
+autor (su burbuja cuadra las esquinas que comparte, la hora de la tirada bajo la última) y una tirada cortada donde cuelga
+algo bajo una burbuja; cuán cerca del fondo se sigue lo nuevo, cuándo aparece el botón redondo «a lo último» y qué teclas
+suben. Qué se le pregunta primero a un agente por su rol, y sus tres primeros mensajes como claves. Y el alcance: qué
+`meta.reach` dice (leído con cuidado), su motivo, si la línea abre el traspaso al lado, los traspasos que la fila de pareja
+de la respuesta omite, la clave de la línea (traspasado, consultado, mensaje de una rutina, sin IA, mantenido privado, la
+rutina solo mira, o quién no pudo llamarlo) y los handles que nombra el prompt de una rutina y su creador no puede llamar.
+Reutiliza `bdots_markdown` para encontrar menciones. El endpoint `botInsights` añade el campo `chatreach`; la sección «Chat
+reach» se muestra en los cuatro clientes.
+
 ## Almacenamiento y ámbitos de agentes-chat (24 adiciones + UI en 4 clientes)
 
 `bdots_storage_scopes.rs` añade 12 helpers, 3 constantes y 9 tipos adaptados de `lib/storage.ts` y `lib/scopes.ts` de

@@ -642,6 +642,10 @@ struct BotInsightsSection: View {
                     Text(storagescopes.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Providers")): \(storagescopes.providers.joined(separator: ", ")) · \(L10n.tr("Regions")) \(storagescopes.regions)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Groups")): \(storagescopes.groups.count) · \(L10n.tr("Granted")) \(storagescopes.summary.granted)/\(storagescopes.summary.total) · \(L10n.tr("Bucket")) \(storagescopes.inputs.r2.bucket)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let chatreach = insights.chatreach
+                    Text(chatreach.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Usage")): \(chatreach.usage?.line.model ?? "—") \(chatreach.usage?.line.tokens ?? 0) · \(L10n.tr("Topic")) \(chatreach.topicsOf.dev)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Reach")): \(chatreach.reach.map { $0.handle }.joined(separator: ", ")) · \(L10n.tr("Handoffs")) \(chatreach.handoffs.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)
