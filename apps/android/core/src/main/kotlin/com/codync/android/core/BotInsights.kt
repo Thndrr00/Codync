@@ -340,7 +340,8 @@ data class BotInsights(
     val chatpeek: InsightChatPeek = InsightChatPeek(),
     val waitingnow: InsightWaitingNow = InsightWaitingNow(),
     val authinvites: InsightAuthInvites = InsightAuthInvites(),
-    val chatsarrange: InsightChatsArrange = InsightChatsArrange(),    val routines: List<InsightRoutine> = emptyList(),
+    val chatsarrange: InsightChatsArrange = InsightChatsArrange(),
+    val teamlines: InsightTeamLines = InsightTeamLines(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -629,6 +630,52 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of Agentes' waiting, working and free lines. */
+@Serializable
+data class InsightTeamLines(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val sections: List<String> = emptyList(), val kinds: List<String> = emptyList(),
+    val waiting: List<Line> = emptyList(), val working: List<Line> = emptyList(),
+    val free: List<Line> = emptyList(), val freeNoOffline: List<String> = emptyList(),
+    val busy: Busy = Busy(), val ago: AgoInfo = AgoInfo(), val spend: SpendInfo = SpendInfo(),
+    val canUse: List<CanUse> = emptyList(), val canUseAll: Long = 0,
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Work(val key: String = "", val kind: String = "", val what: String? = null, val since: Long = 0)
+
+    @Serializable
+    data class Approval(val id: String = "", val title: String = "", val createdAt: Long = 0)
+
+    @Serializable
+    data class Line(
+        val agentId: String = "", val agentName: String = "", val work: Work? = null,
+        val approval: Approval? = null, val waitingCount: Long = 0, val at: Long? = null,
+        val preview: String? = null, val computer: String? = null, val state: String = "",
+    )
+
+    @Serializable
+    data class Busy(val agents: List<String> = emptyList(), val channels: List<String> = emptyList())
+
+    @Serializable
+    data class AgoInfo(
+        val now: String = "", val minutes: String = "", val hours: String = "",
+        val days: String = "", val units: List<String> = emptyList(),
+    )
+
+    @Serializable
+    data class Spend(
+        val kind: String = "", val spentUsd: Double? = null, val budgetUsd: Double? = null,
+        val percent: Double? = null, val fraction: Double = 0.0,
+    )
+
+    @Serializable
+    data class SpendInfo(val money: Spend = Spend(), val percent: Spend = Spend(), val noBudget: Spend = Spend())
+
+    @Serializable
+    data class CanUse(val key: String = "", val label: String = "", val app: Boolean = false)
+}
 
 /** A host-computed summary of Conversas' arranged parts and split handoff. */
 @Serializable

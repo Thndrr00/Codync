@@ -338,6 +338,7 @@ public struct BotInsights: Decodable, Sendable {
     public let waitingnow: InsightWaitingNow
     public let authinvites: InsightAuthInvites
     public let chatsarrange: InsightChatsArrange
+    public let teamlines: InsightTeamLines
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -848,6 +849,76 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of Agentes' waiting, working and free lines.
+public struct InsightTeamLines: Decodable, Sendable {
+    public struct Work: Decodable, Sendable {
+        public let key: String
+        public let kind: String
+        public let what: String?
+        public let since: Int64
+    }
+    public struct Approval: Decodable, Sendable {
+        public let id: String
+        public let title: String
+        public let createdAt: Int64
+    }
+    public struct Line: Decodable, Sendable {
+        public let agentId: String
+        public let agentName: String
+        public let work: Work?
+        public let approval: Approval?
+        public let waitingCount: Int
+        public let at: Int64?
+        public let preview: String?
+        public let computer: String?
+        public let state: String
+    }
+    public struct Busy: Decodable, Sendable {
+        public let agents: [String]
+        public let channels: [String]
+    }
+    public struct AgoInfo: Decodable, Sendable {
+        public let now: String
+        public let minutes: String
+        public let hours: String
+        public let days: String
+        public let units: [String]
+    }
+    public struct Spend: Decodable, Sendable {
+        public let kind: String
+        public let spentUsd: Double?
+        public let budgetUsd: Double?
+        public let percent: Double?
+        public let fraction: Double
+    }
+    public struct SpendInfo: Decodable, Sendable {
+        public let money: Spend
+        public let percent: Spend
+        public let noBudget: Spend
+    }
+    public struct CanUse: Decodable, Sendable {
+        public let key: String
+        public let label: String
+        public let app: Bool
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let sections: [String]
+    public let kinds: [String]
+    public let waiting: [Line]
+    public let working: [Line]
+    public let free: [Line]
+    public let freeNoOffline: [String]
+    public let busy: Busy
+    public let ago: AgoInfo
+    public let spend: SpendInfo
+    public let canUse: [CanUse]
+    public let canUseAll: Int
     public let line: String
     public let summary: [InsightSummaryRow]
 }

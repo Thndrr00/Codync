@@ -8880,6 +8880,11 @@ fn chats_arrange_view() -> Value {
     crate::bdots_chats_arrange::view()
 }
 
+/// Agentes' waiting, working and free lines, from agentes-chat's agents logic.
+fn team_lines_view() -> Value {
+    crate::bdots_team_lines::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9271,6 +9276,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "waitingnow": waiting_now_view(),
         "authinvites": auth_invites_view(),
         "chatsarrange": chats_arrange_view(),
+        "teamlines": team_lines_view(),
         "description": description,
         "model": model,
         "provider": provider,

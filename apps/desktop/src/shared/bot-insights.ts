@@ -488,6 +488,45 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightTeamLines {
+  headline: string
+  tone: string
+  icon: string
+  sections: string[]
+  kinds: string[]
+  waiting: InsightTeamLine[]
+  working: InsightTeamLine[]
+  free: InsightTeamLine[]
+  freeNoOffline: string[]
+  busy: { agents: string[]; channels: string[] }
+  ago: { now: string; minutes: string; hours: string; days: string; units: string[] }
+  spend: { money: InsightSpend; percent: InsightSpend; noBudget: InsightSpend }
+  canUse: { key: string; label: string; app: boolean }[]
+  canUseAll: number
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightTeamLine {
+  agentId: string
+  agentName: string
+  work: { key: string; kind: string; what: string | null; since: number } | null
+  approval: { id: string; title: string; createdAt: number } | null
+  waitingCount: number
+  at: number | null
+  preview: string | null
+  computer: string | null
+  state: string
+}
+
+export interface InsightSpend {
+  kind: string
+  spentUsd?: number
+  budgetUsd?: number
+  percent?: number
+  fraction: number
+}
+
 export interface InsightChatsArrange {
   headline: string
   tone: string
@@ -6467,6 +6506,7 @@ export interface BotInsights {
   waitingnow: InsightWaitingNow
   authinvites: InsightAuthInvites
   chatsarrange: InsightChatsArrange
+  teamlines: InsightTeamLines
   routines: InsightRoutine[]
   usage: {
     used: number

@@ -1134,6 +1134,14 @@ import com.codync.android.design.*
                 row { ValueRow("First chat", chatsarrange.chats.first?.channelId ?: "—") }
                 row { ValueRow("Handoff", chatsarrange.handoffs.toPush?.kind ?: "—") }
             }
+            val teamlines = insights.teamlines
+            CardSection("Team lines") {
+                row { Text(teamlines.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Waiting", teamlines.waiting.joinToString(", ") { it.agentName }.ifEmpty { "—" }) }
+                row { ValueRow("Working", teamlines.working.joinToString(", ") { it.agentName }.ifEmpty { "—" }) }
+                row { ValueRow("Free", teamlines.free.joinToString(", ") { it.agentName }.ifEmpty { "—" }) }
+                row { ValueRow("Spend", "${teamlines.spend.money.kind} · %.2f".format(teamlines.spend.money.fraction)) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

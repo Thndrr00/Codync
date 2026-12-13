@@ -582,6 +582,10 @@ struct BotInsightsSection: View {
                     Text(chatsarrange.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Order")): \(chatsarrange.parsed.layout.order.joined(separator: " → ")) · \(L10n.tr("Hidden")) \(chatsarrange.parsed.layout.hidden.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("First chat")): \(chatsarrange.chats.first?.channelId ?? "—") · \(L10n.tr("Handoff")) \(chatsarrange.handoffs.toPush?.kind ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let teamlines = insights.teamlines
+                    Text(teamlines.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Waiting")): \(teamlines.waiting.map { $0.agentName }.joined(separator: ", ")) · \(L10n.tr("Working")) \(teamlines.working.map { $0.agentName }.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Free")): \(teamlines.free.map { $0.agentName }.joined(separator: ", ")) · \(L10n.tr("Spend")) \(teamlines.spend.money.kind) \(String(format: "%.2f", teamlines.spend.money.fraction))").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

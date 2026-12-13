@@ -124,6 +124,18 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Agentes en líneas de agentes-chat (22 adiciones + UI en 4 clientes)
+
+`bdots_team_lines.rs` añade 9 helpers, 3 constantes y 10 tipos adaptados de `features/agents/logic.ts` de
+**agentes-chat** (Apache 2.0): quién trabaja ahora y las líneas de Agentes. Las tres secciones: **Esperando por ti**
+(cada agente una vez, su primera petición y cuántas hay, y su primer trabajo), **Trabajando ahora** (el primer trabajo de
+cada agente en el orden de la lista, más los que están en sitios que no lees) y **Libres** (la última conversación, una
+línea de su cuerpo, primero los que duermen esperando su computador, luego lo más reciente y por nombre). También: agentes y
+conversaciones ocupadas; cuánto hace en la unidad entera mayor y su forma corta; lo que gasta el mes (dinero solo si la API
+lo da y hay presupuesto, si no el porcentaje, con la fracción acotada); y qué puede usar un agente (apps y áreas
+integradas, concedidas o heredadas, o todo). Reutiliza `bdots_markdown` para la vista previa. El endpoint `botInsights`
+añade el campo `teamlines`; la sección «Team lines» se muestra en los cuatro clientes.
+
 ## Conversas a tu manera de agentes-chat (21 adiciones + UI en 4 clientes)
 
 `bdots_chats_arrange.rs` añade 14 helpers, 2 constantes y 5 tipos adaptados de `features/chats/home-layout.ts` y

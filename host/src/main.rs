@@ -295,6 +295,7 @@ mod bdots_subscriptions;
 mod bdots_tailscale;
 mod bdots_teach;
 mod bdots_team_board;
+mod bdots_team_lines;
 mod bdots_telegram;
 mod bdots_text;
 mod bdots_textfmt;
