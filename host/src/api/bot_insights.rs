@@ -8875,6 +8875,11 @@ fn auth_invites_view() -> Value {
     crate::bdots_auth_invites::view()
 }
 
+/// Conversas' arranged parts and split handoff, from agentes-chat's chats.
+fn chats_arrange_view() -> Value {
+    crate::bdots_chats_arrange::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9265,6 +9270,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "chatpeek": chat_peek_view(),
         "waitingnow": waiting_now_view(),
         "authinvites": auth_invites_view(),
+        "chatsarrange": chats_arrange_view(),
         "description": description,
         "model": model,
         "provider": provider,

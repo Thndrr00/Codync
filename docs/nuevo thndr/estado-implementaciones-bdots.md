@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Conversas a tu manera de agentes-chat (21 adiciones + UI en 4 clientes)
+
+`bdots_chats_arrange.rs` añade 14 helpers, 2 constantes y 5 tipos adaptados de `features/chats/home-layout.ts` y
+`chats/split.ts` de **agentes-chat** (Apache 2.0): Conversas como la persona la arregló y la conversación que un split
+muestra al lado de su lista. Las partes que cambian de sitio, la que puede ocultarse pero siempre va al final, el orden
+recordado (una parte que no se nombra toma su sitio por defecto; un nombre que ya no se conoce se descarta; nada repetido),
+mostrar/ocultar (Recientes siempre se ve) y mover; lo que se guarda (nada si es el predeterminado) y si es el
+predeterminado. La conversación de una fila (hilos y misiones llevan su hilo; un agente sin ninguna no tiene), la primera
+de una lista, la empujada sobre las pestañas, la de un enlace (nunca la de una petición de ayuda), y qué hace el cambio de
+tamaño de ventana: al cerrar, la elegida se empuja; al abrir, la empujada vuelve al split. Reutiliza `bdots_app_links`
+para los ids seguros. El endpoint `botInsights` añade el campo `chatsarrange`; la sección «Chats layout» se muestra en los
+cuatro clientes.
+
 ## Invitaciones de agentes-chat (27 adiciones + UI en 4 clientes)
 
 `bdots_auth_invites.rs` añade 15 helpers, 2 constantes y 10 tipos adaptados de `features/auth/links.ts`,

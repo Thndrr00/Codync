@@ -488,6 +488,59 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightChatsArrange {
+  headline: string
+  tone: string
+  icon: string
+  parts: string[]
+  last: string
+  default: InsightHomeLayout
+  parsed: {
+    layout: InsightHomeLayout
+    bad: InsightHomeLayout
+    moved: InsightHomeLayout
+    shownAgain: InsightHomeLayout
+    onlyHidden: InsightHomeLayout
+    serialized: string | null
+    defaultSerialized: string | null
+    isDefault: boolean
+  }
+  shows: { recent: boolean; widgets: boolean; other: boolean }
+  chats: {
+    first: InsightChatTarget | null
+    pushed: InsightChatTarget | null
+    same: boolean
+    key: string | null
+    href: InsightChatTarget | null
+    handoff: InsightChatTarget | null
+    handoffOff: InsightChatTarget | null
+    pushedOff: InsightChatTarget | null
+  }
+  handoffs: {
+    toPush: InsightHandoff | null
+    toSplit: InsightHandoff | null
+    none: string | null
+  }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightHomeLayout {
+  order: string[]
+  hidden: string[]
+  field: boolean
+}
+
+export interface InsightChatTarget {
+  channelId: string
+  threadId: string | null
+}
+
+export interface InsightHandoff {
+  kind: string
+  chat: InsightChatTarget
+}
+
 export interface InsightAuthInvites {
   headline: string
   tone: string
@@ -6413,6 +6466,7 @@ export interface BotInsights {
   chatpeek: InsightChatPeek
   waitingnow: InsightWaitingNow
   authinvites: InsightAuthInvites
+  chatsarrange: InsightChatsArrange
   routines: InsightRoutine[]
   usage: {
     used: number

@@ -1126,6 +1126,14 @@ import com.codync.android.design.*
                 row { ValueRow("After sign-in", authinvites.invites.afterLink?.kind ?: "—") }
                 row { ValueRow("Steps", authinvites.steps.joinToString(" → ")) }
             }
+            val chatsarrange = insights.chatsarrange
+            CardSection("Chats layout") {
+                row { Text(chatsarrange.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Order", chatsarrange.parsed.layout.order.joinToString(" → ")) }
+                row { ValueRow("Hidden", chatsarrange.parsed.layout.hidden.joinToString(", ").ifEmpty { "—" }) }
+                row { ValueRow("First chat", chatsarrange.chats.first?.channelId ?: "—") }
+                row { ValueRow("Handoff", chatsarrange.handoffs.toPush?.kind ?: "—") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

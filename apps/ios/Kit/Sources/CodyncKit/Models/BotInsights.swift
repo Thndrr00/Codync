@@ -337,6 +337,7 @@ public struct BotInsights: Decodable, Sendable {
     public let chatpeek: InsightChatPeek
     public let waitingnow: InsightWaitingNow
     public let authinvites: InsightAuthInvites
+    public let chatsarrange: InsightChatsArrange
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -847,6 +848,65 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of Conversas' arranged parts and split handoff.
+public struct InsightChatsArrange: Decodable, Sendable {
+    public struct Layout: Decodable, Sendable {
+        public let order: [String]
+        public let hidden: [String]
+        public let field: Bool
+    }
+    public struct Parsed: Decodable, Sendable {
+        public let layout: Layout
+        public let bad: Layout
+        public let moved: Layout
+        public let shownAgain: Layout
+        public let onlyHidden: Layout
+        public let serialized: String?
+        public let defaultSerialized: String?
+        public let isDefault: Bool
+    }
+    public struct Shows: Decodable, Sendable {
+        public let recent: Bool
+        public let widgets: Bool
+        public let other: Bool
+    }
+    public struct ChatTarget: Decodable, Sendable {
+        public let channelId: String
+        public let threadId: String?
+    }
+    public struct Chats: Decodable, Sendable {
+        public let first: ChatTarget?
+        public let pushed: ChatTarget?
+        public let same: Bool
+        public let key: String?
+        public let href: ChatTarget?
+        public let handoff: ChatTarget?
+        public let handoffOff: ChatTarget?
+        public let pushedOff: ChatTarget?
+    }
+    public struct Handoff: Decodable, Sendable {
+        public let kind: String
+        public let chat: ChatTarget
+    }
+    public struct Handoffs: Decodable, Sendable {
+        public let toPush: Handoff?
+        public let toSplit: Handoff?
+        public let none: String?
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let parts: [String]
+    public let last: String
+    public let `default`: Layout
+    public let parsed: Parsed
+    public let shows: Shows
+    public let chats: Chats
+    public let handoffs: Handoffs
     public let line: String
     public let summary: [InsightSummaryRow]
 }

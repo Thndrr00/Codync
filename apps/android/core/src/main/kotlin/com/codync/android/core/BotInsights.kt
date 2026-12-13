@@ -339,7 +339,8 @@ data class BotInsights(
     val toolreview: InsightToolReview = InsightToolReview(),
     val chatpeek: InsightChatPeek = InsightChatPeek(),
     val waitingnow: InsightWaitingNow = InsightWaitingNow(),
-    val authinvites: InsightAuthInvites = InsightAuthInvites(),    val routines: List<InsightRoutine> = emptyList(),
+    val authinvites: InsightAuthInvites = InsightAuthInvites(),
+    val chatsarrange: InsightChatsArrange = InsightChatsArrange(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -628,6 +629,47 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of Conversas' arranged parts and split handoff. */
+@Serializable
+data class InsightChatsArrange(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val parts: List<String> = emptyList(), val last: String = "", val default: Layout = Layout(),
+    val parsed: Parsed = Parsed(), val shows: Shows = Shows(), val chats: Chats = Chats(),
+    val handoffs: Handoffs = Handoffs(), val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Layout(
+        val order: List<String> = emptyList(), val hidden: List<String> = emptyList(), val field: Boolean = false,
+    )
+
+    @Serializable
+    data class Parsed(
+        val layout: Layout = Layout(), val bad: Layout = Layout(), val moved: Layout = Layout(),
+        val shownAgain: Layout = Layout(), val onlyHidden: Layout = Layout(),
+        val serialized: String? = null, val defaultSerialized: String? = null, val isDefault: Boolean = false,
+    )
+
+    @Serializable
+    data class Shows(val recent: Boolean = false, val widgets: Boolean = false, val other: Boolean = false)
+
+    @Serializable
+    data class ChatTarget(val channelId: String = "", val threadId: String? = null)
+
+    @Serializable
+    data class Chats(
+        val first: ChatTarget? = null, val pushed: ChatTarget? = null, val same: Boolean = false,
+        val key: String? = null, val href: ChatTarget? = null, val handoff: ChatTarget? = null,
+        val handoffOff: ChatTarget? = null, val pushedOff: ChatTarget? = null,
+    )
+
+    @Serializable
+    data class Handoff(val kind: String = "", val chat: ChatTarget = ChatTarget())
+
+    @Serializable
+    data class Handoffs(val toPush: Handoff? = null, val toSplit: Handoff? = null, val none: String? = null)
+}
 
 /** A host-computed summary of invitation links and the join ask. */
 @Serializable

@@ -61,6 +61,7 @@ mod bdots_chat_look;
 mod bdots_chat_peek;
 mod bdots_chat_pull;
 mod bdots_chat_rows;
+mod bdots_chats_arrange;
 mod bdots_claude_host;
 mod bdots_clipboard_paste;
 mod bdots_closed;
