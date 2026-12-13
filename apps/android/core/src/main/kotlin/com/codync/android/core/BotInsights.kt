@@ -350,7 +350,8 @@ data class BotInsights(
     val taskmanager: InsightTaskManager = InsightTaskManager(),
     val approvalcard: InsightApprovalCard = InsightApprovalCard(),
     val artifacts: InsightArtifacts = InsightArtifacts(),
-    val liveblocks: InsightLiveBlocks = InsightLiveBlocks(),    val routines: List<InsightRoutine> = emptyList(),
+    val liveblocks: InsightLiveBlocks = InsightLiveBlocks(),
+    val fencedblocks: InsightFencedBlocks = InsightFencedBlocks(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -639,6 +640,53 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of a message's fenced blocks: a chart's data and a code block's language and tokens. */
+@Serializable
+data class InsightFencedBlocks(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val maxPoints: Long = 0, val maxSeries: Long = 0,
+    val chart: Chart = Chart(), val bars: List<List<BarSegment>> = emptyList(),
+    val point: String = "", val shares: List<Double> = emptyList(),
+    val table: Table = Table(), val value: Values = Values(), val number: Kpi = Kpi(),
+    val code: Code = Code(), val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Series(val name: String = "", val values: List<Double> = emptyList())
+
+    @Serializable
+    data class Chart(
+        val kind: String = "", val title: String = "", val labels: List<String> = emptyList(),
+        val series: List<Series> = emptyList(), val unit: String? = null,
+        val stacked: Boolean = false, val vertical: Boolean = false,
+    )
+
+    @Serializable
+    data class BarSegment(
+        val series: Long = 0, val value: Double = 0.0, val from: Double = 0.0,
+        val to: Double = 0.0, val end: Boolean = false,
+    )
+
+    @Serializable
+    data class Table(val header: List<String> = emptyList(), val rows: List<List<String>> = emptyList())
+
+    @Serializable
+    data class Token(val kind: String = "", val text: String = "")
+
+    @Serializable
+    data class Values(val percent: String = "", val money: String = "", val ms: String = "", val plain: String = "")
+
+    @Serializable
+    data class Kpi(val value: Double? = null, val delta: String? = null, val unit: String? = null)
+
+    @Serializable
+    data class Code(
+        val label: String = "", val unknown: String = "", val path: String = "",
+        val noPath: String = "", val json: String = "", val isJson: Boolean = false,
+        val lines: List<List<Token>> = emptyList(), val diff: List<Token> = emptyList(),
+        val removed: List<Token> = emptyList(), val plain: List<List<Token>> = emptyList(),
+    )
+}
 
 /** A host-computed summary of live blocks: what a page may say, a poll, the shared state and reconnect waits. */
 @Serializable

@@ -1219,6 +1219,15 @@ import com.codync.android.design.*
                 row { ValueRow("Changes", liveblocks.state.changesKeys.joinToString(", ").ifEmpty { "—" }) }
                 row { ValueRow("Reconnect", "${liveblocks.backoff.step4} / ${liveblocks.backoff.capped}") }
             }
+            val fencedblocks = insights.fencedblocks
+            CardSection("Fenced blocks") {
+                row { Text(fencedblocks.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Chart", "${fencedblocks.chart.kind} · ${fencedblocks.chart.title}") }
+                row { ValueRow("Labels", fencedblocks.chart.labels.joinToString(", ").ifEmpty { "—" }) }
+                row { ValueRow("Point", fencedblocks.point) }
+                row { ValueRow("Value", fencedblocks.value.money) }
+                row { ValueRow("Code", "${fencedblocks.code.label} · ${fencedblocks.code.lines.size}") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

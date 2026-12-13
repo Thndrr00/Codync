@@ -706,6 +706,22 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Gráficos y código de agentes-chat (21 adiciones + UI en 4 clientes)
+
+`bdots_fenced_blocks.rs` añade 13 helpers, 3 constantes y 5 tipos adaptados de `lib/chart.ts` y `lib/code.ts` de
+**agentes-chat** (Apache 2.0): las dos cercas que un mensaje dibuja como datos, nunca como código. El JSON pequeño de un
+bloque `chart`, comprobado con honestidad: uno de cuatro tipos, título, hasta 24 etiquetas, una serie por etiqueta y como
+mucho tres series; un pastel necesita una serie no negativa que sume; una pila solo si toda parte es no negativa. Sus
+barras por etiqueta como partes de una escala (lado a lado o apiladas, la más alta llenándola), el texto de una etiqueta
+con el valor de cada serie, un valor con su unidad («15%», «R$ 1.200», «120 ms») y los mismos datos como tabla (las
+etiquetas, una columna por serie, la parte en un pastel). Un bloque `number` es su valor grande y su línea. Y un bloque de
+código: el nombre de su lenguaje y un resaltador pequeño (palabras clave, cadenas, números, comentarios, llamadas, líneas
+de diff, claves de JSON), una pasada por línea con comentarios de bloque que siguen entre líneas; sin lenguaje queda llano,
+uno desconocido recibe las palabras comunes. Un objeto JSON como lo lee la gente (un valor por línea, cada número tal cual)
+y el lenguaje del resaltador para un archivo por su extensión. La configuración regional elige separadores: «pt», «es»,
+«fr» y «de» agrupan con «.» y usan «,». El endpoint `botInsights` añade el campo `fencedblocks`; la sección «Fenced
+blocks» se muestra en los cuatro clientes.
+
 ## Bloques vivos y reconexión de agentes-chat (24 adiciones + UI en 4 clientes)
 
 `bdots_live_blocks.rs` añade 15 helpers, 5 constantes y 4 tipos adaptados de `lib/blocks.ts` y `lib/backoff.ts` de

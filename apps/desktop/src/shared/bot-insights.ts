@@ -488,6 +488,68 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightChartSeries {
+  name: string
+  values: number[]
+}
+
+export interface InsightChart {
+  kind: string
+  title: string
+  labels: string[]
+  series: InsightChartSeries[]
+  unit: string | null
+  stacked: boolean
+  vertical: boolean
+}
+
+export interface InsightBarSegment {
+  series: number
+  value: number
+  from: number
+  to: number
+  end: boolean
+}
+
+export interface InsightChartTable {
+  header: string[]
+  rows: string[][]
+}
+
+export interface InsightCodeToken {
+  kind: string
+  text: string
+}
+
+export interface InsightFencedBlocks {
+  headline: string
+  tone: string
+  icon: string
+  maxPoints: number
+  maxSeries: number
+  chart: InsightChart
+  bars: InsightBarSegment[][]
+  point: string
+  shares: number[]
+  table: InsightChartTable
+  value: { percent: string; money: string; ms: string; plain: string }
+  number: { value: number | null; delta: string | null; unit: string | null }
+  code: {
+    label: string
+    unknown: string
+    path: string
+    noPath: string
+    json: string
+    isJson: boolean
+    lines: InsightCodeToken[][]
+    diff: InsightCodeToken[]
+    removed: InsightCodeToken[]
+    plain: InsightCodeToken[][]
+  }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightBlockEvent {
   type: string
   height: number | null
@@ -6912,6 +6974,7 @@ export interface BotInsights {
   approvalcard: InsightApprovalCard
   artifacts: InsightArtifacts
   liveblocks: InsightLiveBlocks
+  fencedblocks: InsightFencedBlocks
   routines: InsightRoutine[]
   usage: {
     used: number

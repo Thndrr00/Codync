@@ -348,6 +348,7 @@ public struct BotInsights: Decodable, Sendable {
     public let approvalcard: InsightApprovalCard
     public let artifacts: InsightArtifacts
     public let liveblocks: InsightLiveBlocks
+    public let fencedblocks: InsightFencedBlocks
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -858,6 +859,76 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of a message's fenced blocks: a chart's data and a code block's language and tokens.
+public struct InsightFencedBlocks: Decodable, Sendable {
+    public struct Series: Decodable, Sendable {
+        public let name: String
+        public let values: [Double]
+    }
+    public struct Chart: Decodable, Sendable {
+        public let kind: String
+        public let title: String
+        public let labels: [String]
+        public let series: [Series]
+        public let unit: String?
+        public let stacked: Bool
+        public let vertical: Bool
+    }
+    public struct BarSegment: Decodable, Sendable {
+        public let series: Int
+        public let value: Double
+        public let from: Double
+        public let to: Double
+        public let end: Bool
+    }
+    public struct Table: Decodable, Sendable {
+        public let header: [String]
+        public let rows: [[String]]
+    }
+    public struct Token: Decodable, Sendable {
+        public let kind: String
+        public let text: String
+    }
+    public struct Values: Decodable, Sendable {
+        public let percent: String
+        public let money: String
+        public let ms: String
+        public let plain: String
+    }
+    public struct Kpi: Decodable, Sendable {
+        public let value: Double?
+        public let delta: String?
+        public let unit: String?
+    }
+    public struct Code: Decodable, Sendable {
+        public let label: String
+        public let unknown: String
+        public let path: String
+        public let noPath: String
+        public let json: String
+        public let isJson: Bool
+        public let lines: [[Token]]
+        public let diff: [Token]
+        public let removed: [Token]
+        public let plain: [[Token]]
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let maxPoints: Int
+    public let maxSeries: Int
+    public let chart: Chart
+    public let bars: [[BarSegment]]
+    public let point: String
+    public let shares: [Double]
+    public let table: Table
+    public let value: Values
+    public let number: Kpi
+    public let code: Code
     public let line: String
     public let summary: [InsightSummaryRow]
 }

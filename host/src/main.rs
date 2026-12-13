@@ -126,6 +126,7 @@ mod bdots_eval_extra;
 mod bdots_extra;
 mod bdots_failures;
 mod bdots_fallbacks;
+mod bdots_fenced_blocks;
 mod bdots_file_view;
 mod bdots_files;
 mod bdots_flow;

@@ -8930,6 +8930,11 @@ fn live_blocks_view() -> Value {
     crate::bdots_live_blocks::view()
 }
 
+/// Fenced blocks in a message: a chart's data and a code block's language and tokens.
+fn fenced_blocks_view() -> Value {
+    crate::bdots_fenced_blocks::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9331,6 +9336,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "approvalcard": approval_card_view(),
         "artifacts": artifacts_view(),
         "liveblocks": live_blocks_view(),
+        "fencedblocks": fenced_blocks_view(),
         "description": description,
         "model": model,
         "provider": provider,
