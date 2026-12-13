@@ -349,7 +349,8 @@ data class BotInsights(
     val importphone: InsightImportPhone = InsightImportPhone(),
     val taskmanager: InsightTaskManager = InsightTaskManager(),
     val approvalcard: InsightApprovalCard = InsightApprovalCard(),
-    val artifacts: InsightArtifacts = InsightArtifacts(),    val routines: List<InsightRoutine> = emptyList(),
+    val artifacts: InsightArtifacts = InsightArtifacts(),
+    val liveblocks: InsightLiveBlocks = InsightLiveBlocks(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -638,6 +639,55 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of live blocks: what a page may say, a poll, the shared state and reconnect waits. */
+@Serializable
+data class InsightLiveBlocks(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val viewport: String = "", val settle: Long = 0,
+    val events: Events = Events(), val poll: Polls = Polls(), val state: Shared = Shared(),
+    val backoff: Backoff = Backoff(), val boot: Boot = Boot(),
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Event(
+        val type: String = "", val height: Long? = null, val used: Boolean? = null,
+        val name: String? = null, val options: List<String>? = null, val text: String? = null,
+        val label: String? = null, val ready: Boolean? = null, val hint: String? = null,
+        val message: String? = null,
+    )
+
+    @Serializable
+    data class Events(
+        val ready: Event? = null, val height: Event? = null, val draft: Event? = null,
+        val draw: Event? = null, val foreign: Event? = null,
+        val notJson: Boolean = false, val drawUnused: Boolean = false,
+    )
+
+    @Serializable
+    data class Tally(val option: Long = 0, val label: String = "", val voters: List<String> = emptyList(), val share: Double = 0.0)
+
+    @Serializable
+    data class Polls(
+        val options: List<String> = emptyList(), val tallies: List<Tally> = emptyList(),
+        val answered: Long = 0, val open: Boolean = false, val closed: Boolean = false,
+        val toggled: List<Long> = emptyList(), val multiple: List<Long> = emptyList(),
+        val removed: List<Long> = emptyList(),
+    )
+
+    @Serializable
+    data class Shared(val changesKeys: List<String> = emptyList(), val pageKeys: List<String> = emptyList())
+
+    @Serializable
+    data class Backoff(
+        val step0: Long = 0, val step4: Long = 0, val capped: Long = 0, val delay: Long = 0,
+        val hinted: Long = 0, val reason: String = "", val parsed: Long? = null,
+        val none: Long? = null, val healthy: Long = 0,
+    )
+
+    @Serializable
+    data class Boot(val script: String = "", val escaped: Boolean = false)
+}
 
 /** A host-computed summary of artifact kinds, patches, tables and file names. */
 @Serializable

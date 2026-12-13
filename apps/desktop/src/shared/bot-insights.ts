@@ -488,6 +488,75 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightBlockEvent {
+  type: string
+  height: number | null
+  used: boolean | null
+  state: Record<string, unknown> | null
+  name: string | null
+  options: string[] | null
+  text: string | null
+  label: string | null
+  ready: boolean | null
+  hint: string | null
+  message: string | null
+}
+
+export interface InsightPollTally {
+  option: number
+  label: string
+  voters: string[]
+  share: number
+}
+
+export interface InsightLiveBlocks {
+  headline: string
+  tone: string
+  icon: string
+  viewport: string
+  settle: number
+  events: {
+    ready: InsightBlockEvent | null
+    height: InsightBlockEvent | null
+    draft: InsightBlockEvent | null
+    draw: InsightBlockEvent | null
+    foreign: InsightBlockEvent | null
+    notJson: boolean
+    drawUnused: boolean
+  }
+  poll: {
+    options: string[]
+    tallies: InsightPollTally[]
+    answered: number
+    open: boolean
+    closed: boolean
+    toggled: number[]
+    multiple: number[]
+    removed: number[]
+  }
+  state: {
+    changes: Record<string, unknown> | null
+    same: Record<string, unknown> | null
+    page: Record<string, unknown>
+    changesKeys: string[]
+    pageKeys: string[]
+  }
+  backoff: {
+    step0: number
+    step4: number
+    capped: number
+    delay: number
+    hinted: number
+    reason: string
+    parsed: number | null
+    none: number | null
+    healthy: number
+  }
+  boot: { script: string; escaped: boolean }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightArtifactRef {
   id: string
   kind: string
@@ -6842,6 +6911,7 @@ export interface BotInsights {
   taskmanager: InsightTaskManager
   approvalcard: InsightApprovalCard
   artifacts: InsightArtifacts
+  liveblocks: InsightLiveBlocks
   routines: InsightRoutine[]
   usage: {
     used: number

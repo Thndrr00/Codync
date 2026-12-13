@@ -1428,6 +1428,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let liveblocks = &data["liveblocks"];
+    if liveblocks.is_object() {
+        line(buf, &mut y, tr("Live blocks").into_owned(), t.bold.patch(t.panel));
+        let line_text = liveblocks["line"].as_str().unwrap_or("");
+        let answered = liveblocks["poll"]["answered"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{line_text} - {answered} answered"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

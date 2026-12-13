@@ -8925,6 +8925,11 @@ fn artifacts_view() -> Value {
     crate::bdots_artifacts::view()
 }
 
+/// Live blocks: what a page may say, a poll's options, the shared state and the reconnect waits.
+fn live_blocks_view() -> Value {
+    crate::bdots_live_blocks::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9325,6 +9330,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "taskmanager": task_manager_view(),
         "approvalcard": approval_card_view(),
         "artifacts": artifacts_view(),
+        "liveblocks": live_blocks_view(),
         "description": description,
         "model": model,
         "provider": provider,

@@ -618,6 +618,10 @@ struct BotInsightsSection: View {
                     Text(artifacts.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Kinds")): \(artifacts.kinds.joined(separator: ", ")) · \(L10n.tr("Files")) \(artifacts.refs.map { $0.kind }.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Patch")): +\(artifacts.patch.counts.added)/-\(artifacts.patch.counts.removed) · \(L10n.tr("Download")) \(artifacts.names.document)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let liveblocks = insights.liveblocks
+                    Text(liveblocks.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Events")): \(liveblocks.events.ready?.type ?? "—") · \(L10n.tr("Poll")) \(liveblocks.poll.tallies.map { "\($0.label) \($0.voters.count)" }.joined(separator: " · "))").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Answered")): \(liveblocks.poll.answered) · \(L10n.tr("Changes")) \(liveblocks.state.changesKeys.joined(separator: ", ")) · \(L10n.tr("Reconnect")) \(liveblocks.backoff.step4)/\(liveblocks.backoff.capped)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

@@ -347,6 +347,7 @@ public struct BotInsights: Decodable, Sendable {
     public let taskmanager: InsightTaskManager
     public let approvalcard: InsightApprovalCard
     public let artifacts: InsightArtifacts
+    public let liveblocks: InsightLiveBlocks
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -857,6 +858,78 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of live blocks: what a page may say, a poll, the shared state and reconnect waits.
+public struct InsightLiveBlocks: Decodable, Sendable {
+    public struct Event: Decodable, Sendable {
+        public let type: String
+        public let height: Int?
+        public let used: Bool?
+        public let name: String?
+        public let options: [String]?
+        public let text: String?
+        public let label: String?
+        public let ready: Bool?
+        public let hint: String?
+        public let message: String?
+    }
+    public struct Events: Decodable, Sendable {
+        public let ready: Event?
+        public let height: Event?
+        public let draft: Event?
+        public let draw: Event?
+        public let foreign: Event?
+        public let notJson: Bool
+        public let drawUnused: Bool
+    }
+    public struct Tally: Decodable, Sendable {
+        public let option: Int
+        public let label: String
+        public let voters: [String]
+        public let share: Double
+    }
+    public struct Polls: Decodable, Sendable {
+        public let options: [String]
+        public let tallies: [Tally]
+        public let answered: Int
+        public let open: Bool
+        public let closed: Bool
+        public let toggled: [Int]
+        public let multiple: [Int]
+        public let removed: [Int]
+    }
+    public struct Shared: Decodable, Sendable {
+        public let changesKeys: [String]
+        public let pageKeys: [String]
+    }
+    public struct Backoff: Decodable, Sendable {
+        public let step0: Int
+        public let step4: Int
+        public let capped: Int
+        public let delay: Int
+        public let hinted: Int
+        public let reason: String
+        public let parsed: Int?
+        public let none: Int?
+        public let healthy: Int
+    }
+    public struct Boot: Decodable, Sendable {
+        public let script: String
+        public let escaped: Bool
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let viewport: String
+    public let settle: Int
+    public let events: Events
+    public let poll: Polls
+    public let state: Shared
+    public let backoff: Backoff
+    public let boot: Boot
     public let line: String
     public let summary: [InsightSummaryRow]
 }

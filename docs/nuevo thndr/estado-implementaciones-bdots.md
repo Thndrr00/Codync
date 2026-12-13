@@ -706,6 +706,20 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Bloques vivos y reconexión de agentes-chat (24 adiciones + UI en 4 clientes)
+
+`bdots_live_blocks.rs` añade 15 helpers, 5 constantes y 4 tipos adaptados de `lib/blocks.ts` y `lib/backoff.ts` de
+**agentes-chat** (Apache 2.0): los bloques vivos se leen como datos porque una página no es de fiar. Un evento de marco
+solo cuenta si dice `agentes: 1`: una altura entera y nunca más de 20 000, un sorteo solo tras tocar la página y con un
+nombre que el servidor acepta, un borrador con sus palabras y su pista recortadas y su etiqueta obligatoria (listo solo con
+texto), un error recortado; y el nombre de un valor es `[A-Za-z_][\w-]{0,63}`. El arranque como script que nunca cierra su
+etiqueta. Una encuesta con sus opciones y quién marcó cada una, cuántos respondieron, si sigue abierta y las marcas del
+lector tras un toque (única o múltiple). Lo que la página tiene y el estado compartido no, y el estado que se le dice
+(nunca los valores bajo el dedo de la persona). Y las esperas de reconexión: pasos de 1 s duplicando hasta 60 s con jitter
+completo, la espera que pide una pista del servidor (repartida en otra tanta) y esa pista en un motivo de cierre. Las
+marcas del lector son el estado del servidor. Los tiempos llegan en milisegundos. El endpoint `botInsights` añade el campo
+`liveblocks`; la sección «Live blocks» se muestra en los cuatro clientes.
+
 ## Artefactos de agentes-chat (26 adiciones + UI en 4 clientes)
 
 `bdots_artifacts.rs` añade 16 helpers, 5 constantes y 5 tipos adaptados de `lib/artifacts.ts` de **agentes-chat** (Apache

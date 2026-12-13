@@ -1210,6 +1210,15 @@ import com.codync.android.design.*
                 row { ValueRow("Download", artifacts.names.document) }
                 row { ValueRow("Preview", artifacts.preview.joinToString(" · ").ifEmpty { "—" }) }
             }
+            val liveblocks = insights.liveblocks
+            CardSection("Live blocks") {
+                row { Text(liveblocks.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Events", liveblocks.events.ready?.type ?: "—") }
+                row { ValueRow("Poll", liveblocks.poll.tallies.joinToString(" · ") { "${it.label} ${it.voters.size}" }.ifEmpty { "—" }) }
+                row { ValueRow("Answered", liveblocks.poll.answered.toString()) }
+                row { ValueRow("Changes", liveblocks.state.changesKeys.joinToString(", ").ifEmpty { "—" }) }
+                row { ValueRow("Reconnect", "${liveblocks.backoff.step4} / ${liveblocks.backoff.capped}") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }
