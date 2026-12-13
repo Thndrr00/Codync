@@ -124,6 +124,18 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Selectores de agentes-chat (20 adiciones + UI en 4 clientes)
+
+`bdots_picker_sections.rs` añade 13 helpers, 5 constantes y 2 tipos adaptados de `features/shared/picker-sections.ts`,
+`features/dashboards/option-pick.ts`, `features/connectors/nav.ts` y `features/connectors/pick-level.ts` de
+**agentes-chat** (Apache 2.0): el selector de la app, de una opción o de varias. Las opciones en tramos bajo el encabezado
+de su sección (una sin sección abre un tramo propio, y las siguientes sin sección lo continúan); lo que lee una búsqueda
+(palabras, línea, grupo y palabras clave); cuándo aparece el campo (desde nueve opciones o si se pide); filtrar y lo
+visible; marcar y desmarcar varias. Los niveles de un agente en un servicio o buzón (ninguno, leer, escribir) con su marca
+(ojo tachado, ojo, pluma); y los enlaces de Conectores con sus parámetros codificados (los ausentes fuera). Reutiliza
+`bdots_search_extra` para la búsqueda y `bdots_app_links` para codificar. El endpoint `botInsights` añade el campo
+`pickersections`; la sección «Picker lists» se muestra en los cuatro clientes.
+
 ## Entrar y llegar de agentes-chat (20 adiciones + UI en 4 clientes)
 
 `bdots_sign_in_steps.rs` añade 12 helpers, 3 constantes y 5 tipos adaptados de `features/auth/sign-in-flow.ts`,

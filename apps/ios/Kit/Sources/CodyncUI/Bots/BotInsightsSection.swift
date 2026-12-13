@@ -590,6 +590,10 @@ struct BotInsightsSection: View {
                     Text(signinsteps.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Steps")): \(signinsteps.steps.joined(separator: " → ")) · \(L10n.tr("Path")) \(signinsteps.step.path) · \(L10n.tr("Depth")) \(signinsteps.depth.two)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Threads")): \(signinsteps.threads.working.joined(separator: ", ")) · \(signinsteps.threads.prompt)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let pickersections = insights.pickersections
+                    Text(pickersections.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Sections")): \(pickersections.sections.map { $0.title ?? $0.key }.joined(separator: ", ")) · \(L10n.tr("Levels")) \(pickersections.levels.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Connectors")): \(pickersections.hrefs.root) · \(L10n.tr("Search from")) \(pickersections.searchFrom)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

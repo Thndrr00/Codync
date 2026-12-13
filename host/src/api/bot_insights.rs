@@ -8890,6 +8890,11 @@ fn sign_in_steps_view() -> Value {
     crate::bdots_sign_in_steps::view()
 }
 
+/// The app's picker options, levels and Connectors links, from agentes-chat's shared pickers.
+fn picker_sections_view() -> Value {
+    crate::bdots_picker_sections::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9283,6 +9288,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "chatsarrange": chats_arrange_view(),
         "teamlines": team_lines_view(),
         "signinsteps": sign_in_steps_view(),
+        "pickersections": picker_sections_view(),
         "description": description,
         "model": model,
         "provider": provider,

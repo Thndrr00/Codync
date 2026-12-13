@@ -1150,6 +1150,14 @@ import com.codync.android.design.*
                 row { ValueRow("Depth", signinsteps.depth.two.toString()) }
                 row { ValueRow("Threads", signinsteps.threads.working.joinToString(", ").ifEmpty { "—" }) }
             }
+            val pickersections = insights.pickersections
+            CardSection("Picker lists") {
+                row { Text(pickersections.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Sections", pickersections.sections.joinToString(", ") { it.title ?: it.key }) }
+                row { ValueRow("Levels", pickersections.levels.joinToString(", ")) }
+                row { ValueRow("Connectors", pickersections.hrefs.root) }
+                row { ValueRow("Search from", pickersections.searchFrom.toString()) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

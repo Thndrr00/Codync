@@ -488,6 +488,43 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightPickerSections {
+  headline: string
+  tone: string
+  icon: string
+  searchFrom: number
+  liveUpTo: number
+  connectors: string
+  levels: string[]
+  levelIcons: { level: string; icon: string }[]
+  options: InsightPickOption[]
+  sections: { key: string; title: string | null; keys: string[] }[]
+  text: { a: string; b: string }
+  filter: { ada: string[]; keyword: string[]; none: number; visible: number; visibleQuery: string[] }
+  toggle: { on: string[]; off: string[]; picked: boolean; unpicked: boolean }
+  levelsInfo: {
+    read: string | null
+    unknown: string | null
+    noneIcon: string
+    readIcon: string
+    writeIcon: string
+  }
+  hrefs: { root: string; category: string }
+  picks: { index: number | null; missing: number | null; keys: string[] }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightPickOption {
+  key: string
+  label: string
+  sub: string | null
+  section: string | null
+  depth: number | null
+  disabled: boolean
+  value: string | null
+}
+
 export interface InsightSignInSteps {
   headline: string
   tone: string
@@ -6539,6 +6576,7 @@ export interface BotInsights {
   chatsarrange: InsightChatsArrange
   teamlines: InsightTeamLines
   signinsteps: InsightSignInSteps
+  pickersections: InsightPickerSections
   routines: InsightRoutine[]
   usage: {
     used: number

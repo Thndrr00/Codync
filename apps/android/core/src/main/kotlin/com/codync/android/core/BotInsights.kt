@@ -342,7 +342,8 @@ data class BotInsights(
     val authinvites: InsightAuthInvites = InsightAuthInvites(),
     val chatsarrange: InsightChatsArrange = InsightChatsArrange(),
     val teamlines: InsightTeamLines = InsightTeamLines(),
-    val signinsteps: InsightSignInSteps = InsightSignInSteps(),    val routines: List<InsightRoutine> = emptyList(),
+    val signinsteps: InsightSignInSteps = InsightSignInSteps(),
+    val pickersections: InsightPickerSections = InsightPickerSections(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -631,6 +632,55 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the app's picker options, levels and Connectors links. */
+@Serializable
+data class InsightPickerSections(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val searchFrom: Long = 0, val liveUpTo: Long = 0, val connectors: String = "",
+    val levels: List<String> = emptyList(), val levelIcons: List<LevelIcon> = emptyList(),
+    val options: List<Option> = emptyList(), val sections: List<Section> = emptyList(),
+    val text: TextPair = TextPair(), val filter: Filter = Filter(), val toggle: Toggle = Toggle(),
+    val levelsInfo: LevelsInfo = LevelsInfo(), val hrefs: Hrefs = Hrefs(), val picks: Picks = Picks(),
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class LevelIcon(val level: String = "", val icon: String = "")
+
+    @Serializable
+    data class Option(
+        val key: String = "", val label: String = "", val sub: String? = null,
+        val section: String? = null, val depth: Long? = null,
+        val disabled: Boolean = false, val value: String? = null,
+    )
+
+    @Serializable
+    data class Section(val key: String = "", val title: String? = null, val keys: List<String> = emptyList())
+
+    @Serializable
+    data class TextPair(val a: String = "", val b: String = "")
+
+    @Serializable
+    data class Filter(
+        val ada: List<String> = emptyList(), val keyword: List<String> = emptyList(),
+        val none: Long = 0, val visible: Long = 0, val visibleQuery: List<String> = emptyList(),
+    )
+
+    @Serializable
+    data class Toggle(val on: List<String> = emptyList(), val off: List<String> = emptyList(), val picked: Boolean = false, val unpicked: Boolean = false)
+
+    @Serializable
+    data class LevelsInfo(
+        val read: String? = null, val unknown: String? = null,
+        val noneIcon: String = "", val readIcon: String = "", val writeIcon: String = "",
+    )
+
+    @Serializable
+    data class Hrefs(val root: String = "", val category: String = "")
+
+    @Serializable
+    data class Picks(val index: Long? = null, val missing: Long? = null, val keys: List<String> = emptyList())
+}
 
 /** A host-computed summary of sign-in steps, arrival and thread work. */
 @Serializable

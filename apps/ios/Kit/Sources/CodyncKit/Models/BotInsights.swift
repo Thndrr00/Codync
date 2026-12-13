@@ -340,6 +340,7 @@ public struct BotInsights: Decodable, Sendable {
     public let chatsarrange: InsightChatsArrange
     public let teamlines: InsightTeamLines
     public let signinsteps: InsightSignInSteps
+    public let pickersections: InsightPickerSections
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -850,6 +851,79 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the app's picker options, levels and Connectors links.
+public struct InsightPickerSections: Decodable, Sendable {
+    public struct LevelIcon: Decodable, Sendable {
+        public let level: String
+        public let icon: String
+    }
+    public struct Option: Decodable, Sendable {
+        public let key: String
+        public let label: String
+        public let sub: String?
+        public let section: String?
+        public let depth: Int?
+        public let disabled: Bool
+        public let value: String?
+    }
+    public struct Section: Decodable, Sendable {
+        public let key: String
+        public let title: String?
+        public let keys: [String]
+    }
+    public struct TextPair: Decodable, Sendable {
+        public let a: String
+        public let b: String
+    }
+    public struct Filter: Decodable, Sendable {
+        public let ada: [String]
+        public let keyword: [String]
+        public let none: Int
+        public let visible: Int
+        public let visibleQuery: [String]
+    }
+    public struct Toggle: Decodable, Sendable {
+        public let on: [String]
+        public let off: [String]
+        public let picked: Bool
+        public let unpicked: Bool
+    }
+    public struct LevelsInfo: Decodable, Sendable {
+        public let read: String?
+        public let unknown: String?
+        public let noneIcon: String
+        public let readIcon: String
+        public let writeIcon: String
+    }
+    public struct Hrefs: Decodable, Sendable {
+        public let root: String
+        public let category: String
+    }
+    public struct Picks: Decodable, Sendable {
+        public let index: Int?
+        public let missing: Int?
+        public let keys: [String]
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let searchFrom: Int
+    public let liveUpTo: Int
+    public let connectors: String
+    public let levels: [String]
+    public let levelIcons: [LevelIcon]
+    public let options: [Option]
+    public let sections: [Section]
+    public let text: TextPair
+    public let filter: Filter
+    public let toggle: Toggle
+    public let levelsInfo: LevelsInfo
+    public let hrefs: Hrefs
+    public let picks: Picks
     public let line: String
     public let summary: [InsightSummaryRow]
 }
