@@ -339,6 +339,7 @@ public struct BotInsights: Decodable, Sendable {
     public let authinvites: InsightAuthInvites
     public let chatsarrange: InsightChatsArrange
     public let teamlines: InsightTeamLines
+    public let signinsteps: InsightSignInSteps
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -849,6 +850,76 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of sign-in steps, arrival and thread work.
+public struct InsightSignInSteps: Decodable, Sendable {
+    public struct PathPair: Decodable, Sendable {
+        public let step: String
+        public let path: String
+    }
+    public struct StepInfo: Decodable, Sendable {
+        public let password: String?
+        public let unknown: String?
+        public let path: String
+    }
+    public struct Href: Decodable, Sendable {
+        public let pathname: String
+        public let params: [String: String]
+    }
+    public struct Depth: Decodable, Sendable {
+        public let two: Int
+        public let zero: Int
+        public let word: Int
+        public let none: Int
+        public let array: Int
+    }
+    public struct Ids: Decodable, Sendable {
+        public let one: String
+        public let two: String
+        public let zero: String
+    }
+    public struct Flow: Decodable, Sendable {
+        public let start: String
+        public let access: String?
+        public let email: String
+        public let password: Bool?
+        public let providers: [String]?
+    }
+    public struct Arrive: Decodable, Sendable {
+        public let general: String?
+        public let none: String?
+    }
+    public struct Setup: Decodable, Sendable {
+        public let solo: [String]
+        public let people: [String]
+        public let shared: [String]
+    }
+    public struct Threads: Decodable, Sendable {
+        public let working: [String]
+        public let ask: Bool
+        public let noneAsk: Bool
+        public let prompt: String
+        public let one: String
+        public let none: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let steps: [String]
+    public let paths: [PathPair]
+    public let starts: [String]
+    public let step: StepInfo
+    public let href: Href
+    public let plain: Href
+    public let depth: Depth
+    public let ids: Ids
+    public let flow: Flow
+    public let arrive: Arrive
+    public let setup: Setup
+    public let threads: Threads
     public let line: String
     public let summary: [InsightSummaryRow]
 }

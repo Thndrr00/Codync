@@ -8885,6 +8885,11 @@ fn team_lines_view() -> Value {
     crate::bdots_team_lines::view()
 }
 
+/// Sign-in steps, arrival and thread work, from agentes-chat's auth and chats.
+fn sign_in_steps_view() -> Value {
+    crate::bdots_sign_in_steps::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9277,6 +9282,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "authinvites": auth_invites_view(),
         "chatsarrange": chats_arrange_view(),
         "teamlines": team_lines_view(),
+        "signinsteps": sign_in_steps_view(),
         "description": description,
         "model": model,
         "provider": provider,

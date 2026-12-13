@@ -1142,6 +1142,14 @@ import com.codync.android.design.*
                 row { ValueRow("Free", teamlines.free.joinToString(", ") { it.agentName }.ifEmpty { "—" }) }
                 row { ValueRow("Spend", "${teamlines.spend.money.kind} · %.2f".format(teamlines.spend.money.fraction)) }
             }
+            val signinsteps = insights.signinsteps
+            CardSection("Sign-in steps") {
+                row { Text(signinsteps.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Steps", signinsteps.steps.joinToString(" → ")) }
+                row { ValueRow("Path", signinsteps.step.path) }
+                row { ValueRow("Depth", signinsteps.depth.two.toString()) }
+                row { ValueRow("Threads", signinsteps.threads.working.joinToString(", ").ifEmpty { "—" }) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

@@ -1356,6 +1356,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let signinsteps = &data["signinsteps"];
+    if signinsteps.is_object() {
+        line(buf, &mut y, tr("Sign-in steps").into_owned(), t.bold.patch(t.panel));
+        let line_text = signinsteps["line"].as_str().unwrap_or("");
+        let threads = signinsteps["threads"]["working"].as_array().map_or(0, Vec::len);
+        line(buf, &mut y, format!("{line_text} - {threads} threads"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

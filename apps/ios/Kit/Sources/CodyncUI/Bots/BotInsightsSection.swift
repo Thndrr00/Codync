@@ -586,6 +586,10 @@ struct BotInsightsSection: View {
                     Text(teamlines.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Waiting")): \(teamlines.waiting.map { $0.agentName }.joined(separator: ", ")) · \(L10n.tr("Working")) \(teamlines.working.map { $0.agentName }.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Free")): \(teamlines.free.map { $0.agentName }.joined(separator: ", ")) · \(L10n.tr("Spend")) \(teamlines.spend.money.kind) \(String(format: "%.2f", teamlines.spend.money.fraction))").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let signinsteps = insights.signinsteps
+                    Text(signinsteps.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Steps")): \(signinsteps.steps.joined(separator: " → ")) · \(L10n.tr("Path")) \(signinsteps.step.path) · \(L10n.tr("Depth")) \(signinsteps.depth.two)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Threads")): \(signinsteps.threads.working.joined(separator: ", ")) · \(signinsteps.threads.prompt)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

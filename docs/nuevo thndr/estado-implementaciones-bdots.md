@@ -124,6 +124,19 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Entrar y llegar de agentes-chat (20 adiciones + UI en 4 clientes)
+
+`bdots_sign_in_steps.rs` añade 12 helpers, 3 constantes y 5 tipos adaptados de `features/auth/sign-in-flow.ts`,
+`auth/arrive.ts`, `agents/setup/steps.ts` y `chats/thread-work.ts` de **agentes-chat** (Apache 2.0): entrar y crear cuenta
+como pantallas empujadas. El correo primero y luego cada paso que pide la respuesta del servidor (contraseña, proveedor,
+sin contraseña, nombre, cerrado, caducado, olvidé): su ruta, el enlace con su flujo, cuántas pantallas hay encima (leído
+del enlace, uno si no dice nada) y de dónde vino el reinicio; un id de flujo nuevo con el reloj en base 36 y un contador; y
+el flujo que guarda el correo (pantalla, token de acceso temprano, correo y opciones). Después de una invitación o una
+petición aprobada, se abre el **#general** del espacio. En un espacio personal y solo, «quién le habla» sale de la lista
+mientras la audiencia sea la de por defecto; con gente elegida se queda. Y al cerrar o archivar hilos: cuáles tienen
+trabajo, si hay que preguntar y qué palabras usa el aviso. El endpoint `botInsights` añade el campo `signinsteps`; la
+sección «Sign-in steps» se muestra en los cuatro clientes.
+
 ## Agentes en líneas de agentes-chat (22 adiciones + UI en 4 clientes)
 
 `bdots_team_lines.rs` añade 9 helpers, 3 constantes y 10 tipos adaptados de `features/agents/logic.ts` de

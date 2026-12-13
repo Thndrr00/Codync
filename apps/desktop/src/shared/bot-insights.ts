@@ -488,6 +488,37 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightSignInSteps {
+  headline: string
+  tone: string
+  icon: string
+  steps: string[]
+  paths: { step: string; path: string }[]
+  starts: string[]
+  step: { password: string | null; unknown: string | null; path: string }
+  href: InsightSignInHref
+  plain: InsightSignInHref
+  depth: { two: number; zero: number; word: number; none: number; array: number }
+  ids: { one: string; two: string; zero: string }
+  flow: {
+    start: string
+    access: string | null
+    email: string
+    password: boolean | null
+    providers: string[] | null
+  }
+  arrive: { general: string | null; none: string | null }
+  setup: { solo: string[]; people: string[]; shared: string[] }
+  threads: { working: string[]; ask: boolean; noneAsk: boolean; prompt: string; one: string; none: string }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightSignInHref {
+  pathname: string
+  params: Record<string, string>
+}
+
 export interface InsightTeamLines {
   headline: string
   tone: string
@@ -6507,6 +6538,7 @@ export interface BotInsights {
   authinvites: InsightAuthInvites
   chatsarrange: InsightChatsArrange
   teamlines: InsightTeamLines
+  signinsteps: InsightSignInSteps
   routines: InsightRoutine[]
   usage: {
     used: number

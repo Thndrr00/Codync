@@ -341,7 +341,8 @@ data class BotInsights(
     val waitingnow: InsightWaitingNow = InsightWaitingNow(),
     val authinvites: InsightAuthInvites = InsightAuthInvites(),
     val chatsarrange: InsightChatsArrange = InsightChatsArrange(),
-    val teamlines: InsightTeamLines = InsightTeamLines(),    val routines: List<InsightRoutine> = emptyList(),
+    val teamlines: InsightTeamLines = InsightTeamLines(),
+    val signinsteps: InsightSignInSteps = InsightSignInSteps(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -630,6 +631,54 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of sign-in steps, arrival and thread work. */
+@Serializable
+data class InsightSignInSteps(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val steps: List<String> = emptyList(), val paths: List<PathPair> = emptyList(),
+    val starts: List<String> = emptyList(), val step: StepInfo = StepInfo(),
+    val href: Href = Href(), val plain: Href = Href(), val depth: Depth = Depth(),
+    val ids: Ids = Ids(), val flow: Flow = Flow(), val arrive: Arrive = Arrive(),
+    val setup: Setup = Setup(), val threads: Threads = Threads(),
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class PathPair(val step: String = "", val path: String = "")
+
+    @Serializable
+    data class StepInfo(val password: String? = null, val unknown: String? = null, val path: String = "")
+
+    @Serializable
+    data class Href(val pathname: String = "", val params: Map<String, String> = emptyMap())
+
+    @Serializable
+    data class Depth(val two: Long = 0, val zero: Long = 0, val word: Long = 0, val none: Long = 0, val array: Long = 0)
+
+    @Serializable
+    data class Ids(val one: String = "", val two: String = "", val zero: String = "")
+
+    @Serializable
+    data class Flow(
+        val start: String = "", val access: String? = null, val email: String = "",
+        val password: Boolean? = null, val providers: List<String>? = null,
+    )
+
+    @Serializable
+    data class Arrive(val general: String? = null, val none: String? = null)
+
+    @Serializable
+    data class Setup(
+        val solo: List<String> = emptyList(), val people: List<String> = emptyList(),
+        val shared: List<String> = emptyList(),
+    )
+
+    @Serializable
+    data class Threads(
+        val working: List<String> = emptyList(), val ask: Boolean = false, val noneAsk: Boolean = false,
+        val prompt: String = "", val one: String = "", val none: String = "",
+    )
+}
 
 /** A host-computed summary of Agentes' waiting, working and free lines. */
 @Serializable
