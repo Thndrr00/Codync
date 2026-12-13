@@ -598,6 +598,10 @@ struct BotInsightsSection: View {
                     Text(missiontrack.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Track")): \(missiontrack.track.items.joined(separator: " · ")) · \(L10n.tr("Progress")) \(missiontrack.progress.items.first ?? 0) / \(missiontrack.progress.items.count > 1 ? missiontrack.progress.items[1] : 0)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Waiting")): \(missiontrack.mission.waiting) · \(L10n.tr("Sessions")) \(missiontrack.sessions.live.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let pixelstrips = insights.pixelstrips
+                    Text(pixelstrips.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Strip")): \(pixelstrips.strip.width) · \(pixelstrips.strip.cells) cells · \(L10n.tr("Month")) \(pixelstrips.month.now.days) days / \(pixelstrips.month.cells) cells").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Colors")): \(pixelstrips.strip.runs.map { $0.color }.joined(separator: ", ")) · \(L10n.tr("Sprite")) \(pixelstrips.tones.spriteSky)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

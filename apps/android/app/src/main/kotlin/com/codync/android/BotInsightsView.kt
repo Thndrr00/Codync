@@ -1166,6 +1166,14 @@ import com.codync.android.design.*
                 row { ValueRow("Waiting", missiontrack.mission.waiting.toString()) }
                 row { ValueRow("Sessions", missiontrack.sessions.live.joinToString(", ").ifEmpty { "—" }) }
             }
+            val pixelstrips = insights.pixelstrips
+            CardSection("Pixel strips") {
+                row { Text(pixelstrips.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Strip", "${pixelstrips.strip.width} · ${pixelstrips.strip.cells} cells") }
+                row { ValueRow("Month", "${pixelstrips.month.now.days} days · ${pixelstrips.month.cells} cells") }
+                row { ValueRow("Colors", pixelstrips.strip.runs.joinToString(", ") { it.color }) }
+                row { ValueRow("Sprite", pixelstrips.tones.spriteSky) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

@@ -8900,6 +8900,11 @@ fn mission_track_view() -> Value {
     crate::bdots_mission_track::view()
 }
 
+/// An agent's trail and month in pixels, from agentes-chat's run and month pixels.
+fn pixel_strips_view() -> Value {
+    crate::bdots_pixel_strips::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9295,6 +9300,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "signinsteps": sign_in_steps_view(),
         "pickersections": picker_sections_view(),
         "missiontrack": mission_track_view(),
+        "pixelstrips": pixel_strips_view(),
         "description": description,
         "model": model,
         "provider": provider,

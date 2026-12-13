@@ -124,6 +124,18 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Píxeles de recorrido y mes de agentes-chat (22 adiciones + UI en 4 clientes)
+
+`bdots_pixel_strips.rs` añade 11 helpers, 5 constantes y 6 tipos adaptados de `features/browser/trail-pixels.ts` y
+`features/agents/month-pixels.ts` de **agentes-chat** (Apache 2.0): la tira de píxeles tras un run del agente y su mes en
+el perfil, como listas de celdas que un lienzo repite (la misma rejilla, tonos y orden Bayer que la web). Los degradados de
+los ocho colores de agente y sus cinco tonos (profundos para los ojos blancos), el cuerpo del sprite (azul marino en el
+cielo); una rejilla que agrupa celdas por color en el orden en que aparecen; una columna tramada; la tira con pasos
+(abrir, leer, actuar, captura y fallo, cada uno con su altura) y la marca de un paso. Y el mes: cuántos días y cuál es hoy
+(en UTC), el ancho mínimo de tres celdas por día, y una columna por día con su capa de fallo, con un punto en los días sin
+runs y en los que están por venir. Reutiliza `bdots_connector_gallery` para mezclar colores y `bdots_reminders` para la
+fecha. El endpoint `botInsights` añade el campo `pixelstrips`; la sección «Pixel strips» se muestra en los cuatro clientes.
+
 ## Misión en marcha de agentes-chat (24 adiciones + UI en 4 clientes)
 
 `bdots_mission_track.rs` añade 15 helpers, 2 constantes y 7 tipos adaptados de `features/missions/logic.ts` de

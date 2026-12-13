@@ -488,6 +488,24 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightPixelStrips {
+  headline: string
+  tone: string
+  icon: string
+  consts: { trailCell: number; stripRows: number; monthCell: number; monthRows: number }
+  gradients: { name: string; top: string; bottom: string }[]
+  tones: { rose: string[]; roseDeep: string[]; sky: string[]; spriteSky: string; spriteRose: string }
+  strip: { width: number; runs: InsightCellRun[]; cells: number; mark: InsightCellRun[]; markCells: number }
+  month: { now: { days: number; today: number }; width: number; runs: InsightCellRun[]; cells: number }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
+export interface InsightCellRun {
+  color: string
+  cells: [number, number][]
+}
+
 export interface InsightMissionTrack {
   headline: string
   tone: string
@@ -6603,6 +6621,7 @@ export interface BotInsights {
   signinsteps: InsightSignInSteps
   pickersections: InsightPickerSections
   missiontrack: InsightMissionTrack
+  pixelstrips: InsightPixelStrips
   routines: InsightRoutine[]
   usage: {
     used: number

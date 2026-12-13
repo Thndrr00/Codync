@@ -342,6 +342,7 @@ public struct BotInsights: Decodable, Sendable {
     public let signinsteps: InsightSignInSteps
     public let pickersections: InsightPickerSections
     public let missiontrack: InsightMissionTrack
+    public let pixelstrips: InsightPixelStrips
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -852,6 +853,59 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of an agent's trail and month in pixels.
+public struct InsightPixelStrips: Decodable, Sendable {
+    public struct Consts: Decodable, Sendable {
+        public let trailCell: Double
+        public let stripRows: Int
+        public let monthCell: Double
+        public let monthRows: Int
+    }
+    public struct Gradient: Decodable, Sendable {
+        public let name: String
+        public let top: String
+        public let bottom: String
+    }
+    public struct Tones: Decodable, Sendable {
+        public let rose: [String]
+        public let roseDeep: [String]
+        public let sky: [String]
+        public let spriteSky: String
+        public let spriteRose: String
+    }
+    public struct CellRun: Decodable, Sendable {
+        public let color: String
+        public let cells: [[Int]]
+    }
+    public struct Strip: Decodable, Sendable {
+        public let width: Int
+        public let runs: [CellRun]
+        public let cells: Int
+        public let mark: [CellRun]
+        public let markCells: Int
+    }
+    public struct Now: Decodable, Sendable {
+        public let days: Int
+        public let today: Int
+    }
+    public struct Month: Decodable, Sendable {
+        public let now: Now
+        public let width: Int
+        public let runs: [CellRun]
+        public let cells: Int
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let consts: Consts
+    public let gradients: [Gradient]
+    public let tones: Tones
+    public let strip: Strip
+    public let month: Month
     public let line: String
     public let summary: [InsightSummaryRow]
 }

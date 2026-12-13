@@ -344,7 +344,8 @@ data class BotInsights(
     val teamlines: InsightTeamLines = InsightTeamLines(),
     val signinsteps: InsightSignInSteps = InsightSignInSteps(),
     val pickersections: InsightPickerSections = InsightPickerSections(),
-    val missiontrack: InsightMissionTrack = InsightMissionTrack(),    val routines: List<InsightRoutine> = emptyList(),
+    val missiontrack: InsightMissionTrack = InsightMissionTrack(),
+    val pixelstrips: InsightPixelStrips = InsightPixelStrips(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -633,6 +634,45 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of an agent's trail and month in pixels. */
+@Serializable
+data class InsightPixelStrips(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val consts: Consts = Consts(), val gradients: List<Gradient> = emptyList(),
+    val tones: Tones = Tones(), val strip: Strip = Strip(), val month: Month = Month(),
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Consts(val trailCell: Double = 0.0, val stripRows: Long = 0, val monthCell: Double = 0.0, val monthRows: Long = 0)
+
+    @Serializable
+    data class Gradient(val name: String = "", val top: String = "", val bottom: String = "")
+
+    @Serializable
+    data class Tones(
+        val rose: List<String> = emptyList(), val roseDeep: List<String> = emptyList(),
+        val sky: List<String> = emptyList(), val spriteSky: String = "", val spriteRose: String = "",
+    )
+
+    @Serializable
+    data class CellRun(val color: String = "", val cells: List<List<Long>> = emptyList())
+
+    @Serializable
+    data class Strip(
+        val width: Long = 0, val runs: List<CellRun> = emptyList(), val cells: Long = 0,
+        val mark: List<CellRun> = emptyList(), val markCells: Long = 0,
+    )
+
+    @Serializable
+    data class Now(val days: Long = 0, val today: Long = 0)
+
+    @Serializable
+    data class Month(
+        val now: Now = Now(), val width: Long = 0,
+        val runs: List<CellRun> = emptyList(), val cells: Long = 0,
+    )
+}
 
 /** A host-computed summary of a mission's plan track, waits and sessions. */
 @Serializable

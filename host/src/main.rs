@@ -231,6 +231,7 @@ mod bdots_pill_colors;
 mod bdots_pill_frame;
 mod bdots_pill_sessions;
 mod bdots_pills;
+mod bdots_pixel_strips;
 mod bdots_plan;
 mod bdots_plan_limits;
 mod bdots_plan_pills;
