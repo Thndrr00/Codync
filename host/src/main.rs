@@ -62,6 +62,7 @@ mod bdots_channel_access;
 mod bdots_characters;
 mod bdots_chat_goals;
 mod bdots_chat_look;
+mod bdots_chat_notices;
 mod bdots_chat_peek;
 mod bdots_chat_pull;
 mod bdots_chat_rows;

@@ -634,6 +634,10 @@ struct BotInsightsSection: View {
                     Text(appshell.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Icons")): \(appshell.icons.joined(separator: ", ")) · \(L10n.tr("Default")) \(appshell.defaultIcon), \(appshell.phoneIcon)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Made")): \(appshell.madeId) · \(L10n.tr("Pages")) \(appshell.pages.count) · \(L10n.tr("Path")) \(appshell.paths.agent ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let chatnotices = insights.chatnotices
+                    Text(chatnotices.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Notice")): \(chatnotices.notice?.kind ?? "—") · \(L10n.tr("Routine")) \(chatnotices.routine ?? "—") · \(L10n.tr("Handle")) \(chatnotices.handle ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Settled")): \(chatnotices.settled.joined(separator: ", ")) · \(L10n.tr("Stopped")) \(chatnotices.stopped?.byName ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

@@ -706,6 +706,19 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Avisos del chat de agentes-chat (27 adiciones + UI en 4 clientes)
+
+`bdots_chat_notices.rs` añade 19 helpers, 2 constantes y 6 tipos adaptados de `lib/notices.ts` de **agentes-chat** (Apache
+2.0): los eventos que recibe la conversación de un agente. Sus tipos, y los que solo lee el agente (las personas nunca los
+ven); la tarjeta que arma `meta.notice`, o ninguna para una respuesta rápida dada mientras su tarea seguía trabajando; esa
+respuesta rápida y si esperaba; la rutina de la que vino un informe y el handle del otro agente; los handles que una
+mención no pudo despertar; quién entró o salió de un canal y quién lo añadió; la línea que lee un evento de GitHub según
+qué pasó y sobre qué; los avisos ya resueltos (una vuelta, o un despertar omitido cuyos agentes sí fueron avisados); los
+informes de rutina que un mensaje del agente ya respondió y el informe mismo; y la línea de un run que una persona paró
+(quién, cómo estaba y por qué) con a quién nombra: el agente que lo paró a palabra de una persona, quien lee, otra
+persona, o nadie. Las palabras del aviso y el cuerpo del mensaje van escritas para el agente: nunca se muestran. El
+endpoint `botInsights` añade el campo `chatnotices`; la sección «Chat notices» se muestra en los cuatro clientes.
+
 ## Iconos y pantallas de la app de agentes-chat (24 adiciones + UI en 4 clientes)
 
 `bdots_app_shell.rs` añade 14 helpers, 8 constantes y 2 tipos adaptados de `lib/app-icons.ts` y `lib/app-pages.ts` de

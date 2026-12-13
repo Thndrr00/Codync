@@ -353,7 +353,8 @@ data class BotInsights(
     val liveblocks: InsightLiveBlocks = InsightLiveBlocks(),
     val fencedblocks: InsightFencedBlocks = InsightFencedBlocks(),
     val billingplans: InsightBillingPlans = InsightBillingPlans(),
-    val appshell: InsightAppShell = InsightAppShell(),    val routines: List<InsightRoutine> = emptyList(),
+    val appshell: InsightAppShell = InsightAppShell(),
+    val chatnotices: InsightChatNotices = InsightChatNotices(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -642,6 +643,59 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the events an agent's conversation got: notice cards, joins, reports and stopped runs. */
+@Serializable
+data class InsightChatNotices(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val kinds: List<String> = emptyList(), val agentOnly: List<String> = emptyList(),
+    val notice: Notice? = null, val talker: Notice? = null,
+    val quiet: Boolean = false, val event: Boolean = false, val returnLine: Boolean = false,
+    val talkerReply: Boolean = false, val waited: Boolean = false,
+    val routine: String? = null, val handle: String? = null, val skipped: List<String>? = null,
+    val join: Join? = null, val github: GitHub = GitHub(),
+    val settled: List<String> = emptyList(), val answered: List<String> = emptyList(),
+    val answeredNotice: Boolean = false, val report: String? = null, val stopped: Stopped? = null,
+    val stopper: Stoppers = Stoppers(), val names: Names = Names(),
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Notice(
+        val kind: String = "", val text: String = "", val from: String? = null,
+        val refs: Map<String, String> = emptyMap(),
+    )
+
+    @Serializable
+    data class Member(val kind: String = "", val id: String = "")
+
+    @Serializable
+    data class Join(
+        val kind: String = "", val members: List<Member> = emptyList(),
+        val byUserId: String? = null,
+    )
+
+    @Serializable
+    data class Stopped(
+        val runId: String = "", val byUserId: String = "", val byName: String = "",
+        val byAgentId: String? = null, val byAgentName: String = "", val label: String = "",
+        val was: String = "", val reason: String? = null,
+    )
+
+    @Serializable
+    data class Stopper(val kind: String = "", val agentId: String? = null, val userId: String? = null)
+
+    @Serializable
+    data class GitHub(val comment: String = "", val merged: String = "", val review: String = "", val other: String = "")
+
+    @Serializable
+    data class Stoppers(
+        val agent: Stopper? = null, val you: Stopper? = null,
+        val person: Stopper? = null, val none: Stopper? = null,
+    )
+
+    @Serializable
+    data class Names(val agent: String? = null, val person: String? = null, val you: String? = null)
+}
 
 /** A host-computed summary of the app as a person sees it: its icon choices and the screens a card opens. */
 @Serializable

@@ -1246,6 +1246,15 @@ import com.codync.android.design.*
                 row { ValueRow("Pages", appshell.pages.take(6).joinToString(", ") { it.id }) }
                 row { ValueRow("Path", appshell.paths.agent ?: "—") }
             }
+            val chatnotices = insights.chatnotices
+            CardSection("Chat notices") {
+                row { Text(chatnotices.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Notice", chatnotices.notice?.kind ?: "—") }
+                row { ValueRow("Routine", chatnotices.routine ?: "—") }
+                row { ValueRow("Handle", chatnotices.handle ?: "—") }
+                row { ValueRow("Settled", chatnotices.settled.joinToString(", ").ifEmpty { "—" }) }
+                row { ValueRow("Stopped", chatnotices.stopped?.byName ?: "—") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

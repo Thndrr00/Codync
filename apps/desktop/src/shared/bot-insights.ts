@@ -488,6 +488,75 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightNotice {
+  kind: string
+  text: string
+  from: string | null
+  refs: Record<string, string>
+}
+
+export interface InsightNoticeMember {
+  kind: string
+  id: string
+}
+
+export interface InsightNoticeJoin {
+  kind: string
+  members: InsightNoticeMember[]
+  byUserId: string | null
+}
+
+export interface InsightStoppedNotice {
+  runId: string
+  byUserId: string
+  byName: string
+  byAgentId: string | null
+  byAgentName: string
+  label: string
+  was: string
+  reason: string | null
+}
+
+export interface InsightStopper {
+  kind: string
+  agentId?: string
+  userId?: string
+}
+
+export interface InsightChatNotices {
+  headline: string
+  tone: string
+  icon: string
+  kinds: string[]
+  agentOnly: string[]
+  notice: InsightNotice | null
+  talker: InsightNotice | null
+  quiet: boolean
+  event: boolean
+  returnLine: boolean
+  talkerReply: boolean
+  waited: boolean
+  routine: string | null
+  handle: string | null
+  skipped: string[] | null
+  join: InsightNoticeJoin | null
+  github: { comment: string; merged: string; review: string; other: string }
+  settled: string[]
+  answered: string[]
+  answeredNotice: boolean
+  report: string | null
+  stopped: InsightStoppedNotice | null
+  stopper: {
+    agent: InsightStopper | null
+    you: InsightStopper | null
+    person: InsightStopper | null
+    none: InsightStopper | null
+  }
+  names: { agent: string | null; person: string | null; you: string | null }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightMadeIcon {
   sky: string
   color: string
@@ -7100,6 +7169,7 @@ export interface BotInsights {
   fencedblocks: InsightFencedBlocks
   billingplans: InsightBillingPlans
   appshell: InsightAppShell
+  chatnotices: InsightChatNotices
   routines: InsightRoutine[]
   usage: {
     used: number

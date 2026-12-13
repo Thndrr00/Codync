@@ -351,6 +351,7 @@ public struct BotInsights: Decodable, Sendable {
     public let fencedblocks: InsightFencedBlocks
     public let billingplans: InsightBillingPlans
     public let appshell: InsightAppShell
+    public let chatnotices: InsightChatNotices
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -861,6 +862,83 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the events an agent's conversation got: notice cards, joins, reports and stopped runs.
+public struct InsightChatNotices: Decodable, Sendable {
+    public struct Notice: Decodable, Sendable {
+        public let kind: String
+        public let text: String
+        public let from: String?
+        public let refs: [String: String]
+    }
+    public struct Member: Decodable, Sendable {
+        public let kind: String
+        public let id: String
+    }
+    public struct Join: Decodable, Sendable {
+        public let kind: String
+        public let members: [Member]
+        public let byUserId: String?
+    }
+    public struct Stopped: Decodable, Sendable {
+        public let runId: String
+        public let byUserId: String
+        public let byName: String
+        public let byAgentId: String?
+        public let byAgentName: String
+        public let label: String
+        public let was: String
+        public let reason: String?
+    }
+    public struct Stopper: Decodable, Sendable {
+        public let kind: String
+        public let agentId: String?
+        public let userId: String?
+    }
+    public struct GitHub: Decodable, Sendable {
+        public let comment: String
+        public let merged: String
+        public let review: String
+        public let other: String
+    }
+    public struct Stoppers: Decodable, Sendable {
+        public let agent: Stopper?
+        public let you: Stopper?
+        public let person: Stopper?
+        public let none: Stopper?
+    }
+    public struct Names: Decodable, Sendable {
+        public let agent: String?
+        public let person: String?
+        public let you: String?
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let kinds: [String]
+    public let agentOnly: [String]
+    public let notice: Notice?
+    public let talker: Notice?
+    public let quiet: Bool
+    public let event: Bool
+    public let returnLine: Bool
+    public let talkerReply: Bool
+    public let waited: Bool
+    public let routine: String?
+    public let handle: String?
+    public let skipped: [String]?
+    public let join: Join?
+    public let github: GitHub
+    public let settled: [String]
+    public let answered: [String]
+    public let answeredNotice: Bool
+    public let report: String?
+    public let stopped: Stopped?
+    public let stopper: Stoppers
+    public let names: Names
     public let line: String
     public let summary: [InsightSummaryRow]
 }

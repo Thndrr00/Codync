@@ -8945,6 +8945,11 @@ fn app_shell_view() -> Value {
     crate::bdots_app_shell::view()
 }
 
+/// The events an agent's conversation got: notice cards, joins, routine reports and stopped runs.
+fn chat_notices_view() -> Value {
+    crate::bdots_chat_notices::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9349,6 +9354,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "fencedblocks": fenced_blocks_view(),
         "billingplans": billing_plans_view(),
         "appshell": app_shell_view(),
+        "chatnotices": chat_notices_view(),
         "description": description,
         "model": model,
         "provider": provider,
