@@ -345,7 +345,8 @@ data class BotInsights(
     val signinsteps: InsightSignInSteps = InsightSignInSteps(),
     val pickersections: InsightPickerSections = InsightPickerSections(),
     val missiontrack: InsightMissionTrack = InsightMissionTrack(),
-    val pixelstrips: InsightPixelStrips = InsightPixelStrips(),    val routines: List<InsightRoutine> = emptyList(),
+    val pixelstrips: InsightPixelStrips = InsightPixelStrips(),
+    val importphone: InsightImportPhone = InsightImportPhone(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -634,6 +635,60 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the phone's agent import: the picks, the plan and where the person lands. */
+@Serializable
+data class InsightImportPhone(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val kinds: List<String> = emptyList(),
+    val consts: Consts = Consts(), val picks: Picks = Picks(),
+    val agents: List<Agent> = emptyList(), val groups: List<Group> = emptyList(),
+    val caps: Caps = Caps(), val secrets: Secrets = Secrets(),
+    val arrived: List<String> = emptyList(), val landing: Landings = Landings(),
+    val counts: Counts = Counts(), val paste: Paste = Paste(), val hrefs: Hrefs = Hrefs(),
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Agent(
+        val id: String = "", val name: String = "", val role: String = "",
+        val handle: String? = null, val wanted: String? = null, val status: String = "",
+        val reason: String? = null, val asks: String? = null,
+        val free: Boolean = false, val on: Boolean = false,
+    )
+
+    @Serializable
+    data class Group(
+        val kind: String = "", val coming: Long = 0, val total: Long = 0,
+        val free: List<String> = emptyList(), val on: Boolean = false,
+    )
+
+    @Serializable
+    data class Landing(val href: String = "", val how: String = "")
+
+    @Serializable
+    data class Consts(val maxBytes: Long = 0, val textMaxBytes: Long = 0)
+
+    @Serializable
+    data class Picks(val read: List<Boolean> = emptyList(), val archive: Boolean = false, val archives: Boolean = false)
+
+    @Serializable
+    data class Caps(val pasted: Long = 0, val manifest: Long = 0, val plain: Long = 0)
+
+    @Serializable
+    data class Secrets(val env: Boolean = false, val ssh: Boolean = false, val key: Boolean = false, val note: Boolean = false)
+
+    @Serializable
+    data class Landings(val single: Landing? = null, val many: Landing? = null, val left: Landing? = null)
+
+    @Serializable
+    data class Counts(val done: Long = 0, val total: Long = 0, val partial: Boolean = false, val capped: Long = 0)
+
+    @Serializable
+    data class Paste(val link: String? = null, val text: String? = null, val blank: String? = null)
+
+    @Serializable
+    data class Hrefs(val connection: String? = null, val file: String? = null, val model: String? = null)
+}
 
 /** A host-computed summary of an agent's trail and month in pixels. */
 @Serializable

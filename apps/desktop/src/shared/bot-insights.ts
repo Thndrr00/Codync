@@ -488,6 +488,56 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightImportAgent {
+  id: string
+  name: string
+  role: string
+  handle: string | null
+  wanted: string | null
+  status: string
+  reason: string | null
+  asks: string | null
+  free: boolean
+  on: boolean
+}
+
+export interface InsightImportGroup {
+  kind: string
+  coming: number
+  total: number
+  free: string[]
+  on: boolean
+}
+
+export interface InsightImportLanding {
+  href: string
+  how: string
+}
+
+export interface InsightImportPhone {
+  headline: string
+  tone: string
+  icon: string
+  kinds: string[]
+  consts: { maxBytes: number; textMaxBytes: number }
+  picks: { read: boolean[]; archive: boolean; archives: boolean }
+  agents: InsightImportAgent[]
+  groups: InsightImportGroup[]
+  caps: { pasted: number; manifest: number; plain: number }
+  secrets: { env: boolean; ssh: boolean; key: boolean; note: boolean }
+  arrived: string[]
+  landing: {
+    single: InsightImportLanding | null
+    many: InsightImportLanding | null
+    left: InsightImportLanding | null
+  }
+  counts: { done: number; total: number; partial: boolean; capped: number }
+  paste: { link: string | null; text: string | null; blank: string | null }
+  hrefs: { connection: string | null; file: string | null; model: string | null }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightPixelStrips {
   headline: string
   tone: string
@@ -6622,6 +6672,7 @@ export interface BotInsights {
   pickersections: InsightPickerSections
   missiontrack: InsightMissionTrack
   pixelstrips: InsightPixelStrips
+  importphone: InsightImportPhone
   routines: InsightRoutine[]
   usage: {
     used: number

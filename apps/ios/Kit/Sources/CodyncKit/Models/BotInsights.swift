@@ -343,6 +343,7 @@ public struct BotInsights: Decodable, Sendable {
     public let pickersections: InsightPickerSections
     public let missiontrack: InsightMissionTrack
     public let pixelstrips: InsightPixelStrips
+    public let importphone: InsightImportPhone
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -853,6 +854,91 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the phone's agent import: the picks, the plan and where the person lands.
+public struct InsightImportPhone: Decodable, Sendable {
+    public struct Agent: Decodable, Sendable {
+        public let id: String
+        public let name: String
+        public let role: String
+        public let handle: String?
+        public let wanted: String?
+        public let status: String
+        public let reason: String?
+        public let asks: String?
+        public let free: Bool
+        public let on: Bool
+    }
+    public struct Group: Decodable, Sendable {
+        public let kind: String
+        public let coming: Int
+        public let total: Int
+        public let free: [String]
+        public let on: Bool
+    }
+    public struct Landing: Decodable, Sendable {
+        public let href: String
+        public let how: String
+    }
+    public struct Consts: Decodable, Sendable {
+        public let maxBytes: Int
+        public let textMaxBytes: Int
+    }
+    public struct Picks: Decodable, Sendable {
+        public let read: [Bool]
+        public let archive: Bool
+        public let archives: Bool
+    }
+    public struct Caps: Decodable, Sendable {
+        public let pasted: Int
+        public let manifest: Int
+        public let plain: Int
+    }
+    public struct Secrets: Decodable, Sendable {
+        public let env: Bool
+        public let ssh: Bool
+        public let key: Bool
+        public let note: Bool
+    }
+    public struct Landings: Decodable, Sendable {
+        public let single: Landing?
+        public let many: Landing?
+        public let left: Landing?
+    }
+    public struct Counts: Decodable, Sendable {
+        public let done: Int
+        public let total: Int
+        public let partial: Bool
+        public let capped: Int
+    }
+    public struct Paste: Decodable, Sendable {
+        public let link: String?
+        public let text: String?
+        public let blank: String?
+    }
+    public struct Hrefs: Decodable, Sendable {
+        public let connection: String?
+        public let file: String?
+        public let model: String?
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let kinds: [String]
+    public let consts: Consts
+    public let picks: Picks
+    public let agents: [Agent]
+    public let groups: [Group]
+    public let caps: Caps
+    public let secrets: Secrets
+    public let arrived: [String]
+    public let landing: Landings
+    public let counts: Counts
+    public let paste: Paste
+    public let hrefs: Hrefs
     public let line: String
     public let summary: [InsightSummaryRow]
 }

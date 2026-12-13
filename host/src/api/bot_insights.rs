@@ -8905,6 +8905,11 @@ fn pixel_strips_view() -> Value {
     crate::bdots_pixel_strips::view()
 }
 
+/// The phone's agent import: the picks, the plan and where the person lands, from agentes-chat's import flow.
+fn import_phone_view() -> Value {
+    crate::bdots_import_phone::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9301,6 +9306,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "pickersections": picker_sections_view(),
         "missiontrack": mission_track_view(),
         "pixelstrips": pixel_strips_view(),
+        "importphone": import_phone_view(),
         "description": description,
         "model": model,
         "provider": provider,

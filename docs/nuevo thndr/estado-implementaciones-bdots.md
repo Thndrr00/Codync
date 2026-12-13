@@ -124,6 +124,20 @@ aprobación, `values_at`/`check_scopes` para límites de herramientas de apps, `
 formularios públicos), `hide_receipts`, `parse_access`, formato de dinero y previsualización de
 ediciones. `plain_text` alimenta el campo «About» de la pantalla de Insights en los cuatro clientes.
 
+## Importar agentes de agentes-chat (26 adiciones + UI en 4 clientes)
+
+`bdots_import_phone.rs` añade 14 helpers, 5 constantes y 7 tipos adaptados de `features/agents/import.ts`,
+`lib/import/shared.ts` y `lib/import/flow.ts` de **agentes-chat** (Apache 2.0): qué archivos elegidos se leen (formatos de
+texto bajo su tope, nunca una clave ni un login; solo archivos comprimidos significa que el teléfono no abre ninguno),
+con topes mayores para un manifiesto y lo pegado; y si un nombre es un almacén de credenciales (`.env`, `.ssh`, claves
+`pem`/`p8`, `.npmrc`, `kubeconfig`, perfiles de navegador y sus cookies). El plan: los agentes uno a uno, los nuevos
+primero y los omitidos al final, con su @ (otra cuando la del paquete está tomada, ninguna para un id), si se puede marcar
+y cuánto pide; el resto por tipo, con un interruptor por tipo encendido mientras algo esté marcado; los que llegaron tras
+aplicar; dónde aterriza la persona (la página de un agente o la pestaña de agentes, nada si se fue a medio aplicar); y los
+conteos (hecho, pedido, parcial y recortados). También qué hace Pegar con el portapapeles y dónde abre cada pendiente
+(Conectores, Drive o computadores). Reutiliza `bdots_markdown` para reconocer ids. El endpoint `botInsights` añade el campo
+`importphone`; la sección «Agent import» se muestra en los cuatro clientes.
+
 ## Píxeles de recorrido y mes de agentes-chat (22 adiciones + UI en 4 clientes)
 
 `bdots_pixel_strips.rs` añade 11 helpers, 5 constantes y 6 tipos adaptados de `features/browser/trail-pixels.ts` y

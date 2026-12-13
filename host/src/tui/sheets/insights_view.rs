@@ -1392,6 +1392,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let importphone = &data["importphone"];
+    if importphone.is_object() {
+        line(buf, &mut y, tr("Agent import").into_owned(), t.bold.patch(t.panel));
+        let line_text = importphone["line"].as_str().unwrap_or("");
+        let arrived = importphone["arrived"].as_array().map_or(0, Vec::len);
+        line(buf, &mut y, format!("{line_text} - {arrived} arrived"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

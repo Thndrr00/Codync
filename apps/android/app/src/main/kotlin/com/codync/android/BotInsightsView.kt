@@ -1174,6 +1174,15 @@ import com.codync.android.design.*
                 row { ValueRow("Colors", pixelstrips.strip.runs.joinToString(", ") { it.color }) }
                 row { ValueRow("Sprite", pixelstrips.tones.spriteSky) }
             }
+            val importphone = insights.importphone
+            CardSection("Agent import") {
+                row { Text(importphone.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Agents", importphone.agents.joinToString(", ") { it.name }.ifEmpty { "—" }) }
+                row { ValueRow("Coming", importphone.groups.joinToString(" · ") { "${it.kind} ${it.coming}/${it.total}" }.ifEmpty { "—" }) }
+                row { ValueRow("Arrived", "${importphone.counts.done} / ${importphone.counts.total}") }
+                row { ValueRow("Landing", importphone.landing.single?.href ?: "Agents") }
+                row { ValueRow("Paste", importphone.paste.link ?: "—") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

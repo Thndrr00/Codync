@@ -602,6 +602,10 @@ struct BotInsightsSection: View {
                     Text(pixelstrips.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Strip")): \(pixelstrips.strip.width) · \(pixelstrips.strip.cells) cells · \(L10n.tr("Month")) \(pixelstrips.month.now.days) days / \(pixelstrips.month.cells) cells").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Colors")): \(pixelstrips.strip.runs.map { $0.color }.joined(separator: ", ")) · \(L10n.tr("Sprite")) \(pixelstrips.tones.spriteSky)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let importphone = insights.importphone
+                    Text(importphone.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Agents")): \(importphone.agents.map { $0.name }.joined(separator: ", ")) · \(L10n.tr("Arrived")) \(importphone.counts.done) / \(importphone.counts.total)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Coming")): \(importphone.groups.map { "\($0.kind) \($0.coming)/\($0.total)" }.joined(separator: " · ")) · \(L10n.tr("Landing")) \(importphone.landing.single?.href ?? L10n.tr("Agents"))").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

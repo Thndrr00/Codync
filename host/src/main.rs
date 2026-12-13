@@ -153,6 +153,7 @@ mod bdots_hub_themes;
 mod bdots_human_check;
 mod bdots_i18n;
 mod bdots_identity;
+mod bdots_import_phone;
 mod bdots_inbox_sweep;
 mod bdots_input_recorder;
 mod bdots_insight_bars;
