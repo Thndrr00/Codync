@@ -626,6 +626,10 @@ struct BotInsightsSection: View {
                     Text(fencedblocks.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Chart")): \(fencedblocks.chart.kind) · \(fencedblocks.chart.title) · \(fencedblocks.point)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Value")): \(fencedblocks.value.money) · \(L10n.tr("Code")) \(fencedblocks.code.label) \(fencedblocks.code.lines.count)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let billingplans = insights.billingplans
+                    Text(billingplans.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Holds")): \(billingplans.holds.joined(separator: ", ")) · \(L10n.tr("Paid")) \(billingplans.paid.plan ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Offer")): \(billingplans.offer?.name ?? "—") · \(L10n.tr("Discount")) \(billingplans.discount.map { "\($0.percent)%" } ?? "—") · \(L10n.tr("Move")) \(billingplans.move.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

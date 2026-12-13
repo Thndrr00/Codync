@@ -349,6 +349,7 @@ public struct BotInsights: Decodable, Sendable {
     public let artifacts: InsightArtifacts
     public let liveblocks: InsightLiveBlocks
     public let fencedblocks: InsightFencedBlocks
+    public let billingplans: InsightBillingPlans
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -860,6 +861,86 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let admitLine: String
     public let ticket: Ticket?
     public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of a workspace's standing and plan: holds, the paid return, the offer and its discount.
+public struct InsightBillingPlans: Decodable, Sendable {
+    public struct Line: Decodable, Sendable {
+        public let key: String
+        public let plan: String?
+    }
+    public struct Room: Decodable, Sendable {
+        public let key: String
+        public let people: Int?
+        public let files: String?
+    }
+    public struct Offer: Decodable, Sendable {
+        public let key: String
+        public let name: String
+        public let price: String?
+        public let people: Int?
+    }
+    public struct Discount: Decodable, Sendable {
+        public let percent: Int
+        public let months: Int
+        public let price: String
+    }
+    public struct Standing: Decodable, Sendable {
+        public let active: Bool
+        public let none: Bool
+        public let held: Bool
+        public let payment: String?
+        public let unknown: String?
+        public let activeHold: String?
+    }
+    public struct Paid: Decodable, Sendable {
+        public let isPaid: Bool
+        public let plan: String?
+        public let period: String?
+        public let notPaid: Bool
+    }
+    public struct Lines: Decodable, Sendable {
+        public let on: Line
+        public let month: Line
+        public let year: Line
+        public let plan: Line
+    }
+    public struct Rooms: Decodable, Sendable {
+        public let both: Room?
+        public let own: Room?
+        public let none: Room?
+        public let people: Room?
+    }
+    public struct Computer: Decodable, Sendable {
+        public let on: String
+        public let startingTold: String
+        public let starting: String
+    }
+    public struct Held: Decodable, Sendable {
+        public let turnedOn: Bool
+        public let after: [String]
+        public let silently: Bool
+        public let none: [String]
+        public let firstLook: Bool
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let holds: [String]
+    public let periods: [String]
+    public let standing: Standing
+    public let move: [String]
+    public let paid: Paid
+    public let line: Lines
+    public let room: Rooms
+    public let computer: Computer
+    public let held: Held
+    public let offer: Offer?
+    public let alone: Offer?
+    public let discount: Discount?
+    public let none: Offer?
+    public let lineText: String
     public let summary: [InsightSummaryRow]
 }
 

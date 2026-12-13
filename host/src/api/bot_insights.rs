@@ -8935,6 +8935,11 @@ fn fenced_blocks_view() -> Value {
     crate::bdots_fenced_blocks::view()
 }
 
+/// A workspace's standing and plan: holds, the paid return, the offer and its discount, from billing.
+fn billing_plans_view() -> Value {
+    crate::bdots_billing_plans::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9337,6 +9342,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "artifacts": artifacts_view(),
         "liveblocks": live_blocks_view(),
         "fencedblocks": fenced_blocks_view(),
+        "billingplans": billing_plans_view(),
         "description": description,
         "model": model,
         "provider": provider,

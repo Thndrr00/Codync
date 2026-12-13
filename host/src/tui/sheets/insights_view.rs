@@ -1446,6 +1446,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let billingplans = &data["billingplans"];
+    if billingplans.is_object() {
+        line(buf, &mut y, tr("Billing plans").into_owned(), t.bold.patch(t.panel));
+        let line_text = billingplans["lineText"].as_str().unwrap_or("");
+        let holds = billingplans["holds"].as_array().map_or(0, Vec::len);
+        line(buf, &mut y, format!("{line_text} - {holds} holds"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

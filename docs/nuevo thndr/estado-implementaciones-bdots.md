@@ -706,6 +706,21 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Facturación y planes de agentes-chat (25 adiciones + UI en 4 clientes)
+
+`bdots_billing_plans.rs` añade 14 helpers, 2 constantes y 9 tipos adaptados de `lib/billing.ts` de **agentes-chat** (Apache
+2.0): el estado de un espacio de trabajo y su plan. La retención de facturación en la que está (solo los códigos dichos,
+nunca como vienen); nada retenido ni suspendido significa que su plan está en vigor; dónde su pagador puede mover el plan
+(sus otros espacios retenidos que él administra). El regreso de un Checkout (`paid=1`, la clave del plan y su periodo, solo
+claves), la línea que lee el plan en vigor (por nombre y periodo, o solo que está activo) y el computador del espacio (en
+marcha o preparándose, avisando a sus dueños). Lo que el plan da (puestos pagados y espacio para archivos, el bucket propio
+del espacio no cuenta), el momento en que un plan se enciende desde una retención que este dispositivo vio, los espacios
+vistos retenidos tras una mirada, el plan que ofrece el onboarding (el recomendado o por su clave, de la lista pública del
+servicio de facturación) con su nombre, precio y personas, y el descuento de un plan (un porcentaje entero, sus meses y el
+precio mientras tanto). El servidor central nunca nombra un plan ni un precio. Reutiliza `bdots_storage` para el tamaño en
+bytes. El endpoint `botInsights` añade el campo `billingplans`; la sección «Billing plans» se muestra en los cuatro
+clientes.
+
 ## Gráficos y código de agentes-chat (21 adiciones + UI en 4 clientes)
 
 `bdots_fenced_blocks.rs` añade 13 helpers, 3 constantes y 5 tipos adaptados de `lib/chart.ts` y `lib/code.ts` de

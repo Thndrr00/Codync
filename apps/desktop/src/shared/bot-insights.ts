@@ -488,6 +488,69 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightBillingLine {
+  key: string
+  plan: string | null
+}
+
+export interface InsightBillingRoom {
+  key: string
+  people: number | null
+  files: string | null
+}
+
+export interface InsightPlanOffer {
+  key: string
+  name: string
+  price: string | null
+  people: number | null
+}
+
+export interface InsightBillingPlans {
+  headline: string
+  tone: string
+  icon: string
+  holds: string[]
+  periods: string[]
+  standing: {
+    active: boolean
+    none: boolean
+    held: boolean
+    payment: string | null
+    unknown: string | null
+    activeHold: string | null
+  }
+  move: string[]
+  paid: {
+    isPaid: boolean
+    plan: string | null
+    period: string | null
+    search: Record<string, unknown>
+    nothing: Record<string, unknown>
+    notPaid: boolean
+  }
+  line: {
+    on: InsightBillingLine
+    month: InsightBillingLine
+    year: InsightBillingLine
+    plan: InsightBillingLine
+  }
+  room: {
+    both: InsightBillingRoom | null
+    own: InsightBillingRoom | null
+    none: InsightBillingRoom | null
+    people: InsightBillingRoom | null
+  }
+  computer: { on: string; startingTold: string; starting: string }
+  held: { turnedOn: boolean; after: string[]; silently: boolean; none: string[]; firstLook: boolean }
+  offer: InsightPlanOffer | null
+  alone: InsightPlanOffer | null
+  discount: { percent: number; months: number; price: string } | null
+  none: InsightPlanOffer | null
+  lineText: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightChartSeries {
   name: string
   values: number[]
@@ -6975,6 +7038,7 @@ export interface BotInsights {
   artifacts: InsightArtifacts
   liveblocks: InsightLiveBlocks
   fencedblocks: InsightFencedBlocks
+  billingplans: InsightBillingPlans
   routines: InsightRoutine[]
   usage: {
     used: number

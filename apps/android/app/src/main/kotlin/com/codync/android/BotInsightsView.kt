@@ -1228,6 +1228,15 @@ import com.codync.android.design.*
                 row { ValueRow("Value", fencedblocks.value.money) }
                 row { ValueRow("Code", "${fencedblocks.code.label} · ${fencedblocks.code.lines.size}") }
             }
+            val billingplans = insights.billingplans
+            CardSection("Billing plans") {
+                row { Text(billingplans.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Holds", billingplans.holds.joinToString(", ")) }
+                row { ValueRow("Paid", billingplans.paid.plan ?: "—") }
+                row { ValueRow("Offer", billingplans.offer?.name ?: "—") }
+                row { ValueRow("Discount", billingplans.discount?.let { "${it.percent}%" } ?: "—") }
+                row { ValueRow("Move", billingplans.move.joinToString(", ").ifEmpty { "—" }) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

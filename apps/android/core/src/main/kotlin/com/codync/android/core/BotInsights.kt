@@ -351,7 +351,8 @@ data class BotInsights(
     val approvalcard: InsightApprovalCard = InsightApprovalCard(),
     val artifacts: InsightArtifacts = InsightArtifacts(),
     val liveblocks: InsightLiveBlocks = InsightLiveBlocks(),
-    val fencedblocks: InsightFencedBlocks = InsightFencedBlocks(),    val routines: List<InsightRoutine> = emptyList(),
+    val fencedblocks: InsightFencedBlocks = InsightFencedBlocks(),
+    val billingplans: InsightBillingPlans = InsightBillingPlans(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -640,6 +641,55 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of a workspace's standing and plan: holds, the paid return, the offer and its discount. */
+@Serializable
+data class InsightBillingPlans(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val holds: List<String> = emptyList(), val periods: List<String> = emptyList(),
+    val standing: Standing = Standing(), val move: List<String> = emptyList(),
+    val paid: Paid = Paid(), val line: Lines = Lines(), val room: Rooms = Rooms(),
+    val computer: Computer = Computer(), val held: Held = Held(),
+    val offer: Offer? = null, val alone: Offer? = null, val discount: Discount? = null,
+    val none: Offer? = null, val lineText: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Line(val key: String = "", val plan: String? = null)
+
+    @Serializable
+    data class Room(val key: String = "", val people: Long? = null, val files: String? = null)
+
+    @Serializable
+    data class Offer(val key: String = "", val name: String = "", val price: String? = null, val people: Long? = null)
+
+    @Serializable
+    data class Discount(val percent: Long = 0, val months: Long = 0, val price: String = "")
+
+    @Serializable
+    data class Standing(
+        val active: Boolean = false, val none: Boolean = false, val held: Boolean = false,
+        val payment: String? = null, val unknown: String? = null, val activeHold: String? = null,
+    )
+
+    @Serializable
+    data class Paid(val isPaid: Boolean = false, val plan: String? = null, val period: String? = null, val notPaid: Boolean = false)
+
+    @Serializable
+    data class Lines(val on: Line = Line(), val month: Line = Line(), val year: Line = Line(), val plan: Line = Line())
+
+    @Serializable
+    data class Rooms(val both: Room? = null, val own: Room? = null, val none: Room? = null, val people: Room? = null)
+
+    @Serializable
+    data class Computer(val on: String = "", val startingTold: String = "", val starting: String = "")
+
+    @Serializable
+    data class Held(
+        val turnedOn: Boolean = false, val after: List<String> = emptyList(),
+        val silently: Boolean = false, val none: List<String> = emptyList(),
+        val firstLook: Boolean = false,
+    )
+}
 
 /** A host-computed summary of a message's fenced blocks: a chart's data and a code block's language and tokens. */
 @Serializable
