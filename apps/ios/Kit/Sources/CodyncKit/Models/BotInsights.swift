@@ -346,6 +346,7 @@ public struct BotInsights: Decodable, Sendable {
     public let importphone: InsightImportPhone
     public let taskmanager: InsightTaskManager
     public let approvalcard: InsightApprovalCard
+    public let artifacts: InsightArtifacts
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -856,6 +857,85 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of artifact kinds, patches, tables and file names.
+public struct InsightArtifacts: Decodable, Sendable {
+    public struct Ref: Decodable, Sendable {
+        public let id: String
+        public let kind: String
+        public let version: Int?
+        public let deleted: Bool
+    }
+    public struct PatchLine: Decodable, Sendable {
+        public let kind: String
+        public let text: String
+        public let old: Int?
+        public let new: Int?
+    }
+    public struct SideCell: Decodable, Sendable {
+        public let n: Int
+        public let text: String
+        public let kind: String
+    }
+    public struct SideRow: Decodable, Sendable {
+        public let hunk: String?
+        public let left: SideCell?
+        public let right: SideCell?
+    }
+    public struct Patch: Decodable, Sendable {
+        public struct Counts: Decodable, Sendable {
+            public let added: Int
+            public let removed: Int
+        }
+        public let counts: Counts
+        public let lines: [PatchLine]
+        public let side: [SideRow]
+    }
+    public struct Texts: Decodable, Sendable {
+        public let document: String?
+        public let file: String?
+        public let table: String?
+    }
+    public struct Shown: Decodable, Sendable {
+        public let files: Int
+        public let videos: Int
+    }
+    public struct ShownFiles: Decodable, Sendable {
+        public let five: Int
+        public let six: Int
+        public let seven: Int
+    }
+    public struct Names: Decodable, Sendable {
+        public let document: String
+        public let table: String
+        public let file: String
+        public let empty: String
+    }
+    public struct Icon: Decodable, Sendable {
+        public let kind: String
+        public let icon: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let kinds: [String]
+    public let cards: [String]
+    public let icons: [Icon]
+    public let shown: Shown
+    public let text: Texts
+    public let shownFiles: ShownFiles
+    public let refs: [Ref]
+    public let patch: Patch
+    public let csv: String
+    public let sorted: [String]
+    public let descending: [String]
+    public let names: Names
+    public let start: String
+    public let preview: [String]
+    public let delimited: [[String]]
     public let line: String
     public let summary: [InsightSummaryRow]
 }

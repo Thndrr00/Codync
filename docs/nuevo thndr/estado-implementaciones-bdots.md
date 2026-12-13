@@ -706,6 +706,20 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Artefactos de agentes-chat (26 adiciones + UI en 4 clientes)
+
+`bdots_artifacts.rs` añade 16 helpers, 5 constantes y 5 tipos adaptados de `lib/artifacts.ts` de **agentes-chat** (Apache
+2.0): lo que guarda el Drive y cómo se lee un artefacto. Sus tipos y sus iconos; lo que vive en su conversación como
+tarjeta (bloque, encuesta, opciones); el texto entero que copia un visor; cuántos archivos muestra un mensaje antes de
+«+ N archivos»; y los archivos de un mensaje una vez cada uno, en su versión más nueva. Un parche unificado como hunks y
+líneas con números viejo/nuevo (cabeceras y la nota de fin de archivo fuera), sus cuentas, y las filas lado a lado que
+emparejan líneas quitadas y añadidas. Tablas: a CSV (con comillas donde hacen falta), orden por columna entendiendo
+números («1.234,5», «31», «2,6»), y las primeras filas de un CSV o TSV entendiendo comillas. Archivos: el nombre que toma
+una descarga (título en slug y extensión según lo que guarda; un archivo subido conserva su nombre), el comienzo de un
+documento cortado en una línea, y sus primeras líneas sin marcas de Markdown ni código. El contenido de un archivo vivo es
+solo la vista previa de su tarjeta. Reutiliza `bdots_live_talk::talk_kind` para reconocer un archivo vivo sin versión. El
+endpoint `botInsights` añade el campo `artifacts`; la sección «Artifact kinds» se muestra en los cuatro clientes.
+
 ## Tarjeta de aprobación de agentes-chat (30 adiciones + UI en 4 clientes)
 
 `bdots_approval_card.rs` añade 18 helpers, 4 constantes y 8 tipos adaptados de `lib/approval-card.ts` de

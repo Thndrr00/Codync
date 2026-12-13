@@ -348,7 +348,8 @@ data class BotInsights(
     val pixelstrips: InsightPixelStrips = InsightPixelStrips(),
     val importphone: InsightImportPhone = InsightImportPhone(),
     val taskmanager: InsightTaskManager = InsightTaskManager(),
-    val approvalcard: InsightApprovalCard = InsightApprovalCard(),    val routines: List<InsightRoutine> = emptyList(),
+    val approvalcard: InsightApprovalCard = InsightApprovalCard(),
+    val artifacts: InsightArtifacts = InsightArtifacts(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -637,6 +638,55 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of artifact kinds, patches, tables and file names. */
+@Serializable
+data class InsightArtifacts(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val kinds: List<String> = emptyList(), val cards: List<String> = emptyList(),
+    val icons: List<Icon> = emptyList(), val shown: Shown = Shown(), val text: Texts = Texts(),
+    val shownFiles: ShownFiles = ShownFiles(), val refs: List<Ref> = emptyList(),
+    val patch: Patch = Patch(), val csv: String = "", val sorted: List<String> = emptyList(),
+    val descending: List<String> = emptyList(), val names: Names = Names(), val start: String = "",
+    val preview: List<String> = emptyList(), val delimited: List<List<String>> = emptyList(),
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Ref(val id: String = "", val kind: String = "", val version: Long? = null, val deleted: Boolean = false)
+
+    @Serializable
+    data class PatchLine(val kind: String = "", val text: String = "", val old: Long? = null, val new: Long? = null)
+
+    @Serializable
+    data class SideCell(val n: Long = 0, val text: String = "", val kind: String = "")
+
+    @Serializable
+    data class SideRow(val hunk: String? = null, val left: SideCell? = null, val right: SideCell? = null)
+
+    @Serializable
+    data class Patch(
+        val counts: Counts = Counts(), val lines: List<PatchLine> = emptyList(),
+        val side: List<SideRow> = emptyList(),
+    ) {
+        @Serializable
+        data class Counts(val added: Long = 0, val removed: Long = 0)
+    }
+
+    @Serializable
+    data class Texts(val document: String? = null, val file: String? = null, val table: String? = null)
+
+    @Serializable
+    data class Shown(val files: Long = 0, val videos: Long = 0)
+
+    @Serializable
+    data class ShownFiles(val five: Long = 0, val six: Long = 0, val seven: Long = 0)
+
+    @Serializable
+    data class Names(val document: String = "", val table: String = "", val file: String = "", val empty: String = "")
+
+    @Serializable
+    data class Icon(val kind: String = "", val icon: String = "")
+}
 
 /** A host-computed summary of one approval card: its requests, the line, the runs and the phases. */
 @Serializable

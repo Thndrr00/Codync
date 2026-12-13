@@ -8920,6 +8920,11 @@ fn approval_card_view() -> Value {
     crate::bdots_approval_card::view()
 }
 
+/// Artifact kinds, patches, tables and file names, from agentes-chat's artifacts library.
+fn artifacts_view() -> Value {
+    crate::bdots_artifacts::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9319,6 +9324,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "importphone": import_phone_view(),
         "taskmanager": task_manager_view(),
         "approvalcard": approval_card_view(),
+        "artifacts": artifacts_view(),
         "description": description,
         "model": model,
         "provider": provider,

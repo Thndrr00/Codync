@@ -1201,6 +1201,15 @@ import com.codync.android.design.*
                 row { ValueRow("Phases", "${approvalcard.phases.queued} · ${approvalcard.phases.running}") }
                 row { ValueRow("Digest", approvalcard.digest.rows.joinToString(" · ") { "${it.title} ${it.count}" }.ifEmpty { "—" }) }
             }
+            val artifacts = insights.artifacts
+            CardSection("Artifact kinds") {
+                row { Text(artifacts.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Kinds", artifacts.kinds.joinToString(", ")) }
+                row { ValueRow("Files", artifacts.refs.joinToString(", ") { it.kind }.ifEmpty { "—" }) }
+                row { ValueRow("Patch", "+${artifacts.patch.counts.added} / -${artifacts.patch.counts.removed}") }
+                row { ValueRow("Download", artifacts.names.document) }
+                row { ValueRow("Preview", artifacts.preview.joinToString(" · ").ifEmpty { "—" }) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

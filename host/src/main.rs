@@ -36,6 +36,7 @@ mod bdots_approval_queue;
 mod bdots_approval_rules;
 mod bdots_approvals;
 mod bdots_apps_directory;
+mod bdots_artifacts;
 mod bdots_aurora_field;
 mod bdots_auth_invites;
 mod bdots_auth_return;

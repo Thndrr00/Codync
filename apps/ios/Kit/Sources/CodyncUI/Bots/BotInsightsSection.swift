@@ -614,6 +614,10 @@ struct BotInsightsSection: View {
                     Text(approvalcard.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Requests")): \(approvalcard.card.joined(separator: ", ")) · \(L10n.tr("Waiting")) \(approvalcard.scope.waiting) / \(approvalcard.scope.ids.count)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Runs")): \(approvalcard.runs.map { $0.joined(separator: "+") }.joined(separator: " · ")) · \(L10n.tr("Phases")) \(approvalcard.phases.queued), \(approvalcard.phases.running)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let artifacts = insights.artifacts
+                    Text(artifacts.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Kinds")): \(artifacts.kinds.joined(separator: ", ")) · \(L10n.tr("Files")) \(artifacts.refs.map { $0.kind }.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Patch")): +\(artifacts.patch.counts.added)/-\(artifacts.patch.counts.removed) · \(L10n.tr("Download")) \(artifacts.names.document)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

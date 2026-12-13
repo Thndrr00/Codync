@@ -488,6 +488,59 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightArtifactRef {
+  id: string
+  kind: string
+  version: number | null
+  deleted: boolean
+}
+
+export interface InsightArtifactPatchLine {
+  kind: string
+  text: string
+  old: number | null
+  new: number | null
+}
+
+export interface InsightArtifactSideCell {
+  n: number
+  text: string
+  kind: string
+}
+
+export interface InsightArtifactSideRow {
+  hunk: string | null
+  left: InsightArtifactSideCell | null
+  right: InsightArtifactSideCell | null
+}
+
+export interface InsightArtifacts {
+  headline: string
+  tone: string
+  icon: string
+  kinds: string[]
+  cards: string[]
+  icons: { kind: string; icon: string }[]
+  shown: { files: number; videos: number }
+  text: { document: string | null; file: string | null; table: string | null }
+  shownFiles: { five: number; six: number; seven: number }
+  refs: InsightArtifactRef[]
+  patch: {
+    counts: { added: number; removed: number }
+    lines: InsightArtifactPatchLine[]
+    side: InsightArtifactSideRow[]
+  }
+  csv: string
+  sorted: string[]
+  descending: string[]
+  names: { document: string; table: string; file: string; empty: string }
+  start: string
+  preview: string[]
+  delimited: string[][]
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightApprovalPlace {
   id: string
   position: number
@@ -6788,6 +6841,7 @@ export interface BotInsights {
   importphone: InsightImportPhone
   taskmanager: InsightTaskManager
   approvalcard: InsightApprovalCard
+  artifacts: InsightArtifacts
   routines: InsightRoutine[]
   usage: {
     used: number
