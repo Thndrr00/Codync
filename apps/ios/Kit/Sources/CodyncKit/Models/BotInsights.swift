@@ -359,6 +359,7 @@ public struct BotInsights: Decodable, Sendable {
     public let approvalwords: InsightApprovalWords
     public let errorfacts: InsightErrorFacts
     public let machinesetup: InsightMachineSetup
+    public let listslimits: InsightListsLimits
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -869,6 +870,87 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of context and field limits, lists split by owner, and retries of a busy read.
+public struct InsightListsLimits: Decodable, Sendable {
+    public struct Auto: Decodable, Sendable {
+        public let claude: Int?
+        public let codex: Int?
+        public let agent: Int?
+    }
+    public struct IsLimit: Decodable, Sendable {
+        public let yes: Bool
+        public let no: Bool
+    }
+    public struct Context: Decodable, Sendable {
+        public let limits: [Int]
+        public let sizes: [String]
+        public let under400: [Int]
+        public let under100: [Int]
+        public let within: Int
+        public let withinNone: Int
+        public let auto: Auto
+        public let choicesWindow: [Int]
+        public let choicesPlan: [Int]
+        public let choicesNone: [Int]
+        public let isLimit: IsLimit
+    }
+    public struct Fields: Decodable, Sendable {
+        public let instructions: Int?
+        public let memory: Int?
+        public let unknown: Int?
+    }
+    public struct Scope: Decodable, Sendable {
+        public let team: String
+        public let mine: String
+        public let theirs: String
+        public let empty: String
+    }
+    public struct Split: Decodable, Sendable {
+        public let team: [String]
+        public let mine: [String]
+        public let others: [String]
+    }
+    public struct Tabs: Decodable, Sendable {
+        public let one: Bool
+        public let many: Bool
+        public let personal: Bool
+    }
+    public struct Tab: Decodable, Sendable {
+        public let hidden: String
+        public let picked: String
+        public let manager: String
+        public let member: String
+        public let empty: String
+    }
+    public struct Owners: Decodable, Sendable {
+        public let scope: Scope
+        public let split: Split
+        public let tabs: Tabs
+        public let tab: Tab
+    }
+    public struct Retry: Decodable, Sendable {
+        public let busy: Bool
+        public let busyOut: Bool
+        public let proxy: Bool
+        public let proxyOut: Bool
+        public let offline: Bool
+        public let refused: Bool
+        public let otherwise: Bool
+        public let delayBusy: Int
+        public let delayProxy: Int
+        public let delayCapped: Int
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let context: Context
+    public let fields: Fields
+    public let owners: Owners
+    public let retry: Retry
     public let line: String
     public let summary: [InsightSummaryRow]
 }

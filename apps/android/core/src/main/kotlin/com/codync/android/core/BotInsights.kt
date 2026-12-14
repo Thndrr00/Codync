@@ -361,7 +361,8 @@ data class BotInsights(
     val usagelimits: InsightUsageLimits = InsightUsageLimits(),
     val approvalwords: InsightApprovalWords = InsightApprovalWords(),
     val errorfacts: InsightErrorFacts = InsightErrorFacts(),
-    val machinesetup: InsightMachineSetup = InsightMachineSetup(),    val routines: List<InsightRoutine> = emptyList(),
+    val machinesetup: InsightMachineSetup = InsightMachineSetup(),
+    val listslimits: InsightListsLimits = InsightListsLimits(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -650,6 +651,62 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of context and field limits, lists split by owner, and retries of a busy read. */
+@Serializable
+data class InsightListsLimits(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val context: Context = Context(), val fields: Fields = Fields(), val owners: Owners = Owners(),
+    val retry: Retry = Retry(), val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Auto(val claude: Long? = null, val codex: Long? = null, val agent: Long? = null)
+
+    @Serializable
+    data class IsLimit(val yes: Boolean = false, val no: Boolean = false)
+
+    @Serializable
+    data class Context(
+        val limits: List<Long> = emptyList(), val sizes: List<String> = emptyList(),
+        val under400: List<Long> = emptyList(), val under100: List<Long> = emptyList(),
+        val within: Long = 0, val withinNone: Long = 0, val auto: Auto = Auto(),
+        val choicesWindow: List<Long> = emptyList(), val choicesPlan: List<Long> = emptyList(),
+        val choicesNone: List<Long> = emptyList(), val isLimit: IsLimit = IsLimit(),
+    )
+
+    @Serializable
+    data class Fields(val instructions: Long? = null, val memory: Long? = null, val unknown: Long? = null)
+
+    @Serializable
+    data class Scope(val team: String = "", val mine: String = "", val theirs: String = "", val empty: String = "")
+
+    @Serializable
+    data class Split(
+        val team: List<String> = emptyList(), val mine: List<String> = emptyList(),
+        val others: List<String> = emptyList(),
+    )
+
+    @Serializable
+    data class Tabs(val one: Boolean = false, val many: Boolean = false, val personal: Boolean = false)
+
+    @Serializable
+    data class Tab(
+        val hidden: String = "", val picked: String = "", val manager: String = "",
+        val member: String = "", val empty: String = "",
+    )
+
+    @Serializable
+    data class Owners(val scope: Scope = Scope(), val split: Split = Split(), val tabs: Tabs = Tabs(), val tab: Tab = Tab())
+
+    @Serializable
+    data class Retry(
+        val busy: Boolean = false, val busyOut: Boolean = false, val proxy: Boolean = false,
+        val proxyOut: Boolean = false, val offline: Boolean = false, val refused: Boolean = false,
+        val otherwise: Boolean = false, val delayBusy: Long = 0, val delayProxy: Long = 0,
+        val delayCapped: Long = 0,
+    )
+}
 
 /** A host-computed summary of connected computers: device codes, commands, folders, disks and pauses. */
 @Serializable

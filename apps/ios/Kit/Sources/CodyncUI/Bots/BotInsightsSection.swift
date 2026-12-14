@@ -666,6 +666,10 @@ struct BotInsightsSection: View {
                     Text(machinesetup.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Code")): \(machinesetup.codes.formatted) · \(L10n.tr("Pair")) \(machinesetup.commands.pair)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Location")): \(machinesetup.location.object ?? "—") · \(L10n.tr("Folder")) \(machinesetup.folders.name) · \(L10n.tr("Disk")) \(machinesetup.storage.map { "\($0.usedGb) / \($0.sizeGb) GB" } ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let listslimits = insights.listslimits
+                    Text(listslimits.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Context")): \(listslimits.context.sizes.joined(separator: ", ")) · \(L10n.tr("Within")) \(listslimits.context.within)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Mine")): \(listslimits.owners.split.mine.joined(separator: ", ")) · \(L10n.tr("Retry")) \(listslimits.retry.busy ? "busy" : "no") \(listslimits.retry.delayProxy)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

@@ -488,6 +488,46 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightListsLimits {
+  headline: string
+  tone: string
+  icon: string
+  context: {
+    limits: number[]
+    sizes: string[]
+    under400: number[]
+    under100: number[]
+    within: number
+    withinNone: number
+    auto: { claude: number | null; codex: number | null; agent: number | null }
+    choicesWindow: number[]
+    choicesPlan: number[]
+    choicesNone: number[]
+    isLimit: { yes: boolean; no: boolean }
+  }
+  fields: { instructions: number | null; memory: number | null; unknown: number | null }
+  owners: {
+    scope: { team: string; mine: string; theirs: string; empty: string }
+    split: { team: string[]; mine: string[]; others: string[] }
+    tabs: { one: boolean; many: boolean; personal: boolean }
+    tab: { hidden: string; picked: string; manager: string; member: string; empty: string }
+  }
+  retry: {
+    busy: boolean
+    busyOut: boolean
+    proxy: boolean
+    proxyOut: boolean
+    offline: boolean
+    refused: boolean
+    otherwise: boolean
+    delayBusy: number
+    delayProxy: number
+    delayCapped: number
+  }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightStoragePart {
   key: string
   gb: number
@@ -7516,6 +7556,7 @@ export interface BotInsights {
   approvalwords: InsightApprovalWords
   errorfacts: InsightErrorFacts
   machinesetup: InsightMachineSetup
+  listslimits: InsightListsLimits
   routines: InsightRoutine[]
   usage: {
     used: number

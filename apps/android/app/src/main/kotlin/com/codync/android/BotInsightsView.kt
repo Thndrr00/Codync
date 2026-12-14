@@ -1318,6 +1318,15 @@ import com.codync.android.design.*
                 row { ValueRow("Folder", machinesetup.folders.name) }
                 row { ValueRow("Disk", machinesetup.storage?.let { "${it.usedGb} / ${it.sizeGb} GB" } ?: "—") }
             }
+            val listslimits = insights.listslimits
+            CardSection("Lists and limits") {
+                row { Text(listslimits.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Context", listslimits.context.sizes.joinToString(", ")) }
+                row { ValueRow("Within", listslimits.context.within.toString()) }
+                row { ValueRow("Fields", "instructions ${listslimits.fields.instructions ?: 0} · memory ${listslimits.fields.memory ?: 0}") }
+                row { ValueRow("Mine", listslimits.owners.split.mine.joinToString(", ").ifEmpty { "—" }) }
+                row { ValueRow("Retry", "${if (listslimits.retry.busy) "busy" else "no"} · ${listslimits.retry.delayProxy}") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

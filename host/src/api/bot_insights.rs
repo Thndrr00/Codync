@@ -8985,6 +8985,11 @@ fn machine_setup_view() -> Value {
     crate::bdots_machine_setup::view()
 }
 
+/// Context and field limits, lists split by owner, and retries of a busy read.
+fn lists_limits_view() -> Value {
+    crate::bdots_lists_limits::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9397,6 +9402,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "approvalwords": approval_words_view(),
         "errorfacts": error_facts_view(),
         "machinesetup": machine_setup_view(),
+        "listslimits": lists_limits_view(),
         "description": description,
         "model": model,
         "provider": provider,

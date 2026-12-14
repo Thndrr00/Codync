@@ -706,6 +706,21 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Listas y límites de agentes-chat (22 adiciones + UI en 4 clientes)
+
+`bdots_lists_limits.rs` añade 15 helpers, 5 constantes y 2 tipos adaptados de `lib/context-limits.ts`, `lib/field-limits.ts`,
+`lib/owner-split.ts` y `lib/busy-retry.ts` de **agentes-chat** (Apache 2.0): las pequeñas reglas que comparten listas y
+campos. Cuánto contexto lee un agente: los tres límites («200K», «400K», «1M», como los escriben las apps), los límites que
+merece ofrecer bajo la ventana de un modelo (uno igual o mayor lee lo mismo que ninguno), la ventana que lee un run (la del
+modelo, o el límite del agente si es menor), «Automático» resumiendo a 200K en Claude Code y Codex, y el `[1m]` de un plan
+en el id de un modelo diciendo una ventana de un millón. Cuánto acepta el servidor en sus campos largos, en caracteres. Una
+lista partida como el Vault parte las suyas: las del equipo, las propias y las de otras personas; si una lista muestra
+«Equipo | Personal»; y la pestaña con la que abre. Una lectura que el servidor rechazó por ocupado, reintentada hasta seis
+veces; una que no respondió (reinicio, 502/503/504 del proxy) hasta ocho; cualquier otra como diga quien llama. La espera:
+el `Retry-After` del servidor cuando lo dio, si no duplicando hasta 30 s. Reutiliza `bdots_error_facts` para distinguir la
+respuesta del proxy. El endpoint `botInsights` añade el campo `listslimits`; la sección «Lists and limits» se muestra en los
+cuatro clientes.
+
 ## Computadores conectados de agentes-chat (29 adiciones + UI en 4 clientes)
 
 `bdots_machine_setup.rs` añade 15 helpers, 7 constantes y 7 tipos adaptados de `lib/machines.ts` de **agentes-chat** (Apache
