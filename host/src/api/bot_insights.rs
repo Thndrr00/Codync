@@ -8980,6 +8980,11 @@ fn error_facts_view() -> Value {
     crate::bdots_error_facts::view()
 }
 
+/// Connected computers: device codes, commands, folders, disks and pauses, from agentes-chat's machines.
+fn machine_setup_view() -> Value {
+    crate::bdots_machine_setup::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9391,6 +9396,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "usagelimits": usage_limits_view(),
         "approvalwords": approval_words_view(),
         "errorfacts": error_facts_view(),
+        "machinesetup": machine_setup_view(),
         "description": description,
         "model": model,
         "provider": provider,

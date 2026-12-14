@@ -1309,6 +1309,15 @@ import com.codync.android.design.*
                 row { ValueRow("Words", errorfacts.words.reason ?: "—") }
                 row { ValueRow("Flags", errorfacts.flagged.fraud ?: "—") }
             }
+            val machinesetup = insights.machinesetup
+            CardSection("Computer setup") {
+                row { Text(machinesetup.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Code", machinesetup.codes.formatted) }
+                row { ValueRow("Pair", machinesetup.commands.pair) }
+                row { ValueRow("Location", machinesetup.location.`object` ?: "—") }
+                row { ValueRow("Folder", machinesetup.folders.name) }
+                row { ValueRow("Disk", machinesetup.storage?.let { "${it.usedGb} / ${it.sizeGb} GB" } ?: "—") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

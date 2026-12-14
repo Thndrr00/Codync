@@ -662,6 +662,10 @@ struct BotInsightsSection: View {
                     Text(errorfacts.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Unreachable")): \(errorfacts.unreachable.map { String($0) }.joined(separator: ", ")) · \(L10n.tr("Send")) \(errorfacts.send.waits ? "waits" : "fails")").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Fix")): \(errorfacts.fix.model ?? errorfacts.fix.key ?? "—") · \(L10n.tr("Words")) \(errorfacts.words.reason ?? "—") · \(L10n.tr("Flags")) \(errorfacts.flagged.fraud ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let machinesetup = insights.machinesetup
+                    Text(machinesetup.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Code")): \(machinesetup.codes.formatted) · \(L10n.tr("Pair")) \(machinesetup.commands.pair)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Location")): \(machinesetup.location.object ?? "—") · \(L10n.tr("Folder")) \(machinesetup.folders.name) · \(L10n.tr("Disk")) \(machinesetup.storage.map { "\($0.usedGb) / \($0.sizeGb) GB" } ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

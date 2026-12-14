@@ -358,6 +358,7 @@ public struct BotInsights: Decodable, Sendable {
     public let usagelimits: InsightUsageLimits
     public let approvalwords: InsightApprovalWords
     public let errorfacts: InsightErrorFacts
+    public let machinesetup: InsightMachineSetup
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -868,6 +869,82 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of connected computers: device codes, commands, folders, disks and pauses.
+public struct InsightMachineSetup: Decodable, Sendable {
+    public struct Codes: Decodable, Sendable {
+        public let normalized: String
+        public let formatted: String
+        public let shortCode: String
+    }
+    public struct Location: Decodable, Sendable {
+        public let object: String?
+        public let text: String?
+        public let none: String?
+        public let absent: String?
+    }
+    public struct Commands: Decodable, Sendable {
+        public let pair: String
+        public let install: String
+        public let allow: String
+        public let allowPlain: String
+        public let quoted: String
+        public let plain: String
+    }
+    public struct Limits: Decodable, Sendable {
+        public let mac: Bool
+        public let windows: Bool
+        public let linux: Bool
+        public let tools: [String]
+        public let brain: String
+        public let codex: String
+    }
+    public struct Folders: Decodable, Sendable {
+        public let name: String
+        public let root: String
+        public let ofAgent: [String]
+        public let other: [String]
+    }
+    public struct StoragePart: Decodable, Sendable {
+        public let key: String
+        public let gb: Double
+        public let light: String
+        public let dark: String
+    }
+    public struct Storage: Decodable, Sendable {
+        public let sizeGb: Double
+        public let usedGb: Double
+        public let freeGb: Double
+        public let full: Bool
+        public let parts: [StoragePart]
+    }
+    public struct Paused: Decodable, Sendable {
+        public let now: Bool
+        public let later: Bool
+        public let manual: Bool
+        public let off: Bool
+        public let none: Bool
+    }
+    public struct Until: Decodable, Sendable {
+        public let hour: Int?
+        public let tomorrow: Int?
+        public let manual: Int?
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let codes: Codes
+    public let location: Location
+    public let commands: Commands
+    public let limits: Limits
+    public let folders: Folders
+    public let storage: Storage?
+    public let noStorage: Storage?
+    public let paused: Paused
+    public let until: Until
     public let line: String
     public let summary: [InsightSummaryRow]
 }

@@ -706,6 +706,19 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Computadores conectados de agentes-chat (29 adiciones + UI en 4 clientes)
+
+`bdots_machine_setup.rs` añade 15 helpers, 7 constantes y 7 tipos adaptados de `lib/machines.ts` de **agentes-chat** (Apache
+2.0): los computadores conectados. El código de dispositivo que muestra un computador para emparejarse (su alfabeto no
+tiene caracteres confundibles, y puede mostrarse en mitades para comparar); dónde está, en las palabras del servidor; los
+comandos que copia el sitio (emparejar uno instalado desde la terminal, instalar uno en un servidor, permitir una carpeta a
+mano). Lo que un computador permite (su navegador y uso del escritorio solo en macOS y Windows) y la herramienta que corre
+cada cerebro de plan. El nombre propio de una carpeta; las carpetas que un agente puede usar; el disco de un computador tal
+como lo muestra almacenamiento (su tamaño y lo libre, qué lo ocupa en el orden de la barra con los colores de datos,
+«otros» el resto, lleno desde el 85 %); si está pausado ahora y hasta cuándo dura una opción de pausa. Los tiempos y los
+gigabytes llegan ya leídos. El endpoint `botInsights` añade el campo `machinesetup`; la sección «Computer setup» se muestra
+en los cuatro clientes.
+
 ## Fallos y qué hacer de agentes-chat (26 adiciones + UI en 4 clientes)
 
 `bdots_error_facts.rs` añade 17 helpers, 8 constantes y 1 tipo adaptados de `lib/errors.ts` de **agentes-chat** (Apache

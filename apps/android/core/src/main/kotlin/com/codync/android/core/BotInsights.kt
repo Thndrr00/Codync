@@ -360,7 +360,8 @@ data class BotInsights(
     val chatcomposer: InsightChatComposer = InsightChatComposer(),
     val usagelimits: InsightUsageLimits = InsightUsageLimits(),
     val approvalwords: InsightApprovalWords = InsightApprovalWords(),
-    val errorfacts: InsightErrorFacts = InsightErrorFacts(),    val routines: List<InsightRoutine> = emptyList(),
+    val errorfacts: InsightErrorFacts = InsightErrorFacts(),
+    val machinesetup: InsightMachineSetup = InsightMachineSetup(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -649,6 +650,64 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of connected computers: device codes, commands, folders, disks and pauses. */
+@Serializable
+data class InsightMachineSetup(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val codes: Codes = Codes(), val location: Location = Location(), val commands: Commands = Commands(),
+    val limits: Limits = Limits(), val folders: Folders = Folders(),
+    val storage: Storage? = null, val noStorage: Storage? = null,
+    val paused: Paused = Paused(), val until: Until = Until(),
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Codes(val normalized: String = "", val formatted: String = "", val shortCode: String = "")
+
+    @Serializable
+    data class Location(
+        val `object`: String? = null, val text: String? = null,
+        val none: String? = null, val absent: String? = null,
+    )
+
+    @Serializable
+    data class Commands(
+        val pair: String = "", val install: String = "", val allow: String = "",
+        val allowPlain: String = "", val quoted: String = "", val plain: String = "",
+    )
+
+    @Serializable
+    data class Limits(
+        val mac: Boolean = false, val windows: Boolean = false, val linux: Boolean = false,
+        val tools: List<String> = emptyList(), val brain: String = "", val codex: String = "",
+    )
+
+    @Serializable
+    data class Folders(
+        val name: String = "", val root: String = "",
+        val ofAgent: List<String> = emptyList(), val other: List<String> = emptyList(),
+    )
+
+    @Serializable
+    data class StoragePart(
+        val key: String = "", val gb: Double = 0.0, val light: String = "", val dark: String = "",
+    )
+
+    @Serializable
+    data class Storage(
+        val sizeGb: Double = 0.0, val usedGb: Double = 0.0, val freeGb: Double = 0.0,
+        val full: Boolean = false, val parts: List<StoragePart> = emptyList(),
+    )
+
+    @Serializable
+    data class Paused(
+        val now: Boolean = false, val later: Boolean = false, val manual: Boolean = false,
+        val off: Boolean = false, val none: Boolean = false,
+    )
+
+    @Serializable
+    data class Until(val hour: Long? = null, val tomorrow: Long? = null, val manual: Long? = null)
+}
 
 /** A host-computed summary of a failure read by what the apps can do about it. */
 @Serializable

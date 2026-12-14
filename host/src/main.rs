@@ -190,6 +190,7 @@ mod bdots_live_talk;
 mod bdots_liveness;
 mod bdots_localfmt;
 mod bdots_logins;
+mod bdots_machine_setup;
 mod bdots_mail;
 mod bdots_mail_plan;
 mod bdots_mail_triage;

@@ -488,6 +488,38 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightStoragePart {
+  key: string
+  gb: number
+  light: string
+  dark: string
+}
+
+export interface InsightComputerStorage {
+  sizeGb: number
+  usedGb: number
+  freeGb: number
+  full: boolean
+  parts: InsightStoragePart[]
+}
+
+export interface InsightMachineSetup {
+  headline: string
+  tone: string
+  icon: string
+  codes: { normalized: string; formatted: string; shortCode: string }
+  location: { object: string | null; text: string | null; none: string | null; absent: string | null }
+  commands: { pair: string; install: string; allow: string; allowPlain: string; quoted: string; plain: string }
+  limits: { mac: boolean; windows: boolean; linux: boolean; tools: string[]; brain: string; codex: string }
+  folders: { name: string; root: string; ofAgent: string[]; other: string[] }
+  storage: InsightComputerStorage | null
+  noStorage: InsightComputerStorage | null
+  paused: { now: boolean; later: boolean; manual: boolean; off: boolean; none: boolean }
+  until: { hour: number | null; tomorrow: number | null; manual: number | null }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightErrorFacts {
   headline: string
   tone: string
@@ -7483,6 +7515,7 @@ export interface BotInsights {
   usagelimits: InsightUsageLimits
   approvalwords: InsightApprovalWords
   errorfacts: InsightErrorFacts
+  machinesetup: InsightMachineSetup
   routines: InsightRoutine[]
   usage: {
     used: number
