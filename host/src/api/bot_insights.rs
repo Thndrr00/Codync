@@ -8975,6 +8975,11 @@ fn approval_words_view() -> Value {
     crate::bdots_approval_words::view()
 }
 
+/// A failure read by what the apps can do about it: the proxy, reviews, sends and failed runs.
+fn error_facts_view() -> Value {
+    crate::bdots_error_facts::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9385,6 +9390,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "chatcomposer": chat_composer_view(),
         "usagelimits": usage_limits_view(),
         "approvalwords": approval_words_view(),
+        "errorfacts": error_facts_view(),
         "description": description,
         "model": model,
         "provider": provider,

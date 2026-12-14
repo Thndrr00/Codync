@@ -488,6 +488,49 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightErrorFacts {
+  headline: string
+  tone: string
+  icon: string
+  unreachable: number[]
+  continueErrors: string[]
+  fixScreen: [string, string][]
+  proxy: { unreachable: boolean; refused: boolean }
+  code: { unreachable: string | null; none: string | null }
+  flagged: { fraud: string | null; other: string | null; ended: string | null }
+  canContinue: { busy: boolean; other: boolean }
+  email: {
+    address: string | null
+    code: string | null
+    wait: string | null
+    other: string | null
+    none: string | null
+  }
+  send: {
+    kept: string | null
+    offline: string | null
+    edit: boolean
+    waits: boolean
+    waitsProxy: boolean
+    fails: boolean
+  }
+  voice: { retry: boolean; limit: boolean; refused: boolean }
+  answer: { offline: boolean; proxy: boolean; refused: boolean }
+  session: { ended: boolean; gone: boolean }
+  textOnly: { yes: string | null; no: string | null }
+  fix: {
+    model: string | null
+    modelOther: string | null
+    account: string | null
+    key: string | null
+    keyOther: string | null
+    none: string | null
+  }
+  words: { reason: string | null; code: string | null; dotted: string | null; none: string | null }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightLetter {
   subject: string
   body: string
@@ -7439,6 +7482,7 @@ export interface BotInsights {
   chatcomposer: InsightChatComposer
   usagelimits: InsightUsageLimits
   approvalwords: InsightApprovalWords
+  errorfacts: InsightErrorFacts
   routines: InsightRoutine[]
   usage: {
     used: number

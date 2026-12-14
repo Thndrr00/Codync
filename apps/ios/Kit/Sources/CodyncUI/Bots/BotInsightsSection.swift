@@ -658,6 +658,10 @@ struct BotInsightsSection: View {
                     Text(approvalwords.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Reads")): \(approvalwords.reads.scope ? "yes" : "no") · \(L10n.tr("Letter")) \(approvalwords.letter?.subject ?? "—") · \(L10n.tr("Values")) \(approvalwords.values.map { $0.first ?? "" }.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Waits for")): \(approvalwords.waits.group ?? "—") · \(L10n.tr("Outcome")) \(approvalwords.outcome.covering)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let errorfacts = insights.errorfacts
+                    Text(errorfacts.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Unreachable")): \(errorfacts.unreachable.map { String($0) }.joined(separator: ", ")) · \(L10n.tr("Send")) \(errorfacts.send.waits ? "waits" : "fails")").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Fix")): \(errorfacts.fix.model ?? errorfacts.fix.key ?? "—") · \(L10n.tr("Words")) \(errorfacts.words.reason ?? "—") · \(L10n.tr("Flags")) \(errorfacts.flagged.fraud ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

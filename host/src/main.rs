@@ -127,6 +127,7 @@ mod bdots_echo_filter;
 mod bdots_energy_vad;
 mod bdots_engine;
 mod bdots_entity_resolve;
+mod bdots_error_facts;
 mod bdots_eval;
 mod bdots_eval_extra;
 mod bdots_extra;

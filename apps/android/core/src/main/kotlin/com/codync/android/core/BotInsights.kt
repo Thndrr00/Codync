@@ -359,7 +359,8 @@ data class BotInsights(
     val chatreach: InsightChatReach = InsightChatReach(),
     val chatcomposer: InsightChatComposer = InsightChatComposer(),
     val usagelimits: InsightUsageLimits = InsightUsageLimits(),
-    val approvalwords: InsightApprovalWords = InsightApprovalWords(),    val routines: List<InsightRoutine> = emptyList(),
+    val approvalwords: InsightApprovalWords = InsightApprovalWords(),
+    val errorfacts: InsightErrorFacts = InsightErrorFacts(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -648,6 +649,67 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of a failure read by what the apps can do about it. */
+@Serializable
+data class InsightErrorFacts(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val unreachable: List<Long> = emptyList(), val continueErrors: List<String> = emptyList(),
+    val fixScreen: List<List<String>> = emptyList(), val proxy: Proxy = Proxy(),
+    val code: Code = Code(), val flagged: Flagged = Flagged(), val canContinue: CanContinue = CanContinue(),
+    val email: Email = Email(), val send: Send = Send(), val voice: Voice = Voice(),
+    val answer: Answer = Answer(), val session: Session = Session(), val textOnly: TextOnly = TextOnly(),
+    val fix: Fix = Fix(), val words: Words = Words(), val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Proxy(val unreachable: Boolean = false, val refused: Boolean = false)
+
+    @Serializable
+    data class Code(val unreachable: String? = null, val none: String? = null)
+
+    @Serializable
+    data class Flagged(val fraud: String? = null, val other: String? = null, val ended: String? = null)
+
+    @Serializable
+    data class CanContinue(val busy: Boolean = false, val other: Boolean = false)
+
+    @Serializable
+    data class Email(
+        val address: String? = null, val code: String? = null, val wait: String? = null,
+        val other: String? = null, val none: String? = null,
+    )
+
+    @Serializable
+    data class Send(
+        val kept: String? = null, val offline: String? = null, val edit: Boolean = false,
+        val waits: Boolean = false, val waitsProxy: Boolean = false, val fails: Boolean = false,
+    )
+
+    @Serializable
+    data class Voice(val retry: Boolean = false, val limit: Boolean = false, val refused: Boolean = false)
+
+    @Serializable
+    data class Answer(val offline: Boolean = false, val proxy: Boolean = false, val refused: Boolean = false)
+
+    @Serializable
+    data class Session(val ended: Boolean = false, val gone: Boolean = false)
+
+    @Serializable
+    data class TextOnly(val yes: String? = null, val no: String? = null)
+
+    @Serializable
+    data class Fix(
+        val model: String? = null, val modelOther: String? = null, val account: String? = null,
+        val key: String? = null, val keyOther: String? = null, val none: String? = null,
+    )
+
+    @Serializable
+    data class Words(
+        val reason: String? = null, val code: String? = null,
+        val dotted: String? = null, val none: String? = null,
+    )
+}
 
 /** A host-computed summary of an approval's own details: reads, a letter, values, who decides and how it ended. */
 @Serializable

@@ -357,6 +357,7 @@ public struct BotInsights: Decodable, Sendable {
     public let chatcomposer: InsightChatComposer
     public let usagelimits: InsightUsageLimits
     public let approvalwords: InsightApprovalWords
+    public let errorfacts: InsightErrorFacts
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -867,6 +868,94 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of a failure read by what the apps can do about it.
+public struct InsightErrorFacts: Decodable, Sendable {
+    public struct Proxy: Decodable, Sendable {
+        public let unreachable: Bool
+        public let refused: Bool
+    }
+    public struct Code: Decodable, Sendable {
+        public let unreachable: String?
+        public let none: String?
+    }
+    public struct Flagged: Decodable, Sendable {
+        public let fraud: String?
+        public let other: String?
+        public let ended: String?
+    }
+    public struct CanContinue: Decodable, Sendable {
+        public let busy: Bool
+        public let other: Bool
+    }
+    public struct Email: Decodable, Sendable {
+        public let address: String?
+        public let code: String?
+        public let wait: String?
+        public let other: String?
+        public let none: String?
+    }
+    public struct Send: Decodable, Sendable {
+        public let kept: String?
+        public let offline: String?
+        public let edit: Bool
+        public let waits: Bool
+        public let waitsProxy: Bool
+        public let fails: Bool
+    }
+    public struct Voice: Decodable, Sendable {
+        public let retry: Bool
+        public let limit: Bool
+        public let refused: Bool
+    }
+    public struct Answer: Decodable, Sendable {
+        public let offline: Bool
+        public let proxy: Bool
+        public let refused: Bool
+    }
+    public struct Session: Decodable, Sendable {
+        public let ended: Bool
+        public let gone: Bool
+    }
+    public struct TextOnly: Decodable, Sendable {
+        public let yes: String?
+        public let no: String?
+    }
+    public struct Fix: Decodable, Sendable {
+        public let model: String?
+        public let modelOther: String?
+        public let account: String?
+        public let key: String?
+        public let keyOther: String?
+        public let none: String?
+    }
+    public struct Words: Decodable, Sendable {
+        public let reason: String?
+        public let code: String?
+        public let dotted: String?
+        public let none: String?
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let unreachable: [Int]
+    public let continueErrors: [String]
+    public let fixScreen: [[String]]
+    public let proxy: Proxy
+    public let code: Code
+    public let flagged: Flagged
+    public let canContinue: CanContinue
+    public let email: Email
+    public let send: Send
+    public let voice: Voice
+    public let answer: Answer
+    public let session: Session
+    public let textOnly: TextOnly
+    public let fix: Fix
+    public let words: Words
     public let line: String
     public let summary: [InsightSummaryRow]
 }

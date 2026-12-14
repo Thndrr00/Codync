@@ -1300,6 +1300,15 @@ import com.codync.android.design.*
                 row { ValueRow("Waits for", approvalwords.waits.group ?: "—") }
                 row { ValueRow("Outcome", approvalwords.outcome.covering) }
             }
+            val errorfacts = insights.errorfacts
+            CardSection("Error facts") {
+                row { Text(errorfacts.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Unreachable", errorfacts.unreachable.joinToString(", ") { it.toString() }.ifEmpty { "—" }) }
+                row { ValueRow("Send", "${if (errorfacts.send.waits) "waits" else "fails"} · ${errorfacts.send.kept ?: "—"}") }
+                row { ValueRow("Fix", errorfacts.fix.model ?: errorfacts.fix.key ?: "—") }
+                row { ValueRow("Words", errorfacts.words.reason ?: "—") }
+                row { ValueRow("Flags", errorfacts.flagged.fraud ?: "—") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

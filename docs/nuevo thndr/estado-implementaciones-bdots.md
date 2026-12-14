@@ -706,6 +706,20 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Fallos y qué hacer de agentes-chat (26 adiciones + UI en 4 clientes)
+
+`bdots_error_facts.rs` añade 17 helpers, 8 constantes y 1 tipo adaptados de `lib/errors.ts` de **agentes-chat** (Apache
+2.0): un fallo leído por lo que las apps pueden hacer con él. Un fallo tal como lo guardan las apps (su estado y código, sus
+palabras y valores, o ninguno sin red). Las respuestas del proxy mientras el servidor reinicia, está caído o va lento
+(502/503/504 de Caddy; 520 a 527 y 530 de Cloudflare), cuyos errores propios llevan código suyo. La categoría que nombra una
+retención automática de revisión, cuando las apps la conocen. Las negativas de «Continuar» que dicen por qué. Dónde se
+muestra la negativa de un cambio de correo. Qué guardar de un envío fallido, cuándo reenviar el mismo texto no puede
+funcionar y cuándo el mensaje espera la conexión en vez de fallar. Una grabación que merece reenviarse sola. Ninguna
+respuesta, una sesión terminada, algo que ya no está. Una respuesta cuyo agente lee imágenes como texto solo por su
+conexión. Lo único que arregla un run fallido (otra clave, modelo o cuenta) para quien puede, y su pantalla. El texto
+guardado de un run fallido, cuando puede valer como su razón y no es un código pelado. El endpoint `botInsights` añade el
+campo `errorfacts`; la sección «Error facts» se muestra en los cuatro clientes.
+
 ## Detalles de una aprobación de agentes-chat (22 adiciones + UI en 4 clientes)
 
 `bdots_approval_words.rs` añade 13 helpers, 4 constantes y 5 tipos adaptados de `lib/approval-words.ts` de
