@@ -488,6 +488,44 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightAccessLevels {
+  headline: string
+  tone: string
+  icon: string
+  levelList: string[]
+  areas: string[]
+  notInAll: string[]
+  filesOnly: string
+  words: { sandboxRead: string; driveRead: string; write: string; none: string }
+  areasOf: { drive: string; memory: string; artifacts: string; none: string }
+  resources: {
+    count: number
+    connectors: number
+    builtins: number
+    first: string
+    skillsLevel: string
+    sandboxWhole: boolean
+    driveWhole: boolean
+  }
+  levels: {
+    github: string
+    drive: string
+    calendar: string
+    skills: string
+    sandbox: string
+    unknown: string
+  }
+  shared: { same: string | null; differ: string | null; none: string | null }
+  next: { none: string; read: string; write: string; custom: string; offList: string }
+  tools: { read: number; write: number; custom: number; none: number }
+  asks: { read: number; write: number }
+  input: { scopes: number; allow: number; deny: number; connectors: number; all: boolean }
+  changed: { all: boolean; scopes: number; allow: number; connectors: number }
+  classes: { sensitive: string; read: string; write: string }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightClientVitals {
   headline: string
   tone: string
@@ -7755,6 +7793,7 @@ export interface BotInsights {
   skilllinks: InsightSkillLinks
   computerentry: InsightComputerEntry
   clientvitals: InsightClientVitals
+  accesslevels: InsightAccessLevels
   routines: InsightRoutine[]
   usage: {
     used: number

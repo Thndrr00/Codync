@@ -686,6 +686,10 @@ struct BotInsightsSection: View {
                     Text(clientvitals.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Lag")): \(clientvitals.lag.p95.map { String($0) } ?? "—") / \(clientvitals.lag.max.map { String($0) } ?? "—") ms · \(L10n.tr("First rows")) \(clientvitals.marks.rows.map { String($0) } ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Startup")): \(clientvitals.startup.measured.joined(separator: ", ")) · \(L10n.tr("Platforms")) \(clientvitals.platforms.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let accesslevels = insights.accesslevels
+                    Text(accesslevels.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Levels")): \(accesslevels.levelList.joined(separator: ", ")) · \(L10n.tr("GitHub")) \(accesslevels.levels.github)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Resources")): \(accesslevels.resources.connectors) / \(accesslevels.resources.builtins) · \(L10n.tr("Files only")) \(accesslevels.words.sandboxRead) · \(L10n.tr("Next")) \(accesslevels.next.none)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

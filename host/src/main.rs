@@ -12,6 +12,7 @@ mod apps_access;
 mod audit;
 mod background;
 mod bdots_access;
+mod bdots_access_levels;
 mod bdots_accounts;
 mod bdots_acp_registry;
 mod bdots_activity;

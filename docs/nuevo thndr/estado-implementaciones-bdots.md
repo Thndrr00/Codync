@@ -706,6 +706,21 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Niveles de acceso de agentes-chat (29 adiciones + UI en 4 clientes)
+
+`bdots_access_levels.rs` añade 15 helpers, 4 constantes y 10 tipos adaptados de `lib/access-levels.ts` de
+**agentes-chat** (Apache 2.0): un solo modelo de acceso para todo lo que un agente puede usar. Por conector (y por área
+integrada como Drive o Incidencias), un nivel: sin acceso, leer o leer y escribir. Los niveles se leen y escriben sobre las
+concesiones existentes (ningún nivel se guarda aparte): el leer de un conector son sus alcances de lectura (así vienen las
+herramientas de lectura añadidas después) y su escribir la conexión entera; el leer de un área son sus alcances `:read`
+(incluido `sandbox:files`, «solo archivos») y su escribir todos los del área. Las herramientas sensibles (fusionar,
+desplegar) siguen pidiendo a una persona en cualquier nivel. Las concesiones que no cuadran con un nivel salen como
+`custom`. Da también los recursos del árbol (conectores primero, luego las áreas en el orden de la UI, con `memory:*` en
+contexto y `artifacts:*` en Drive), qué da cada nivel y qué sigue preguntando, el nivel de un recurso desde el estado de sus
+herramientas, el que tienen todos, el siguiente de una celda, y las concesiones del agente como cuerpo de PUT (leído del
+árbol, con las filas que el árbol no muestra) y con algunos recursos fijados a un nivel sin tocar el resto. El endpoint
+`botInsights` añade el campo `accesslevels`; la sección «Access levels» se muestra en los cuatro clientes.
+
 ## Vitales del cliente de agentes-chat (30 adiciones + UI en 4 clientes)
 
 `bdots_client_vitals.rs` añade 19 helpers, 7 constantes y 4 tipos adaptados de `lib/vitals.ts` de **agentes-chat** (Apache

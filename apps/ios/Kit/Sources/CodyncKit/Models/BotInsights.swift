@@ -364,6 +364,7 @@ public struct BotInsights: Decodable, Sendable {
     public let skilllinks: InsightSkillLinks
     public let computerentry: InsightComputerEntry
     public let clientvitals: InsightClientVitals
+    public let accesslevels: InsightAccessLevels
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -874,6 +875,99 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of one access model for everything an agent can use: resources, levels and the PUT body.
+public struct InsightAccessLevels: Decodable, Sendable {
+    public struct Words: Decodable, Sendable {
+        public let sandboxRead: String
+        public let driveRead: String
+        public let write: String
+        public let none: String
+    }
+    public struct AreasOf: Decodable, Sendable {
+        public let drive: String
+        public let memory: String
+        public let artifacts: String
+        public let none: String
+    }
+    public struct Resources: Decodable, Sendable {
+        public let count: Int
+        public let connectors: Int
+        public let builtins: Int
+        public let first: String
+        public let skillsLevel: String
+        public let sandboxWhole: Bool
+        public let driveWhole: Bool
+    }
+    public struct Levels: Decodable, Sendable {
+        public let github: String
+        public let drive: String
+        public let calendar: String
+        public let skills: String
+        public let sandbox: String
+        public let unknown: String
+    }
+    public struct Shared: Decodable, Sendable {
+        public let same: String?
+        public let differ: String?
+        public let none: String?
+    }
+    public struct Next: Decodable, Sendable {
+        public let none: String
+        public let read: String
+        public let write: String
+        public let custom: String
+        public let offList: String
+    }
+    public struct Tools: Decodable, Sendable {
+        public let read: Int
+        public let write: Int
+        public let custom: Int
+        public let none: Int
+    }
+    public struct Asks: Decodable, Sendable {
+        public let read: Int
+        public let write: Int
+    }
+    public struct Input: Decodable, Sendable {
+        public let scopes: Int
+        public let allow: Int
+        public let deny: Int
+        public let connectors: Int
+        public let all: Bool
+    }
+    public struct Changed: Decodable, Sendable {
+        public let all: Bool
+        public let scopes: Int
+        public let allow: Int
+        public let connectors: Int
+    }
+    public struct Classes: Decodable, Sendable {
+        public let sensitive: String
+        public let read: String
+        public let write: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let levelList: [String]
+    public let areas: [String]
+    public let notInAll: [String]
+    public let filesOnly: String
+    public let words: Words
+    public let areasOf: AreasOf
+    public let resources: Resources
+    public let levels: Levels
+    public let shared: Shared
+    public let next: Next
+    public let tools: Tools
+    public let asks: Asks
+    public let input: Input
+    public let changed: Changed
+    public let classes: Classes
     public let line: String
     public let summary: [InsightSummaryRow]
 }

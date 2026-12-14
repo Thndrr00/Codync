@@ -367,6 +367,7 @@ data class BotInsights(
     val skilllinks: InsightSkillLinks = InsightSkillLinks(),
     val computerentry: InsightComputerEntry = InsightComputerEntry(),
     val clientvitals: InsightClientVitals = InsightClientVitals(),
+    val accesslevels: InsightAccessLevels = InsightAccessLevels(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -656,6 +657,71 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of one access model for everything an agent can use: resources, levels and the PUT body. */
+@Serializable
+data class InsightAccessLevels(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val levelList: List<String> = emptyList(), val areas: List<String> = emptyList(),
+    val notInAll: List<String> = emptyList(), val filesOnly: String = "",
+    val words: Words = Words(), val areasOf: AreasOf = AreasOf(), val resources: Resources = Resources(),
+    val levels: Levels = Levels(), val shared: Shared = Shared(), val next: Next = Next(),
+    val tools: Tools = Tools(), val asks: Asks = Asks(), val input: Input = Input(),
+    val changed: Changed = Changed(), val classes: Classes = Classes(),
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Words(
+        val sandboxRead: String = "", val driveRead: String = "",
+        val write: String = "", val none: String = "",
+    )
+
+    @Serializable
+    data class AreasOf(
+        val drive: String = "", val memory: String = "",
+        val artifacts: String = "", val none: String = "",
+    )
+
+    @Serializable
+    data class Resources(
+        val count: Long = 0, val connectors: Long = 0, val builtins: Long = 0,
+        val first: String = "", val skillsLevel: String = "",
+        val sandboxWhole: Boolean = false, val driveWhole: Boolean = false,
+    )
+
+    @Serializable
+    data class Levels(
+        val github: String = "", val drive: String = "", val calendar: String = "",
+        val skills: String = "", val sandbox: String = "", val unknown: String = "",
+    )
+
+    @Serializable
+    data class Shared(val same: String? = null, val differ: String? = null, val none: String? = null)
+
+    @Serializable
+    data class Next(
+        val none: String = "", val read: String = "", val write: String = "",
+        val custom: String = "", val offList: String = "",
+    )
+
+    @Serializable
+    data class Tools(val read: Long = 0, val write: Long = 0, val custom: Long = 0, val none: Long = 0)
+
+    @Serializable
+    data class Asks(val read: Long = 0, val write: Long = 0)
+
+    @Serializable
+    data class Input(
+        val scopes: Long = 0, val allow: Long = 0, val deny: Long = 0,
+        val connectors: Long = 0, val all: Boolean = false,
+    )
+
+    @Serializable
+    data class Changed(val all: Boolean = false, val scopes: Long = 0, val allow: Long = 0, val connectors: Long = 0)
+
+    @Serializable
+    data class Classes(val sensitive: String = "", val read: String = "", val write: String = "")
+}
 
 /** A host-computed summary of how fast an app runs where people use it: lag, heap, first rows and a launch's phases. */
 @Serializable

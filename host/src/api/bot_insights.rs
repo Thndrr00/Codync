@@ -9010,6 +9010,11 @@ fn client_vitals_view() -> Value {
     crate::bdots_client_vitals::view()
 }
 
+/// One access model for everything an agent can use: resources, levels and the PUT body.
+fn access_levels_view() -> Value {
+    crate::bdots_access_levels::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9427,6 +9432,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "skilllinks": skill_links_view(),
         "computerentry": computer_entry_view(),
         "clientvitals": client_vitals_view(),
+        "accesslevels": access_levels_view(),
         "description": description,
         "model": model,
         "provider": provider,

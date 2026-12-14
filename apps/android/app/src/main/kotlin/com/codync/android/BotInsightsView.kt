@@ -1363,6 +1363,15 @@ import com.codync.android.design.*
                 row { ValueRow("Startup", clientvitals.startup.measured.joinToString(", ").ifEmpty { "—" }) }
                 row { ValueRow("Platforms", clientvitals.platforms.joinToString(", ")) }
             }
+            val accesslevels = insights.accesslevels
+            CardSection("Access levels") {
+                row { Text(accesslevels.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Levels", accesslevels.levelList.joinToString(", ")) }
+                row { ValueRow("Resources", "${accesslevels.resources.connectors} / ${accesslevels.resources.builtins}") }
+                row { ValueRow("GitHub", accesslevels.levels.github) }
+                row { ValueRow("Files only", accesslevels.words.sandboxRead) }
+                row { ValueRow("Next", accesslevels.next.none) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }
