@@ -706,6 +706,21 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## El equipo del agente de agentes-chat (21 adiciones + UI en 4 clientes)
+
+`bdots_computer_entry.rs` añade 13 helpers, 2 constantes y 6 tipos adaptados de `lib/agent-computer.ts` de
+**agentes-chat** (Apache 2.0): el equipo de un agente como una entrada y un diálogo. Su línea de estado, gana la primera
+coincidencia: una retención; el equipo propio del espacio en camino (el agente aún no tiene uno); el problema propio del
+equipo (apartado por lo que le hacemos —una mudanza, un reinicio—, o sin responder: dormido en espera no es problema); un
+equipo en pausa; una petición de navegador que espera a esta persona o a otra, o una pantalla que esta persona u otra
+conduce; el agente trabajando; y por qué no puede mostrarse nada (un programa demasiado viejo, pantallas apagadas o por
+instalar, el navegador apagado, el equipo del Cloud uniéndose, o nada lo dice). El botón único de la entrada («Ayuda» en una
+petición para esta persona, un selector para un agente sin equipo); su retrato (el equipo del espacio dibujado como
+servidor, uno conectado por su sistema; atenuado mientras se prepara, oscuro cuando no responde, en pausa mientras está
+retenido o pausado); y la etapa del diálogo (la pausa sola, el progreso, la página del navegador del agente, su pantalla, o
+la portada con por qué no se muestra nada). Reutiliza las fases de preparación. Los tiempos son epoch en milisegundos. El
+endpoint `botInsights` añade el campo `computerentry`; la sección «Agent computer» se muestra en los cuatro clientes.
+
 ## Habilidades desde un enlace de agentes-chat (27 adiciones + UI en 4 clientes)
 
 `bdots_skill_links.rs` añade 14 helpers, 2 constantes y 11 tipos adaptados de `lib/skills.ts` de **agentes-chat** (Apache

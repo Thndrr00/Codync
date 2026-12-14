@@ -488,6 +488,27 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightComputerEntry {
+  headline: string
+  tone: string
+  icon: string
+  workspaceKind: string
+  phases: string[]
+  entry: Record<string, string>
+  eta: number | null
+  cause: string
+  browserOff: string
+  asksMe: boolean
+  asksOther: boolean
+  buttons: { help: string; choose: string; open: string }
+  kinds: { cloud: string; managed: string; mac: string; windows: string; linux: string }
+  portraits: { held: string; preparing: string; offline: string; online: string }
+  setup: { pending: boolean; ready: boolean }
+  surface: { held: string; preparing: string; driving: string; offline: string; available: string; page: string }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightSkillPicks {
   one: string[]
   all: string[]
@@ -7666,6 +7687,7 @@ export interface BotInsights {
   listslimits: InsightListsLimits
   auditrows: InsightAuditRows
   skilllinks: InsightSkillLinks
+  computerentry: InsightComputerEntry
   routines: InsightRoutine[]
   usage: {
     used: number

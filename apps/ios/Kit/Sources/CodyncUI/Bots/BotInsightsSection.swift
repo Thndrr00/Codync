@@ -678,6 +678,10 @@ struct BotInsightsSection: View {
                     Text(skilllinks.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Picked")): \(skilllinks.picks.all.joined(separator: ", ")) · \(L10n.tr("Repo")) \(skilllinks.link.repo)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Hidden")): \(skilllinks.hidden?.connection ?? "—") · \(L10n.tr("Update")) \(skilllinks.update.waiting ?? "—") · \(L10n.tr("Changes")) \(skilllinks.changes.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let computerentry = insights.computerentry
+                    Text(computerentry.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Available")): \(computerentry.entry["available"] ?? "—") · \(L10n.tr("Asks")) \(computerentry.entry["asks"] ?? "—") · \(computerentry.entry["driving"] ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Cause")): \(computerentry.cause) · \(L10n.tr("Stage")) \(computerentry.surface.available) · \(L10n.tr("Kind")) \(computerentry.kinds.cloud)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

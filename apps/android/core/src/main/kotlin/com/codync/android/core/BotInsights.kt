@@ -364,7 +364,9 @@ data class BotInsights(
     val machinesetup: InsightMachineSetup = InsightMachineSetup(),
     val listslimits: InsightListsLimits = InsightListsLimits(),
     val auditrows: InsightAuditRows = InsightAuditRows(),
-    val skilllinks: InsightSkillLinks = InsightSkillLinks(),    val routines: List<InsightRoutine> = emptyList(),
+    val skilllinks: InsightSkillLinks = InsightSkillLinks(),
+    val computerentry: InsightComputerEntry = InsightComputerEntry(),
+    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -653,6 +655,44 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of an agent's computer as one entry and one dialog: states, causes and stages. */
+@Serializable
+data class InsightComputerEntry(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val workspaceKind: String = "", val phases: List<String> = emptyList(),
+    val entry: Map<String, String> = emptyMap(), val eta: Long? = null,
+    val cause: String = "", val browserOff: String = "",
+    val asksMe: Boolean = false, val asksOther: Boolean = false,
+    val buttons: Buttons = Buttons(), val kinds: Kinds = Kinds(),
+    val portraits: Portraits = Portraits(), val setup: Setup = Setup(),
+    val surface: Surface = Surface(), val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Buttons(val help: String = "", val choose: String = "", val open: String = "")
+
+    @Serializable
+    data class Kinds(
+        val cloud: String = "", val managed: String = "", val mac: String = "",
+        val windows: String = "", val linux: String = "",
+    )
+
+    @Serializable
+    data class Portraits(
+        val held: String = "", val preparing: String = "",
+        val offline: String = "", val online: String = "",
+    )
+
+    @Serializable
+    data class Setup(val pending: Boolean = false, val ready: Boolean = false)
+
+    @Serializable
+    data class Surface(
+        val held: String = "", val preparing: String = "", val driving: String = "",
+        val offline: String = "", val available: String = "", val page: String = "",
+    )
+}
 
 /** A host-computed summary of skills brought from a link: picks, hidden repositories, updates and their views. */
 @Serializable

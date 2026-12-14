@@ -362,6 +362,7 @@ public struct BotInsights: Decodable, Sendable {
     public let listslimits: InsightListsLimits
     public let auditrows: InsightAuditRows
     public let skilllinks: InsightSkillLinks
+    public let computerentry: InsightComputerEntry
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -872,6 +873,58 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of an agent's computer as one entry and one dialog: states, causes and stages.
+public struct InsightComputerEntry: Decodable, Sendable {
+    public struct Buttons: Decodable, Sendable {
+        public let help: String
+        public let choose: String
+        public let open: String
+    }
+    public struct Kinds: Decodable, Sendable {
+        public let cloud: String
+        public let managed: String
+        public let mac: String
+        public let windows: String
+        public let linux: String
+    }
+    public struct Portraits: Decodable, Sendable {
+        public let held: String
+        public let preparing: String
+        public let offline: String
+        public let online: String
+    }
+    public struct Setup: Decodable, Sendable {
+        public let pending: Bool
+        public let ready: Bool
+    }
+    public struct Surface: Decodable, Sendable {
+        public let held: String
+        public let preparing: String
+        public let driving: String
+        public let offline: String
+        public let available: String
+        public let page: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let workspaceKind: String
+    public let phases: [String]
+    public let entry: [String: String]
+    public let eta: Int?
+    public let cause: String
+    public let browserOff: String
+    public let asksMe: Bool
+    public let asksOther: Bool
+    public let buttons: Buttons
+    public let kinds: Kinds
+    public let portraits: Portraits
+    public let setup: Setup
+    public let surface: Surface
     public let line: String
     public let summary: [InsightSummaryRow]
 }

@@ -1345,6 +1345,15 @@ import com.codync.android.design.*
                 row { ValueRow("Update", skilllinks.update.waiting ?: "—") }
                 row { ValueRow("Changes", skilllinks.changes.joinToString(", ").ifEmpty { "—" }) }
             }
+            val computerentry = insights.computerentry
+            CardSection("Agent computer") {
+                row { Text(computerentry.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Available", computerentry.entry["available"] ?: "—") }
+                row { ValueRow("Asks", "${computerentry.entry["asks"] ?: "—"} · ${computerentry.entry["driving"] ?: "—"}") }
+                row { ValueRow("Cause", computerentry.cause) }
+                row { ValueRow("Stage", computerentry.surface.available) }
+                row { ValueRow("Kind", computerentry.kinds.cloud) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

@@ -9000,6 +9000,11 @@ fn skill_links_view() -> Value {
     crate::bdots_skill_links::view()
 }
 
+/// An agent's computer as one entry and one dialog: states, causes and stages.
+fn computer_entry_view() -> Value {
+    crate::bdots_computer_entry::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9415,6 +9420,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "listslimits": lists_limits_view(),
         "auditrows": audit_rows_view(),
         "skilllinks": skill_links_view(),
+        "computerentry": computer_entry_view(),
         "description": description,
         "model": model,
         "provider": provider,

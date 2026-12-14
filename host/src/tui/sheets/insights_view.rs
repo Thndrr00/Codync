@@ -1563,6 +1563,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let computerentry = &data["computerentry"];
+    if computerentry.is_object() {
+        line(buf, &mut y, tr("Agent computer").into_owned(), t.bold.patch(t.panel));
+        let line_text = computerentry["line"].as_str().unwrap_or("");
+        let states = computerentry["entry"].as_object().map_or(0, |entry| entry.len());
+        line(buf, &mut y, format!("{line_text} - {states} states"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));
