@@ -358,7 +358,8 @@ data class BotInsights(
     val storagescopes: InsightStorageScopes = InsightStorageScopes(),
     val chatreach: InsightChatReach = InsightChatReach(),
     val chatcomposer: InsightChatComposer = InsightChatComposer(),
-    val usagelimits: InsightUsageLimits = InsightUsageLimits(),    val routines: List<InsightRoutine> = emptyList(),
+    val usagelimits: InsightUsageLimits = InsightUsageLimits(),
+    val approvalwords: InsightApprovalWords = InsightApprovalWords(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -647,6 +648,57 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of an approval's own details: reads, a letter, values, who decides and how it ended. */
+@Serializable
+data class InsightApprovalWords(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val reads: Reads = Reads(), val letter: Letter? = null, val noLetter: Letter? = null,
+    val values: List<List<String>> = emptyList(), val long: Long = 0, val vault: Vault = Vault(),
+    val split: Split = Split(), val owner: Owners = Owners(), val waits: Waits = Waits(),
+    val deciding: Deciding = Deciding(), val requester: Requester = Requester(),
+    val outcome: Outcome = Outcome(), val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Letter(
+        val subject: String = "", val body: String = "", val to: String = "",
+        val reply: Boolean = false, val toKey: String = "",
+    )
+
+    @Serializable
+    data class Owner(val userId: String? = null, val roleId: String? = null)
+
+    @Serializable
+    data class Reads(val scope: Boolean = false, val write: Boolean = false)
+
+    @Serializable
+    data class Vault(val key: String? = null, val app: String? = null, val empty: String? = null)
+
+    @Serializable
+    data class Split(val apps: List<String> = emptyList(), val keys: List<String> = emptyList())
+
+    @Serializable
+    data class Owners(val own: Owner = Owner(), val agent: Owner = Owner(), val none: Owner = Owner())
+
+    @Serializable
+    data class Waits(val asked: String? = null, val owner: String? = null, val group: String? = null)
+
+    @Serializable
+    data class Deciding(
+        val plain: List<String> = emptyList(), val profile: List<String> = emptyList(),
+        val permission: List<String> = emptyList(),
+    )
+
+    @Serializable
+    data class Requester(val yes: Boolean = false, val no: Boolean = false)
+
+    @Serializable
+    data class Outcome(
+        val covering: String = "", val mine: String = "", val superseded: String = "",
+        val expired: String = "", val plain: String = "",
+    )
+}
 
 /** A host-computed summary of usage pauses near a plan or budget limit, and a workspace's own limits. */
 @Serializable

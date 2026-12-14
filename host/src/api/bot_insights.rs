@@ -8970,6 +8970,11 @@ fn usage_limits_view() -> Value {
     crate::bdots_usage_limits::view()
 }
 
+/// An approval's own details: reads, a letter, its values, who decides and how it ended.
+fn approval_words_view() -> Value {
+    crate::bdots_approval_words::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9379,6 +9384,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "chatreach": chat_reach_view(),
         "chatcomposer": chat_composer_view(),
         "usagelimits": usage_limits_view(),
+        "approvalwords": approval_words_view(),
         "description": description,
         "model": model,
         "provider": provider,

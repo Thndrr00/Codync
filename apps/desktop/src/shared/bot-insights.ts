@@ -488,6 +488,39 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightLetter {
+  subject: string
+  body: string
+  to: string
+  reply: boolean
+  toKey: string
+}
+
+export interface InsightApprovalOwner {
+  userId: string | null
+  roleId: string | null
+}
+
+export interface InsightApprovalWords {
+  headline: string
+  tone: string
+  icon: string
+  reads: { scope: boolean; write: boolean }
+  letter: InsightLetter | null
+  noLetter: InsightLetter | null
+  values: [string, string][]
+  long: number
+  vault: { key: string | null; app: string | null; empty: string | null }
+  split: { apps: string[]; keys: string[] }
+  owner: { own: InsightApprovalOwner; agent: InsightApprovalOwner; none: InsightApprovalOwner }
+  waits: { asked: string | null; owner: string | null; group: string | null }
+  deciding: { plain: string[]; profile: string[]; permission: string[] }
+  requester: { yes: boolean; no: boolean }
+  outcome: { covering: string; mine: string; superseded: string; expired: string; plain: string }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightUsagePause {
   kind: string
   state: string
@@ -7405,6 +7438,7 @@ export interface BotInsights {
   chatreach: InsightChatReach
   chatcomposer: InsightChatComposer
   usagelimits: InsightUsageLimits
+  approvalwords: InsightApprovalWords
   routines: InsightRoutine[]
   usage: {
     used: number

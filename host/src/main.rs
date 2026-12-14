@@ -35,6 +35,7 @@ mod bdots_appearance;
 mod bdots_approval_card;
 mod bdots_approval_queue;
 mod bdots_approval_rules;
+mod bdots_approval_words;
 mod bdots_approvals;
 mod bdots_apps_directory;
 mod bdots_artifacts;

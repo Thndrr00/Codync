@@ -356,6 +356,7 @@ public struct BotInsights: Decodable, Sendable {
     public let chatreach: InsightChatReach
     public let chatcomposer: InsightChatComposer
     public let usagelimits: InsightUsageLimits
+    public let approvalwords: InsightApprovalWords
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -866,6 +867,77 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of an approval's own details: reads, a letter, values, who decides and how it ended.
+public struct InsightApprovalWords: Decodable, Sendable {
+    public struct Letter: Decodable, Sendable {
+        public let subject: String
+        public let body: String
+        public let to: String
+        public let reply: Bool
+        public let toKey: String
+    }
+    public struct Owner: Decodable, Sendable {
+        public let userId: String?
+        public let roleId: String?
+    }
+    public struct Reads: Decodable, Sendable {
+        public let scope: Bool
+        public let write: Bool
+    }
+    public struct Vault: Decodable, Sendable {
+        public let key: String?
+        public let app: String?
+        public let empty: String?
+    }
+    public struct Split: Decodable, Sendable {
+        public let apps: [String]
+        public let keys: [String]
+    }
+    public struct Owners: Decodable, Sendable {
+        public let own: Owner
+        public let agent: Owner
+        public let none: Owner
+    }
+    public struct Waits: Decodable, Sendable {
+        public let asked: String?
+        public let owner: String?
+        public let group: String?
+    }
+    public struct Deciding: Decodable, Sendable {
+        public let plain: [String]
+        public let profile: [String]
+        public let permission: [String]
+    }
+    public struct Requester: Decodable, Sendable {
+        public let yes: Bool
+        public let no: Bool
+    }
+    public struct Outcome: Decodable, Sendable {
+        public let covering: String
+        public let mine: String
+        public let superseded: String
+        public let expired: String
+        public let plain: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let reads: Reads
+    public let letter: Letter?
+    public let noLetter: Letter?
+    public let values: [[String]]
+    public let long: Int
+    public let vault: Vault
+    public let split: Split
+    public let owner: Owners
+    public let waits: Waits
+    public let deciding: Deciding
+    public let requester: Requester
+    public let outcome: Outcome
     public let line: String
     public let summary: [InsightSummaryRow]
 }

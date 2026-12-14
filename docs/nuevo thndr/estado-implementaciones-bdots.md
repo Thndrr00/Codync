@@ -706,6 +706,20 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Detalles de una aprobación de agentes-chat (22 adiciones + UI en 4 clientes)
+
+`bdots_approval_words.rs` añade 13 helpers, 4 constantes y 5 tipos adaptados de `lib/approval-words.ts` de
+**agentes-chat** (Apache 2.0): los detalles propios de una aprobación. Si solo mira (un ámbito de lectura, o una palabra de
+su nombre es verbo de lectura); la llamada de un conector que envía o responde a un mensaje, leída como el mensaje que es
+(asunto, texto, destinatarios, respuesta) y a quién va; sus valores en palabras, etiqueta y valor, un nivel dentro de los
+objetos, sin ids que una persona no puede leer y, en una tarjeta, sin el asunto, los destinatarios ni el texto de un
+mensaje. Una acción propia de una rutina que deja a sus comandos usar una clave del Vault, y sus acciones propias partidas
+en apps conectadas y claves. Quién responde por una solicitud; a quién espera, y a quién esperan las de una tarjeta
+compartida; las claves que dejan decidir una (activar acceso para siempre necesita también las de la página del agente); si
+quien la pidió también la decide; y cómo terminó una ya decidida, como clave de sus palabras («Aprobado por ti», «Rechazado
+por Ana, cubriendo a Theo», «Expiró»). Reutiliza `bdots_tool_labels` y `bdots_markdown`. El endpoint `botInsights` añade el
+campo `approvalwords`; la sección «Approval details» se muestra en los cuatro clientes.
+
 ## Límites y pausas de uso de agentes-chat (22 adiciones + UI en 4 clientes)
 
 `bdots_usage_limits.rs` añade 14 helpers, 3 constantes y 5 tipos adaptados de `lib/usage-pause.ts` y `lib/limits.ts` de

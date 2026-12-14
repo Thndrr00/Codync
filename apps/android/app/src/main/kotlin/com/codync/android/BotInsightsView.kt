@@ -1291,6 +1291,15 @@ import com.codync.android.design.*
                 row { ValueRow("Members", usagelimits.members.full?.joinToString(" / ") ?: "—") }
                 row { ValueRow("Storage", usagelimits.storage.level?.level ?: "—") }
             }
+            val approvalwords = insights.approvalwords
+            CardSection("Approval details") {
+                row { Text(approvalwords.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Reads", if (approvalwords.reads.scope) "yes" else "no") }
+                row { ValueRow("Letter", approvalwords.letter?.subject ?: "—") }
+                row { ValueRow("Values", approvalwords.values.mapNotNull { it.firstOrNull() }.joinToString(", ").ifEmpty { "—" }) }
+                row { ValueRow("Waits for", approvalwords.waits.group ?: "—") }
+                row { ValueRow("Outcome", approvalwords.outcome.covering) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

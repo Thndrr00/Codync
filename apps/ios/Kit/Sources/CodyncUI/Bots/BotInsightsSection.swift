@@ -654,6 +654,10 @@ struct BotInsightsSection: View {
                     Text(usagelimits.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Pause")): \(usagelimits.pause.map { "\($0.state) · \($0.percent)%" } ?? "—") · \(L10n.tr("Wait")) \(usagelimits.wait.map { String($0.count) } ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Fix")): \(usagelimits.fix.budget ?? usagelimits.fix.model ?? "—") · \(L10n.tr("Members")) \(usagelimits.members.full.map { $0.map { String($0) }.joined(separator: " / ") } ?? "—") · \(L10n.tr("Storage")) \(usagelimits.storage.level?.level ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let approvalwords = insights.approvalwords
+                    Text(approvalwords.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Reads")): \(approvalwords.reads.scope ? "yes" : "no") · \(L10n.tr("Letter")) \(approvalwords.letter?.subject ?? "—") · \(L10n.tr("Values")) \(approvalwords.values.map { $0.first ?? "" }.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Waits for")): \(approvalwords.waits.group ?? "—") · \(L10n.tr("Outcome")) \(approvalwords.outcome.covering)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)
