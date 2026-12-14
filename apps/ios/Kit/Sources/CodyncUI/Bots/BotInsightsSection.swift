@@ -682,6 +682,10 @@ struct BotInsightsSection: View {
                     Text(computerentry.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Available")): \(computerentry.entry["available"] ?? "—") · \(L10n.tr("Asks")) \(computerentry.entry["asks"] ?? "—") · \(computerentry.entry["driving"] ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Cause")): \(computerentry.cause) · \(L10n.tr("Stage")) \(computerentry.surface.available) · \(L10n.tr("Kind")) \(computerentry.kinds.cloud)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let clientvitals = insights.clientvitals
+                    Text(clientvitals.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Lag")): \(clientvitals.lag.p95.map { String($0) } ?? "—") / \(clientvitals.lag.max.map { String($0) } ?? "—") ms · \(L10n.tr("First rows")) \(clientvitals.marks.rows.map { String($0) } ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Startup")): \(clientvitals.startup.measured.joined(separator: ", ")) · \(L10n.tr("Platforms")) \(clientvitals.platforms.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

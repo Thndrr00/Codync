@@ -363,6 +363,7 @@ public struct BotInsights: Decodable, Sendable {
     public let auditrows: InsightAuditRows
     public let skilllinks: InsightSkillLinks
     public let computerentry: InsightComputerEntry
+    public let clientvitals: InsightClientVitals
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -873,6 +874,89 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of how fast an app runs where people use it: lag, heap, first rows and a launch's phases.
+public struct InsightClientVitals: Decodable, Sendable {
+    public struct Lag: Decodable, Sendable {
+        public let p95: Int?
+        public let max: Int?
+        public let none: Int?
+    }
+    public struct Report: Decodable, Sendable {
+        public let heap: Int?
+        public let noHeap: Int?
+        public let noneHeap: Int?
+        public let reconnects: Int?
+        public let noReconnects: Int?
+        public let reads: Int
+    }
+    public struct Probe: Decodable, Sendable {
+        public let counted: Int
+        public let due: Int
+        public let suspended: Int
+        public let suspendedDue: Int
+    }
+    public struct Marks: Decodable, Sendable {
+        public let inView: Int?
+        public let kept: Int?
+        public let launched: Int?
+        public let rows: Int?
+        public let rowsKept: Int?
+        public let since: Int?
+        public let sinceNone: Int?
+    }
+    public struct Wait: Decodable, Sendable {
+        public let ready: Bool
+        public let early: Bool
+        public let pending: Bool
+        public let startup: Bool
+        public let waited: Bool
+        public let notWaited: Bool
+        public let windowOver: Bool
+        public let noWindow: Bool
+        public let skips: Bool
+        public let keeps: Bool
+    }
+    public struct Presence: Decodable, Sendable {
+        public let front: String
+        public let parsed: String
+        public let unknown: String
+        public let probeFront: Bool
+        public let probeAway: Bool
+        public let returns: Bool
+        public let same: Bool
+        public let kept: String
+        public let moved: String
+    }
+    public struct Startup: Decodable, Sendable {
+        public let measured: [String]
+        public let empty: [String]
+        public let warm: Bool?
+        public let snapshotHit: Bool?
+        public let requests: Int?
+        public let bundleMs: Int?
+        public let readyMs: Int?
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let probeMs: Int
+    public let lagsKept: Int
+    public let suspendedMs: Int
+    public let returnWindowMs: Int
+    public let firstRowsWaitMs: Int
+    public let startupWindowMs: Int
+    public let platforms: [String]
+    public let lag: Lag
+    public let report: Report
+    public let probe: Probe
+    public let marks: Marks
+    public let wait: Wait
+    public let presence: Presence
+    public let startup: Startup
     public let line: String
     public let summary: [InsightSummaryRow]
 }

@@ -9005,6 +9005,11 @@ fn computer_entry_view() -> Value {
     crate::bdots_computer_entry::view()
 }
 
+/// How fast an app runs where people use it: lag, heap, first rows and a launch's phases.
+fn client_vitals_view() -> Value {
+    crate::bdots_client_vitals::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9421,6 +9426,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "auditrows": audit_rows_view(),
         "skilllinks": skill_links_view(),
         "computerentry": computer_entry_view(),
+        "clientvitals": client_vitals_view(),
         "description": description,
         "model": model,
         "provider": provider,

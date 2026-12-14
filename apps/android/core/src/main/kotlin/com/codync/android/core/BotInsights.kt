@@ -366,6 +366,7 @@ data class BotInsights(
     val auditrows: InsightAuditRows = InsightAuditRows(),
     val skilllinks: InsightSkillLinks = InsightSkillLinks(),
     val computerentry: InsightComputerEntry = InsightComputerEntry(),
+    val clientvitals: InsightClientVitals = InsightClientVitals(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -655,6 +656,63 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of how fast an app runs where people use it: lag, heap, first rows and a launch's phases. */
+@Serializable
+data class InsightClientVitals(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val probeMs: Long = 0, val lagsKept: Long = 0, val suspendedMs: Long = 0,
+    val returnWindowMs: Long = 0, val firstRowsWaitMs: Long = 0, val startupWindowMs: Long = 0,
+    val platforms: List<String> = emptyList(), val lag: Lag = Lag(),
+    val report: Report = Report(), val probe: Probe = Probe(), val marks: Marks = Marks(),
+    val wait: Wait = Wait(), val presence: Presence = Presence(), val startup: Startup = Startup(),
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Lag(val p95: Long? = null, val max: Long? = null, val none: Long? = null)
+
+    @Serializable
+    data class Report(
+        val heap: Long? = null, val noHeap: Long? = null, val noneHeap: Long? = null,
+        val reconnects: Long? = null, val noReconnects: Long? = null, val reads: Long = 0,
+    )
+
+    @Serializable
+    data class Probe(
+        val counted: Long = 0, val due: Long = 0,
+        val suspended: Long = 0, val suspendedDue: Long = 0,
+    )
+
+    @Serializable
+    data class Marks(
+        val inView: Long? = null, val kept: Long? = null, val launched: Long? = null,
+        val rows: Long? = null, val rowsKept: Long? = null,
+        val since: Long? = null, val sinceNone: Long? = null,
+    )
+
+    @Serializable
+    data class Wait(
+        val ready: Boolean = false, val early: Boolean = false, val pending: Boolean = false,
+        val startup: Boolean = false, val waited: Boolean = false, val notWaited: Boolean = false,
+        val windowOver: Boolean = false, val noWindow: Boolean = false,
+        val skips: Boolean = false, val keeps: Boolean = false,
+    )
+
+    @Serializable
+    data class Presence(
+        val front: String = "", val parsed: String = "", val unknown: String = "",
+        val probeFront: Boolean = false, val probeAway: Boolean = false,
+        val returns: Boolean = false, val same: Boolean = false,
+        val kept: String = "", val moved: String = "",
+    )
+
+    @Serializable
+    data class Startup(
+        val measured: List<String> = emptyList(), val empty: List<String> = emptyList(),
+        val warm: Boolean? = null, val snapshotHit: Boolean? = null,
+        val requests: Long? = null, val bundleMs: Long? = null, val readyMs: Long? = null,
+    )
+}
 
 /** A host-computed summary of an agent's computer as one entry and one dialog: states, causes and stages. */
 @Serializable

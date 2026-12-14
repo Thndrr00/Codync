@@ -706,6 +706,18 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Vitales del cliente de agentes-chat (30 adiciones + UI en 4 clientes)
+
+`bdots_client_vitals.rs` añade 19 helpers, 7 constantes y 4 tipos adaptados de `lib/vitals.ts` de **agentes-chat** (Apache
+2.0): lo rápido que corre una app donde la usa la gente. El arranque que reporta: el arranque en frío a su primera pantalla
+y a sus primeras filas; el retraso del hilo de JavaScript, guardado entre dos reportes y recortado a los más nuevos, con un
+turno lo bastante tarde como para ser el equipo dormido y no contar; la memoria (heap); las lecturas que cuenta un regreso a
+la app; y las reconexiones del socket. Un arranque fase por fase (el paquete, el primer fotograma del splash, la sesión lista,
+el splash fuera, las primeras filas, la copia guardada del inicio, las peticiones de los primeros cinco segundos, y si nadie
+esperó por él), enviado una vez con el primer reporte. Las marcas de presencia (`front`, `between`, `away`) y las ventanas
+de espera gobiernan cuándo salen los reportes. Los tiempos son milisegundos de un reloj estable. El endpoint `botInsights`
+añade el campo `clientvitals`; la sección «Client vitals» se muestra en los cuatro clientes.
+
 ## El equipo del agente de agentes-chat (21 adiciones + UI en 4 clientes)
 
 `bdots_computer_entry.rs` añade 13 helpers, 2 constantes y 6 tipos adaptados de `lib/agent-computer.ts` de

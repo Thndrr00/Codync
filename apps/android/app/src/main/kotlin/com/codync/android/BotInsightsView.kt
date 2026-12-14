@@ -1354,6 +1354,15 @@ import com.codync.android.design.*
                 row { ValueRow("Stage", computerentry.surface.available) }
                 row { ValueRow("Kind", computerentry.kinds.cloud) }
             }
+            val clientvitals = insights.clientvitals
+            CardSection("Client vitals") {
+                row { Text(clientvitals.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Lag", "${clientvitals.lag.p95 ?: "—"} / ${clientvitals.lag.max ?: "—"} ms") }
+                row { ValueRow("Heap", clientvitals.report.heap?.let { "${it / 1_048_576} MB" } ?: "—") }
+                row { ValueRow("First rows", clientvitals.marks.rows?.let { "$it ms" } ?: "—") }
+                row { ValueRow("Startup", clientvitals.startup.measured.joinToString(", ").ifEmpty { "—" }) }
+                row { ValueRow("Platforms", clientvitals.platforms.joinToString(", ")) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

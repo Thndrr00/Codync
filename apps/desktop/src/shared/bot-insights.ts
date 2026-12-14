@@ -488,6 +488,72 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightClientVitals {
+  headline: string
+  tone: string
+  icon: string
+  probeMs: number
+  lagsKept: number
+  suspendedMs: number
+  returnWindowMs: number
+  firstRowsWaitMs: number
+  startupWindowMs: number
+  platforms: string[]
+  lag: { p95: number | null; max: number | null; none: number | null }
+  report: {
+    heap: number | null
+    noHeap: number | null
+    noneHeap: number | null
+    reconnects: number | null
+    noReconnects: number | null
+    reads: number
+  }
+  probe: { counted: number; due: number; suspended: number; suspendedDue: number }
+  marks: {
+    inView: number | null
+    kept: number | null
+    launched: number | null
+    rows: number | null
+    rowsKept: number | null
+    since: number | null
+    sinceNone: number | null
+  }
+  wait: {
+    ready: boolean
+    early: boolean
+    pending: boolean
+    startup: boolean
+    waited: boolean
+    notWaited: boolean
+    windowOver: boolean
+    noWindow: boolean
+    skips: boolean
+    keeps: boolean
+  }
+  presence: {
+    front: string
+    parsed: string
+    unknown: string
+    probeFront: boolean
+    probeAway: boolean
+    returns: boolean
+    same: boolean
+    kept: string
+    moved: string
+  }
+  startup: {
+    measured: string[]
+    empty: string[]
+    warm: boolean | null
+    snapshotHit: boolean | null
+    requests: number | null
+    bundleMs: number | null
+    readyMs: number | null
+  }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightComputerEntry {
   headline: string
   tone: string
@@ -7688,6 +7754,7 @@ export interface BotInsights {
   auditrows: InsightAuditRows
   skilllinks: InsightSkillLinks
   computerentry: InsightComputerEntry
+  clientvitals: InsightClientVitals
   routines: InsightRoutine[]
   usage: {
     used: number

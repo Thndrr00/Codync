@@ -72,6 +72,7 @@ mod bdots_chat_reach;
 mod bdots_chat_rows;
 mod bdots_chats_arrange;
 mod bdots_claude_host;
+mod bdots_client_vitals;
 mod bdots_clipboard_paste;
 mod bdots_closed;
 mod bdots_cloud_cache;

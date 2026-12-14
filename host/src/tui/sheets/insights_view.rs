@@ -1572,6 +1572,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let clientvitals = &data["clientvitals"];
+    if clientvitals.is_object() {
+        line(buf, &mut y, tr("Client vitals").into_owned(), t.bold.patch(t.panel));
+        let line_text = clientvitals["line"].as_str().unwrap_or("");
+        let measured = clientvitals["startup"]["measured"].as_array().map_or(0, Vec::len);
+        line(buf, &mut y, format!("{line_text} - {measured} phases"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));
