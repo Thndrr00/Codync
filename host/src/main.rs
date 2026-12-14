@@ -298,6 +298,7 @@ mod bdots_shortcuts;
 mod bdots_shortcuts_coucou;
 mod bdots_side_threads;
 mod bdots_sign_in_steps;
+mod bdots_skill_links;
 mod bdots_skills;
 mod bdots_sky_field;
 mod bdots_slide_deck;

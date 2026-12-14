@@ -488,6 +488,56 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightSkillPicks {
+  one: string[]
+  all: string[]
+  off: string[]
+  count: number
+}
+
+export interface InsightSkillHidden {
+  repo: string
+  connection: string
+  app: boolean
+  connect: boolean
+  askAccess: boolean
+}
+
+export interface InsightSkillText {
+  body: string
+  description: string
+}
+
+export interface InsightSkillView {
+  id: string
+  before: InsightSkillText
+  after: InsightSkillText
+}
+
+export interface InsightSkillLinks {
+  headline: string
+  tone: string
+  icon: string
+  filesShown: number
+  toasts: [string, string][]
+  picks: InsightSkillPicks
+  link: { repo: string; owner: string; none: string }
+  hidden: InsightSkillHidden | null
+  missing: { repo: string } | null
+  repos: { all: number; loja: string[]; none: string[] }
+  update: {
+    relights: boolean
+    other: boolean
+    waiting: string | null
+    kept: { edited: boolean } | null
+  }
+  views: InsightSkillView[]
+  changes: string[]
+  give: number[]
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightAuditBehind {
   kind: string
   name?: string
@@ -7615,6 +7665,7 @@ export interface BotInsights {
   machinesetup: InsightMachineSetup
   listslimits: InsightListsLimits
   auditrows: InsightAuditRows
+  skilllinks: InsightSkillLinks
   routines: InsightRoutine[]
   usage: {
     used: number

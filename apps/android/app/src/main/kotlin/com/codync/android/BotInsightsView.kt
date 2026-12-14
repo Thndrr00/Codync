@@ -1336,6 +1336,15 @@ import com.codync.android.design.*
                 row { ValueRow("Behind", auditrows.behind.routine?.kind ?: "—") }
                 row { ValueRow("Outcome", auditrows.outcomes.refused?.key ?: "—") }
             }
+            val skilllinks = insights.skilllinks
+            CardSection("Skill links") {
+                row { Text(skilllinks.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Picked", skilllinks.picks.all.joinToString(", ").ifEmpty { "—" }) }
+                row { ValueRow("Repo", skilllinks.link.repo) }
+                row { ValueRow("Hidden", skilllinks.hidden?.connection ?: "—") }
+                row { ValueRow("Update", skilllinks.update.waiting ?: "—") }
+                row { ValueRow("Changes", skilllinks.changes.joinToString(", ").ifEmpty { "—" }) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

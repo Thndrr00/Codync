@@ -8995,6 +8995,11 @@ fn audit_rows_view() -> Value {
     crate::bdots_audit_rows::view()
 }
 
+/// Skills brought from a link: picks, hidden repositories, updates and their views.
+fn skill_links_view() -> Value {
+    crate::bdots_skill_links::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9409,6 +9414,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "machinesetup": machine_setup_view(),
         "listslimits": lists_limits_view(),
         "auditrows": audit_rows_view(),
+        "skilllinks": skill_links_view(),
         "description": description,
         "model": model,
         "provider": provider,

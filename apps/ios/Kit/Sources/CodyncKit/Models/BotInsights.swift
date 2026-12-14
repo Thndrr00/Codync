@@ -361,6 +361,7 @@ public struct BotInsights: Decodable, Sendable {
     public let machinesetup: InsightMachineSetup
     public let listslimits: InsightListsLimits
     public let auditrows: InsightAuditRows
+    public let skilllinks: InsightSkillLinks
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -871,6 +872,70 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of skills brought from a link: picks, hidden repositories, updates and their views.
+public struct InsightSkillLinks: Decodable, Sendable {
+    public struct Picks: Decodable, Sendable {
+        public let one: [String]
+        public let all: [String]
+        public let off: [String]
+        public let count: Int
+    }
+    public struct Link: Decodable, Sendable {
+        public let repo: String
+        public let owner: String
+        public let none: String
+    }
+    public struct Hidden: Decodable, Sendable {
+        public let repo: String
+        public let connection: String
+        public let app: Bool
+        public let connect: Bool
+        public let askAccess: Bool
+    }
+    public struct Missing: Decodable, Sendable {
+        public let repo: String
+    }
+    public struct Repos: Decodable, Sendable {
+        public let all: Int
+        public let loja: [String]
+        public let none: [String]
+    }
+    public struct Kept: Decodable, Sendable {
+        public let edited: Bool
+    }
+    public struct Update: Decodable, Sendable {
+        public let relights: Bool
+        public let other: Bool
+        public let waiting: String?
+        public let kept: Kept?
+    }
+    public struct Text: Decodable, Sendable {
+        public let body: String
+        public let description: String
+    }
+    public struct View: Decodable, Sendable {
+        public let id: String
+        public let before: Text
+        public let after: Text
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let filesShown: Int
+    public let toasts: [[String]]
+    public let picks: Picks
+    public let link: Link
+    public let hidden: Hidden?
+    public let missing: Missing?
+    public let repos: Repos
+    public let update: Update
+    public let views: [View]
+    public let changes: [String]
+    public let give: [Int]
     public let line: String
     public let summary: [InsightSummaryRow]
 }

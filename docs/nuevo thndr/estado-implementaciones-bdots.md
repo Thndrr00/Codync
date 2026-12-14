@@ -706,6 +706,22 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Habilidades desde un enlace de agentes-chat (27 adiciones + UI en 4 clientes)
+
+`bdots_skill_links.rs` añade 14 helpers, 2 constantes y 11 tipos adaptados de `lib/skills.ts` de **agentes-chat** (Apache
+2.0): habilidades traídas desde un enlace. Qué habilidades elegidas siguen elegidas (dos de un mismo nombre no pueden
+instalarse juntas: elegir una suelta la otra, y «Todas» toma la primera); cuántas puede instalar a la vez un enlace; y el
+enlace de un repositorio en GitHub. Un enlace que ninguno de los GitHub del espacio lee: cuál de sus conexiones está a mano
+(`none`, `refused` cuando GitHub ya no acepta su token, `ok` cuando funciona y no ve el repositorio), si la app de GitHub
+está instalada, y si ofrecer conectar. Los repositorios que alcanza una consulta, por cuenta. Qué dice «Actualizar desde el
+enlace»; por qué una actualización diaria rechazada por los derechos de quien la creó puede volver a encenderse; la
+actualización que espera a una persona (no la ya descartada) y la palabra de la lista para ella; las formas de leer una
+actualización en espera en la página de la habilidad (lo que cambiaron los agentes desde que su enlace la escribió, lo que
+cambió su enlace desde entonces, y la habilidad ahora contra la versión de su enlace); los cambios de los agentes desde esa
+escritura; y las habilidades que una persona puede encender para un agente (las del equipo y las suyas). Reutiliza
+`bdots_error_facts` para el fallo de un repositorio oculto. El endpoint `botInsights` añade el campo `skilllinks`; la
+sección «Skill links» se muestra en los cuatro clientes.
+
 ## Auditoría de agentes-chat (25 adiciones + UI en 4 clientes)
 
 `bdots_audit_rows.rs` añade 13 helpers, 6 constantes y 6 tipos adaptados de `lib/audit.ts` de **agentes-chat** (Apache 2.0):

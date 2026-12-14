@@ -363,7 +363,8 @@ data class BotInsights(
     val errorfacts: InsightErrorFacts = InsightErrorFacts(),
     val machinesetup: InsightMachineSetup = InsightMachineSetup(),
     val listslimits: InsightListsLimits = InsightListsLimits(),
-    val auditrows: InsightAuditRows = InsightAuditRows(),    val routines: List<InsightRoutine> = emptyList(),
+    val auditrows: InsightAuditRows = InsightAuditRows(),
+    val skilllinks: InsightSkillLinks = InsightSkillLinks(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -652,6 +653,54 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of skills brought from a link: picks, hidden repositories, updates and their views. */
+@Serializable
+data class InsightSkillLinks(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val filesShown: Long = 0, val toasts: List<List<String>> = emptyList(),
+    val picks: Picks = Picks(), val link: Link = Link(), val hidden: Hidden? = null,
+    val missing: Missing? = null, val repos: Repos = Repos(), val update: Update = Update(),
+    val views: List<View> = emptyList(), val changes: List<String> = emptyList(),
+    val give: List<Long> = emptyList(), val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Picks(
+        val one: List<String> = emptyList(), val all: List<String> = emptyList(),
+        val off: List<String> = emptyList(), val count: Long = 0,
+    )
+
+    @Serializable
+    data class Link(val repo: String = "", val owner: String = "", val none: String = "")
+
+    @Serializable
+    data class Hidden(
+        val repo: String = "", val connection: String = "", val app: Boolean = false,
+        val connect: Boolean = false, val askAccess: Boolean = false,
+    )
+
+    @Serializable
+    data class Missing(val repo: String = "")
+
+    @Serializable
+    data class Repos(val all: Long = 0, val loja: List<String> = emptyList(), val none: List<String> = emptyList())
+
+    @Serializable
+    data class Kept(val edited: Boolean = false)
+
+    @Serializable
+    data class Update(
+        val relights: Boolean = false, val other: Boolean = false,
+        val waiting: String? = null, val kept: Kept? = null,
+    )
+
+    @Serializable
+    data class Text(val body: String = "", val description: String = "")
+
+    @Serializable
+    data class View(val id: String = "", val before: Text = Text(), val after: Text = Text())
+}
 
 /** A host-computed summary of an audit row read as the apps draw it. */
 @Serializable
