@@ -706,6 +706,20 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Apps que se conectan de agentes-chat (29 adiciones + UI en 4 clientes)
+
+`bdots_app_clients.rs` añade 25 helpers y 4 constantes adaptados de `lib/app-clients.ts` de **agentes-chat** (Apache
+2.0): todo lo que hace falta para conectar una app de IA a este servidor. El nombre con el que la app lista el servidor y
+el marcador del token que lleva una config; las tarjetas (las más usadas del mundo primero dentro de cada grupo, «otra
+app» sola al final) y sus grupos; y los comandos, archivos y enlaces de cada proveedor tal como los escriben sus docs: el
+comando de Claude Code a alcance de usuario, el enlace de instalación de Cursor (su config como JSON en base64), el de VS
+Code (el servidor como JSON codificado en URL), los comandos y el TOML de Codex, el comando y la config `httpUrl` de
+Gemini CLI, y las configs JSON de Devin, JetBrains, los IDEs de Copilot (con token), Visual Studio, Zed, Warp (con token),
+OpenCode y Continue (con token); el enlace y el YAML de Goose; los comandos de Cline y Copilot CLI; qué decirle a Grok Bot
+en su chat, el YAML de Hermes y los comandos de OpenClaw con la Gateway parada. Los JSON salen con las claves en su orden
+(el host compila `serde_json` con `preserve_order`). El endpoint `botInsights` añade el campo `appclients`; la sección «App
+clients» se muestra en los cuatro clientes.
+
 ## Niveles de acceso de agentes-chat (29 adiciones + UI en 4 clientes)
 
 `bdots_access_levels.rs` añade 15 helpers, 4 constantes y 10 tipos adaptados de `lib/access-levels.ts` de

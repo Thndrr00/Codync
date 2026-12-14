@@ -690,6 +690,10 @@ struct BotInsightsSection: View {
                     Text(accesslevels.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Levels")): \(accesslevels.levelList.joined(separator: ", ")) · \(L10n.tr("GitHub")) \(accesslevels.levels.github)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Resources")): \(accesslevels.resources.connectors) / \(accesslevels.resources.builtins) · \(L10n.tr("Files only")) \(accesslevels.words.sandboxRead) · \(L10n.tr("Next")) \(accesslevels.next.none)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let appclients = insights.appclients
+                    Text(appclients.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Server")): \(appclients.serverName) · \(appclients.tokenPlaceholder) · \(L10n.tr("Chat")) \(appclients.clients.chat)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Code")): \(appclients.clients.code) · \(appclients.commands.claudeCode)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

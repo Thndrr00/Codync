@@ -488,6 +488,49 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightAppClients {
+  headline: string
+  tone: string
+  icon: string
+  serverName: string
+  tokenPlaceholder: string
+  groups: string[]
+  clients: {
+    total: number
+    chat: number
+    code: number
+    other: number
+    last: string
+    chatNames: string[]
+    codeNames: string[]
+  }
+  commands: {
+    claudeCode: string
+    codex: string
+    gemini: string
+    cline: string
+    copilotCli: string
+    openclaw: string
+  }
+  links: { cursor: string; vscode: string; goose: string }
+  files: { codex: string; goose: string; hermes: string; continue: string }
+  configs: {
+    cursor: string
+    vscode: string
+    gemini: string
+    devin: string
+    jetbrains: string
+    copilotIdes: string
+    visualStudio: string
+    zed: string
+    warp: string
+    opencode: string
+  }
+  grokBot: string
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightAccessLevels {
   headline: string
   tone: string
@@ -7794,6 +7837,7 @@ export interface BotInsights {
   computerentry: InsightComputerEntry
   clientvitals: InsightClientVitals
   accesslevels: InsightAccessLevels
+  appclients: InsightAppClients
   routines: InsightRoutine[]
   usage: {
     used: number

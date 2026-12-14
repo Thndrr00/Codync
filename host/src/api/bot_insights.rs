@@ -9015,6 +9015,11 @@ fn access_levels_view() -> Value {
     crate::bdots_access_levels::view()
 }
 
+/// The apps that can connect to this server: their cards, commands, links and configs.
+fn app_clients_view() -> Value {
+    crate::bdots_app_clients::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9433,6 +9438,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "computerentry": computer_entry_view(),
         "clientvitals": client_vitals_view(),
         "accesslevels": access_levels_view(),
+        "appclients": app_clients_view(),
         "description": description,
         "model": model,
         "provider": provider,

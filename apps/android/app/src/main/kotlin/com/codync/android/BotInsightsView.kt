@@ -1372,6 +1372,15 @@ import com.codync.android.design.*
                 row { ValueRow("Files only", accesslevels.words.sandboxRead) }
                 row { ValueRow("Next", accesslevels.next.none) }
             }
+            val appclients = insights.appclients
+            CardSection("App clients") {
+                row { Text(appclients.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Server", "${appclients.serverName} · ${appclients.tokenPlaceholder}") }
+                row { ValueRow("Chat", appclients.clients.chatNames.joinToString(", ")) }
+                row { ValueRow("Code", "${appclients.clients.code} · ${appclients.clients.codeNames.firstOrNull() ?: "—"}") }
+                row { ValueRow("Claude Code", appclients.commands.claudeCode) }
+                row { ValueRow("Cursor", appclients.links.cursor) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

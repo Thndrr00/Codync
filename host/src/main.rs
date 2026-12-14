@@ -29,6 +29,7 @@ mod bdots_analytics_queue;
 mod bdots_anim;
 mod bdots_apierror;
 mod bdots_app_accounts;
+mod bdots_app_clients;
 mod bdots_app_links;
 mod bdots_app_shell;
 mod bdots_app_update;

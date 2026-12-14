@@ -368,6 +368,7 @@ data class BotInsights(
     val computerentry: InsightComputerEntry = InsightComputerEntry(),
     val clientvitals: InsightClientVitals = InsightClientVitals(),
     val accesslevels: InsightAccessLevels = InsightAccessLevels(),
+    val appclients: InsightAppClients = InsightAppClients(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -657,6 +658,47 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the apps that can connect to this server: their cards, commands, links and configs. */
+@Serializable
+data class InsightAppClients(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val serverName: String = "", val tokenPlaceholder: String = "",
+    val groups: List<String> = emptyList(), val clients: Clients = Clients(),
+    val commands: Commands = Commands(), val links: Links = Links(), val files: Files = Files(),
+    val configs: Configs = Configs(), val grokBot: String = "", val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Clients(
+        val total: Long = 0, val chat: Long = 0, val code: Long = 0, val other: Long = 0,
+        val last: String = "", val chatNames: List<String> = emptyList(),
+        val codeNames: List<String> = emptyList(),
+    )
+
+    @Serializable
+    data class Commands(
+        val claudeCode: String = "", val codex: String = "", val gemini: String = "",
+        val cline: String = "", val copilotCli: String = "", val openclaw: String = "",
+    )
+
+    @Serializable
+    data class Links(val cursor: String = "", val vscode: String = "", val goose: String = "")
+
+    @Serializable
+    data class Files(
+        val codex: String = "", val goose: String = "",
+        val hermes: String = "", val `continue`: String = "",
+    )
+
+    @Serializable
+    data class Configs(
+        val cursor: String = "", val vscode: String = "", val gemini: String = "",
+        val devin: String = "", val jetbrains: String = "", val copilotIdes: String = "",
+        val visualStudio: String = "", val zed: String = "", val warp: String = "",
+        val opencode: String = "",
+    )
+}
 
 /** A host-computed summary of one access model for everything an agent can use: resources, levels and the PUT body. */
 @Serializable

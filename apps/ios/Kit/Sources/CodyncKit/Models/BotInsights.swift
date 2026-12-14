@@ -365,6 +365,7 @@ public struct BotInsights: Decodable, Sendable {
     public let computerentry: InsightComputerEntry
     public let clientvitals: InsightClientVitals
     public let accesslevels: InsightAccessLevels
+    public let appclients: InsightAppClients
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -875,6 +876,64 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the apps that can connect to this server: their cards, commands, links and configs.
+public struct InsightAppClients: Decodable, Sendable {
+    public struct Clients: Decodable, Sendable {
+        public let total: Int
+        public let chat: Int
+        public let code: Int
+        public let other: Int
+        public let last: String
+        public let chatNames: [String]
+        public let codeNames: [String]
+    }
+    public struct Commands: Decodable, Sendable {
+        public let claudeCode: String
+        public let codex: String
+        public let gemini: String
+        public let cline: String
+        public let copilotCli: String
+        public let openclaw: String
+    }
+    public struct Links: Decodable, Sendable {
+        public let cursor: String
+        public let vscode: String
+        public let goose: String
+    }
+    public struct Files: Decodable, Sendable {
+        public let codex: String
+        public let goose: String
+        public let hermes: String
+        public let `continue`: String
+    }
+    public struct Configs: Decodable, Sendable {
+        public let cursor: String
+        public let vscode: String
+        public let gemini: String
+        public let devin: String
+        public let jetbrains: String
+        public let copilotIdes: String
+        public let visualStudio: String
+        public let zed: String
+        public let warp: String
+        public let opencode: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let serverName: String
+    public let tokenPlaceholder: String
+    public let groups: [String]
+    public let clients: Clients
+    public let commands: Commands
+    public let links: Links
+    public let files: Files
+    public let configs: Configs
+    public let grokBot: String
     public let line: String
     public let summary: [InsightSummaryRow]
 }
