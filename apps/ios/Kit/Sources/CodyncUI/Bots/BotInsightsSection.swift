@@ -650,6 +650,10 @@ struct BotInsightsSection: View {
                     Text(chatcomposer.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("References")): \(chatcomposer.parts.map { $0.text }.joined()) · \(L10n.tr("Resolved")) \(chatcomposer.resolved?.id ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Query")): \(chatcomposer.query?.query ?? "—") · \(L10n.tr("Draft")) \(chatcomposer.drafts.refreshed?.text ?? "—") · \(L10n.tr("Fold")) \(chatcomposer.fold.map { "\($0.more) more" } ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let usagelimits = insights.usagelimits
+                    Text(usagelimits.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Pause")): \(usagelimits.pause.map { "\($0.state) · \($0.percent)%" } ?? "—") · \(L10n.tr("Wait")) \(usagelimits.wait.map { String($0.count) } ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Fix")): \(usagelimits.fix.budget ?? usagelimits.fix.model ?? "—") · \(L10n.tr("Members")) \(usagelimits.members.full.map { $0.map { String($0) }.joined(separator: " / ") } ?? "—") · \(L10n.tr("Storage")) \(usagelimits.storage.level?.level ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

@@ -357,7 +357,8 @@ data class BotInsights(
     val chatnotices: InsightChatNotices = InsightChatNotices(),
     val storagescopes: InsightStorageScopes = InsightStorageScopes(),
     val chatreach: InsightChatReach = InsightChatReach(),
-    val chatcomposer: InsightChatComposer = InsightChatComposer(),    val routines: List<InsightRoutine> = emptyList(),
+    val chatcomposer: InsightChatComposer = InsightChatComposer(),
+    val usagelimits: InsightUsageLimits = InsightUsageLimits(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -646,6 +647,81 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of usage pauses near a plan or budget limit, and a workspace's own limits. */
+@Serializable
+data class InsightUsageLimits(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val constants: Constants = Constants(), val pause: Pause? = null, val made: Pause? = null,
+    val canContinue: CanContinue = CanContinue(), val wait: Wait? = null, val old: Wait? = null,
+    val fix: Fix = Fix(), val accept: Accept = Accept(), val closed: ClosedNote = ClosedNote(),
+    val plan: PlanNote = PlanNote(), val members: Members = Members(), val refusal: Refusal = Refusal(),
+    val storage: Storage = Storage(), val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Pause(
+        val kind: String = "", val state: String = "", val runId: String? = null,
+        val agentId: String = "", val forUserId: String? = null, val source: String = "",
+        val percent: Long = 0, val window: String? = null, val plan: String = "",
+        val resetsAt: String? = null, val continuedByUserId: String? = null,
+        val continuedAt: String? = null,
+    )
+
+    @Serializable
+    data class Closed(
+        val reason: String = "", val whoName: String? = null,
+        val askers: List<String> = emptyList(), val at: Long = 0,
+    )
+
+    @Serializable
+    data class Wait(
+        val runId: String = "", val count: Long = 0, val canceled: Boolean = false,
+        val ended: Boolean = false, val closed: Closed? = null, val continuedByUserId: String? = null,
+    )
+
+    @Serializable
+    data class Level(val used: Long = 0, val limit: Long = 0, val level: String = "")
+
+    @Serializable
+    data class Constants(val answerAnyway: Long = 0, val storageNear: Double = 0.0, val platformCap: String = "")
+
+    @Serializable
+    data class CanContinue(val admin: Boolean = false, val forMe: Boolean = false, val owner: Boolean = false, val other: Boolean = false)
+
+    @Serializable
+    data class Fix(
+        val budget: String? = null, val budgetOwner: String? = null, val model: String? = null,
+        val modelOther: String? = null, val plan: String? = null, val none: String? = null,
+    )
+
+    @Serializable
+    data class Accept(val recent: Boolean = false, val old: Boolean = false)
+
+    @Serializable
+    data class ClosedNote(
+        val key: String = "", val admin: Boolean = false, val asker: Boolean = false,
+        val other: Boolean = false, val owner: Boolean = false,
+    )
+
+    @Serializable
+    data class PlanNote(val limit: Boolean = false, val other: Boolean = false, val none: Boolean = false)
+
+    @Serializable
+    data class Members(
+        val full: List<Long>? = null, val room: List<Long>? = null,
+        val key: String = "", val one: String = "",
+    )
+
+    @Serializable
+    data class Refusal(
+        val members: String? = null, val tooLong: String? = null, val storage: String? = null,
+        val daily: String? = null, val other: String? = null, val missing: String? = null,
+    )
+
+    @Serializable
+    data class Storage(val level: Level? = null, val own: Level? = null)
+}
 
 /** A host-computed summary of the composer: channel references, drafts kept on the device and folds of long messages. */
 @Serializable

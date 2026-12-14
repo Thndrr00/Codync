@@ -8965,6 +8965,11 @@ fn chat_composer_view() -> Value {
     crate::bdots_chat_composer::view()
 }
 
+/// Usage pauses near a plan or budget limit, and a workspace's own limits.
+fn usage_limits_view() -> Value {
+    crate::bdots_usage_limits::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9373,6 +9378,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "storagescopes": storage_scopes_view(),
         "chatreach": chat_reach_view(),
         "chatcomposer": chat_composer_view(),
+        "usagelimits": usage_limits_view(),
         "description": description,
         "model": model,
         "provider": provider,

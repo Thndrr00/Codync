@@ -706,6 +706,22 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Límites y pausas de uso de agentes-chat (22 adiciones + UI en 4 clientes)
+
+`bdots_usage_limits.rs` añade 14 helpers, 3 constantes y 5 tipos adaptados de `lib/usage-pause.ts` y `lib/limits.ts` de
+**agentes-chat** (Apache 2.0): el trabajo largo pausado cerca del límite de un plan o del presupuesto, y los límites
+propios del espacio. La tarjeta pausada leída de `meta.actionCard` (`usage_paused`), con su run, la persona detrás del
+trabajo, el origen (un plan o el presupuesto), el porcentaje, la ventana, el plan y cuándo se renueva. Quién puede pulsar
+Continuar ahora (la persona detrás del trabajo, el dueño del agente o un admin). La nota de un agente que espera a su plan o
+presupuesto, con el run que retiene y los turnos detrás; la salida de una espera (un límite más alto para un presupuesto
+gastado, un admin; otro modelo para el límite propio de un modelo, su dueño o un admin; el de un plan solo lo termina el
+tiempo). Un «catch-up» omitido con su motivo, quién lo atendió, si aún puede responderse igual (una semana) y quién puede
+(quien preguntó, el dueño, admins). Una nota esperando el límite de todo un plan, que el servidor relee cada pocos minutos.
+Y límites sin plan, precio ni moneda: las personas y el límite cuando ya no cabe nadie más, y los archivos contra el
+límite de almacenamiento («cerca» desde el 80 %, «lleno» en el límite, nada en su propio bucket). Una negativa por límite,
+como clave de sus palabras. Los tiempos llegan en milisegundos. El endpoint `botInsights` añade el campo `usagelimits`; la
+sección «Usage limits» se muestra en los cuatro clientes.
+
 ## Compositor de agentes-chat (23 adiciones + UI en 4 clientes)
 
 `bdots_chat_composer.rs` añade 12 helpers, 5 constantes y 6 tipos adaptados de `lib/channel-refs.ts`,

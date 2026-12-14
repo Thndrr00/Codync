@@ -488,6 +488,78 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightUsagePause {
+  kind: string
+  state: string
+  runId: string | null
+  agentId: string
+  forUserId: string | null
+  source: string
+  percent: number
+  window: string | null
+  plan: string
+  resetsAt: string | null
+  continuedByUserId: string | null
+  continuedAt: string | null
+}
+
+export interface InsightCatchUpClosed {
+  reason: string
+  whoName: string | null
+  askers: string[]
+  at: number
+}
+
+export interface InsightUsageWait {
+  runId: string
+  count: number
+  canceled: boolean
+  ended: boolean
+  closed: InsightCatchUpClosed | null
+  continuedByUserId: string | null
+}
+
+export interface InsightUsageLevel {
+  used: number
+  limit: number
+  level: string
+}
+
+export interface InsightUsageLimits {
+  headline: string
+  tone: string
+  icon: string
+  constants: { answerAnyway: number; storageNear: number; platformCap: string }
+  pause: InsightUsagePause | null
+  made: InsightUsagePause | null
+  canContinue: { admin: boolean; forMe: boolean; owner: boolean; other: boolean }
+  wait: InsightUsageWait | null
+  old: InsightUsageWait | null
+  fix: {
+    budget: string | null
+    budgetOwner: string | null
+    model: string | null
+    modelOther: string | null
+    plan: string | null
+    none: string | null
+  }
+  accept: { recent: boolean; old: boolean }
+  closed: { key: string; admin: boolean; asker: boolean; other: boolean; owner: boolean }
+  plan: { limit: boolean; other: boolean; none: boolean }
+  members: { full: [number, number] | null; room: [number, number] | null; key: string; one: string }
+  refusal: {
+    members: string | null
+    tooLong: string | null
+    storage: string | null
+    daily: string | null
+    other: string | null
+    missing: string | null
+  }
+  storage: { level: InsightUsageLevel | null; own: InsightUsageLevel | null }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightChannel {
   id: string
   name: string
@@ -7332,6 +7404,7 @@ export interface BotInsights {
   storagescopes: InsightStorageScopes
   chatreach: InsightChatReach
   chatcomposer: InsightChatComposer
+  usagelimits: InsightUsageLimits
   routines: InsightRoutine[]
   usage: {
     used: number

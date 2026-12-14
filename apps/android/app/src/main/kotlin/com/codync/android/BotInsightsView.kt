@@ -1282,6 +1282,15 @@ import com.codync.android.design.*
                 row { ValueRow("Draft", chatcomposer.drafts.refreshed?.text ?: "—") }
                 row { ValueRow("Fold", chatcomposer.fold?.let { "${it.more} more" } ?: "—") }
             }
+            val usagelimits = insights.usagelimits
+            CardSection("Usage limits") {
+                row { Text(usagelimits.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Pause", usagelimits.pause?.let { "${it.state} · ${it.percent}%" } ?: "—") }
+                row { ValueRow("Wait", usagelimits.wait?.let { "${it.count} · ${it.closed?.reason ?: "—"}" } ?: "—") }
+                row { ValueRow("Fix", usagelimits.fix.budget ?: usagelimits.fix.model ?: "—") }
+                row { ValueRow("Members", usagelimits.members.full?.joinToString(" / ") ?: "—") }
+                row { ValueRow("Storage", usagelimits.storage.level?.level ?: "—") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

@@ -355,6 +355,7 @@ public struct BotInsights: Decodable, Sendable {
     public let storagescopes: InsightStorageScopes
     public let chatreach: InsightChatReach
     public let chatcomposer: InsightChatComposer
+    public let usagelimits: InsightUsageLimits
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -865,6 +866,114 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of usage pauses near a plan or budget limit, and a workspace's own limits.
+public struct InsightUsageLimits: Decodable, Sendable {
+    public struct Pause: Decodable, Sendable {
+        public let kind: String
+        public let state: String
+        public let runId: String?
+        public let agentId: String
+        public let forUserId: String?
+        public let source: String
+        public let percent: Int
+        public let window: String?
+        public let plan: String
+        public let resetsAt: String?
+        public let continuedByUserId: String?
+        public let continuedAt: String?
+    }
+    public struct Closed: Decodable, Sendable {
+        public let reason: String
+        public let whoName: String?
+        public let askers: [String]
+        public let at: Int
+    }
+    public struct Wait: Decodable, Sendable {
+        public let runId: String
+        public let count: Int
+        public let canceled: Bool
+        public let ended: Bool
+        public let closed: Closed?
+        public let continuedByUserId: String?
+    }
+    public struct Level: Decodable, Sendable {
+        public let used: Int
+        public let limit: Int
+        public let level: String
+    }
+    public struct Constants: Decodable, Sendable {
+        public let answerAnyway: Int
+        public let storageNear: Double
+        public let platformCap: String
+    }
+    public struct CanContinue: Decodable, Sendable {
+        public let admin: Bool
+        public let forMe: Bool
+        public let owner: Bool
+        public let other: Bool
+    }
+    public struct Fix: Decodable, Sendable {
+        public let budget: String?
+        public let budgetOwner: String?
+        public let model: String?
+        public let modelOther: String?
+        public let plan: String?
+        public let none: String?
+    }
+    public struct Accept: Decodable, Sendable {
+        public let recent: Bool
+        public let old: Bool
+    }
+    public struct ClosedNote: Decodable, Sendable {
+        public let key: String
+        public let admin: Bool
+        public let asker: Bool
+        public let other: Bool
+        public let owner: Bool
+    }
+    public struct PlanNote: Decodable, Sendable {
+        public let limit: Bool
+        public let other: Bool
+        public let none: Bool
+    }
+    public struct Members: Decodable, Sendable {
+        public let full: [Int]?
+        public let room: [Int]?
+        public let key: String
+        public let one: String
+    }
+    public struct Refusal: Decodable, Sendable {
+        public let members: String?
+        public let tooLong: String?
+        public let storage: String?
+        public let daily: String?
+        public let other: String?
+        public let missing: String?
+    }
+    public struct Storage: Decodable, Sendable {
+        public let level: Level?
+        public let own: Level?
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let constants: Constants
+    public let pause: Pause?
+    public let made: Pause?
+    public let canContinue: CanContinue
+    public let wait: Wait?
+    public let old: Wait?
+    public let fix: Fix
+    public let accept: Accept
+    public let closed: ClosedNote
+    public let plan: PlanNote
+    public let members: Members
+    public let refusal: Refusal
+    public let storage: Storage
     public let line: String
     public let summary: [InsightSummaryRow]
 }
