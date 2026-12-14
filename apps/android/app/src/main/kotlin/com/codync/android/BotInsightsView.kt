@@ -1327,6 +1327,15 @@ import com.codync.android.design.*
                 row { ValueRow("Mine", listslimits.owners.split.mine.joinToString(", ").ifEmpty { "—" }) }
                 row { ValueRow("Retry", "${if (listslimits.retry.busy) "busy" else "no"} · ${listslimits.retry.delayProxy}") }
             }
+            val auditrows = insights.auditrows
+            CardSection("Audit rows") {
+                row { Text(auditrows.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Shows", auditrows.shows.joinToString(", ")) }
+                row { ValueRow("About", auditrows.row.hint ?: "—") }
+                row { ValueRow("Where", auditrows.row.`where` ?: "—") }
+                row { ValueRow("Behind", auditrows.behind.routine?.kind ?: "—") }
+                row { ValueRow("Outcome", auditrows.outcomes.refused?.key ?: "—") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

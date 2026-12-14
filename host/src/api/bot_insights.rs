@@ -8990,6 +8990,11 @@ fn lists_limits_view() -> Value {
     crate::bdots_lists_limits::view()
 }
 
+/// An audit row read as the apps draw it: queries, hints, outcomes and its details.
+fn audit_rows_view() -> Value {
+    crate::bdots_audit_rows::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9403,6 +9408,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "errorfacts": error_facts_view(),
         "machinesetup": machine_setup_view(),
         "listslimits": lists_limits_view(),
+        "auditrows": audit_rows_view(),
         "description": description,
         "model": model,
         "provider": provider,

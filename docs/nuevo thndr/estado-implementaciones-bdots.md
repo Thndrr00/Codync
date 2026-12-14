@@ -706,6 +706,21 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Auditoría de agentes-chat (25 adiciones + UI en 4 clientes)
+
+`bdots_audit_rows.rs` añade 13 helpers, 6 constantes y 6 tipos adaptados de `lib/audit.ts` de **agentes-chat** (Apache 2.0):
+una fila de auditoría leída como la dibujan las apps. Las acciones que las apps conocen por nombre (una llamada a
+herramienta; quien corre el servidor leyendo contenido, respondiendo a soporte y revelando una revisión), los atajos sobre
+la lista («todo», «problemas», «esperando», «personas») y qué pide cada uno al servidor (el id de un agente pide lo que hizo
+y lo que las personas aplicaron desde sus tarjetas). Un texto que solo se guarda cuando dice algo. Lo que dijo la
+herramienta cuando una llamada no pasó. De qué trata la fila (su título, si no su nombre, etiqueta, asunto o correo); dónde
+pasó («#geral», una conversación privada); la rutina detrás; y quién está detrás (una persona por nombre, una rutina, o
+nadie mirando). Cómo terminó, como lo dibuja cada app (el resultado de una llamada, una llamada en espera diciendo qué fue
+de su aprobación o del secreto que pidió; la decisión de una aprobación) con su marca y la clave de sus palabras. El
+encabezado que recibe una razón en el panel. Los detalles de un cambio que merece mostrar (nunca un id, nunca los campos
+propios de la llamada; nada de una revelación). Un valor guardado como texto, uno anidado como JSON. El endpoint
+`botInsights` añade el campo `auditrows`; la sección «Audit rows» se muestra en los cuatro clientes.
+
 ## Listas y límites de agentes-chat (22 adiciones + UI en 4 clientes)
 
 `bdots_lists_limits.rs` añade 15 helpers, 5 constantes y 2 tipos adaptados de `lib/context-limits.ts`, `lib/field-limits.ts`,

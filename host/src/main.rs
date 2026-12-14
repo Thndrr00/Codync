@@ -39,6 +39,7 @@ mod bdots_approval_words;
 mod bdots_approvals;
 mod bdots_apps_directory;
 mod bdots_artifacts;
+mod bdots_audit_rows;
 mod bdots_aurora_field;
 mod bdots_auth_invites;
 mod bdots_auth_return;

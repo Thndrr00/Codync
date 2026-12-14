@@ -362,7 +362,8 @@ data class BotInsights(
     val approvalwords: InsightApprovalWords = InsightApprovalWords(),
     val errorfacts: InsightErrorFacts = InsightErrorFacts(),
     val machinesetup: InsightMachineSetup = InsightMachineSetup(),
-    val listslimits: InsightListsLimits = InsightListsLimits(),    val routines: List<InsightRoutine> = emptyList(),
+    val listslimits: InsightListsLimits = InsightListsLimits(),
+    val auditrows: InsightAuditRows = InsightAuditRows(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -651,6 +652,43 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of an audit row read as the apps draw it. */
+@Serializable
+data class InsightAuditRows(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val actions: Actions = Actions(), val shows: List<String> = emptyList(), val hidden: String = "",
+    val row: Row = Row(), val behind: Beings = Beings(), val outcomes: Outcomes = Outcomes(),
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Actions(
+        val tool: String = "", val read: String = "",
+        val replied: String = "", val disclosed: String = "",
+    )
+
+    @Serializable
+    data class Row(
+        val `operator`: Boolean = false, val disclosed: Boolean = false,
+        val said: String? = null, val quietSaid: String? = null, val hint: String? = null,
+        val `where`: String? = null, val dm: String? = null, val routine: String? = null,
+    )
+
+    @Serializable
+    data class Behind(val kind: String = "", val name: String? = null)
+
+    @Serializable
+    data class Beings(val routine: Behind? = null, val person: Behind? = null, val none: Behind? = null)
+
+    @Serializable
+    data class Outcome(val mood: String = "", val mark: String = "", val key: String = "")
+
+    @Serializable
+    data class Outcomes(
+        val refused: Outcome? = null, val approved: Outcome? = null, val decided: Outcome? = null,
+        val none: Outcome? = null, val reason: String = "", val reasonOther: String = "",
+    )
+}
 
 /** A host-computed summary of context and field limits, lists split by owner, and retries of a busy read. */
 @Serializable

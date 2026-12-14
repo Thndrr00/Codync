@@ -488,6 +488,63 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightAuditBehind {
+  kind: string
+  name?: string
+}
+
+export interface InsightAuditOutcome {
+  mood: string
+  mark: string
+  key: string
+}
+
+export interface InsightAuditRows {
+  headline: string
+  tone: string
+  icon: string
+  actions: { tool: string; read: string; replied: string; disclosed: string }
+  shows: string[]
+  hidden: string
+  queries: {
+    all: Record<string, unknown>
+    agent: Record<string, unknown>
+    problems: Record<string, unknown>
+    waiting: Record<string, unknown>
+    people: Record<string, unknown>
+  }
+  row: {
+    operator: boolean
+    disclosed: boolean
+    said: string | null
+    quietSaid: string | null
+    hint: string | null
+    where: string | null
+    dm: string | null
+    routine: string | null
+  }
+  behind: {
+    routine: InsightAuditBehind | null
+    person: InsightAuditBehind | null
+    none: InsightAuditBehind | null
+  }
+  outcomes: {
+    refused: InsightAuditOutcome | null
+    approved: InsightAuditOutcome | null
+    decided: InsightAuditOutcome | null
+    none: InsightAuditOutcome | null
+    reason: string
+    reasonOther: string
+  }
+  details: {
+    call: [string, unknown][]
+    disclosure: [string, unknown][]
+    values: { text: string; number: string; list: string }
+  }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightListsLimits {
   headline: string
   tone: string
@@ -7557,6 +7614,7 @@ export interface BotInsights {
   errorfacts: InsightErrorFacts
   machinesetup: InsightMachineSetup
   listslimits: InsightListsLimits
+  auditrows: InsightAuditRows
   routines: InsightRoutine[]
   usage: {
     used: number

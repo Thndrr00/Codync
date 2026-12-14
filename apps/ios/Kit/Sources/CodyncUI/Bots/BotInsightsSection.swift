@@ -670,6 +670,10 @@ struct BotInsightsSection: View {
                     Text(listslimits.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Context")): \(listslimits.context.sizes.joined(separator: ", ")) · \(L10n.tr("Within")) \(listslimits.context.within)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Mine")): \(listslimits.owners.split.mine.joined(separator: ", ")) · \(L10n.tr("Retry")) \(listslimits.retry.busy ? "busy" : "no") \(listslimits.retry.delayProxy)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let auditrows = insights.auditrows
+                    Text(auditrows.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Shows")): \(auditrows.shows.joined(separator: ", ")) · \(L10n.tr("About")) \(auditrows.row.hint ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Where")): \(auditrows.row.where ?? "—") · \(L10n.tr("Behind")) \(auditrows.behind.routine?.kind ?? "—") · \(L10n.tr("Outcome")) \(auditrows.outcomes.refused?.key ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

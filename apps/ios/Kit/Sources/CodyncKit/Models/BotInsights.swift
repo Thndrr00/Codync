@@ -360,6 +360,7 @@ public struct BotInsights: Decodable, Sendable {
     public let errorfacts: InsightErrorFacts
     public let machinesetup: InsightMachineSetup
     public let listslimits: InsightListsLimits
+    public let auditrows: InsightAuditRows
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -870,6 +871,59 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of an audit row read as the apps draw it.
+public struct InsightAuditRows: Decodable, Sendable {
+    public struct Actions: Decodable, Sendable {
+        public let tool: String
+        public let read: String
+        public let replied: String
+        public let disclosed: String
+    }
+    public struct Row: Decodable, Sendable {
+        public let `operator`: Bool
+        public let disclosed: Bool
+        public let said: String?
+        public let quietSaid: String?
+        public let hint: String?
+        public let `where`: String?
+        public let dm: String?
+        public let routine: String?
+    }
+    public struct Behind: Decodable, Sendable {
+        public let kind: String
+        public let name: String?
+    }
+    public struct Beings: Decodable, Sendable {
+        public let routine: Behind?
+        public let person: Behind?
+        public let none: Behind?
+    }
+    public struct Outcome: Decodable, Sendable {
+        public let mood: String
+        public let mark: String
+        public let key: String
+    }
+    public struct Outcomes: Decodable, Sendable {
+        public let refused: Outcome?
+        public let approved: Outcome?
+        public let decided: Outcome?
+        public let none: Outcome?
+        public let reason: String
+        public let reasonOther: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let actions: Actions
+    public let shows: [String]
+    public let hidden: String
+    public let row: Row
+    public let behind: Beings
+    public let outcomes: Outcomes
     public let line: String
     public let summary: [InsightSummaryRow]
 }
