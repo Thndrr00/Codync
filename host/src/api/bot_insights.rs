@@ -9020,6 +9020,11 @@ fn app_clients_view() -> Value {
     crate::bdots_app_clients::view()
 }
 
+/// An agent's work in the lists and a thread's chip: states, lines and returns.
+fn agent_work_view() -> Value {
+    crate::bdots_agent_work::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9439,6 +9444,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "clientvitals": client_vitals_view(),
         "accesslevels": access_levels_view(),
         "appclients": app_clients_view(),
+        "agentwork": agent_work_view(),
         "description": description,
         "model": model,
         "provider": provider,

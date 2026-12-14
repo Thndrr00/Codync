@@ -694,6 +694,10 @@ struct BotInsightsSection: View {
                     Text(appclients.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Server")): \(appclients.serverName) · \(appclients.tokenPlaceholder) · \(L10n.tr("Chat")) \(appclients.clients.chat)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Code")): \(appclients.clients.code) · \(appclients.commands.claudeCode)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let agentwork = insights.agentwork
+                    Text(agentwork.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Working")): \(agentwork.line.working.text) · \(agentwork.line.working.time ?? "—") · \(L10n.tr("Helping")) \(agentwork.line.handing?.place?.name ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Times")): \(agentwork.times.minutes ?? "—") · \(agentwork.times.hours ?? "—") · \(L10n.tr("Returns")) \(agentwork.returns.faces.joined(separator: ", ")) · \(agentwork.thread.word)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

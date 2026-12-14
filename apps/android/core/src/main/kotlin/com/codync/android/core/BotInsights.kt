@@ -369,6 +369,7 @@ data class BotInsights(
     val clientvitals: InsightClientVitals = InsightClientVitals(),
     val accesslevels: InsightAccessLevels = InsightAccessLevels(),
     val appclients: InsightAppClients = InsightAppClients(),
+    val agentwork: InsightAgentWork = InsightAgentWork(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -658,6 +659,84 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of an agent's work in the lists and a thread's chip: states, lines and returns. */
+@Serializable
+data class InsightAgentWork(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val tickMs: Long = 0, val returnDayAfterMs: Long = 0, val returnsShown: Long = 0,
+    val tones: Tones = Tones(), val states: List<String> = emptyList(), val line: Lines = Lines(),
+    val times: Times = Times(), val text: String = "", val detail: Detail = Detail(),
+    val handoff: Handoff = Handoff(), val live: Live? = null, val grammar: Grammar = Grammar(),
+    val thread: Thread = Thread(), val returns: Returns = Returns(), val lineText: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Note(
+        val key: String = "", val channel: String? = null, val name: String? = null,
+        val context: String? = null, val at: Long? = null,
+    )
+
+    @Serializable
+    data class Line(
+        val text: String = "", val short: String = "", val time: String? = null,
+        val tone: String = "", val place: Note? = null, val at: Long? = null,
+    )
+
+    @Serializable
+    data class Tones(val working: String = "", val you: String = "", val neutral: String = "")
+
+    @Serializable
+    data class Lines(
+        val working: Line = Line(), val elsewhere: Line? = null, val you: Line? = null,
+        val queued: Line? = null, val later: Line? = null, val outage: Line? = null,
+        val handing: Line? = null, val routine: Line? = null, val `private`: Line? = null,
+        val none: Line? = null,
+    )
+
+    @Serializable
+    data class Times(
+        val minutes: String? = null, val hours: String? = null,
+        val long: String? = null, val fresh: String? = null,
+    )
+
+    @Serializable
+    data class Detail(
+        val approval: Note? = null, val answer: Note? = null, val later: Note? = null,
+        val routine: Note? = null, val `private`: Note? = null, val queued: Note? = null,
+    )
+
+    @Serializable
+    data class Handoff(
+        val same: String? = null, val other: String? = null,
+        val working: String? = null, val none: String? = null,
+    )
+
+    @Serializable
+    data class Live(val state: String = "", val channel: String? = null, val count: Long = 0)
+
+    @Serializable
+    data class Grammar(
+        val ada: Boolean = false, val theo: Boolean = false,
+        val iris: Boolean = false, val beatriz: Boolean = false,
+    )
+
+    @Serializable
+    data class Thread(
+        val needsYou: String? = null, val working: String? = null, val waiting: String? = null,
+        val live: String? = null, val later: String? = null, val none: String? = null,
+        val word: String = "", val tone: String = "",
+    )
+
+    @Serializable
+    data class Returns(
+        val here: Long = 0, val other: Long = 0, val faces: List<String> = emptyList(),
+        val when: String = "", val whenLabel: String = "", val near: String = "",
+        val today: String = "", val clock: String? = null, val clockNear: String? = null,
+        val todayClock: String? = null, val held: String = "", val heldElse: String = "",
+        val short: String = "", val at: String = "",
+    )
+}
 
 /** A host-computed summary of the apps that can connect to this server: their cards, commands, links and configs. */
 @Serializable

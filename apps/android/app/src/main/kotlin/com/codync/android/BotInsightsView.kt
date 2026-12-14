@@ -1381,6 +1381,15 @@ import com.codync.android.design.*
                 row { ValueRow("Claude Code", appclients.commands.claudeCode) }
                 row { ValueRow("Cursor", appclients.links.cursor) }
             }
+            val agentwork = insights.agentwork
+            CardSection("Agent work") {
+                row { Text(agentwork.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Working", "${agentwork.line.working.text} · ${agentwork.line.working.time ?: "—"}") }
+                row { ValueRow("Helping", agentwork.line.handing?.place?.name ?: "—") }
+                row { ValueRow("Times", "${agentwork.times.minutes ?: "—"} · ${agentwork.times.hours ?: "—"}") }
+                row { ValueRow("Returns", agentwork.returns.faces.joinToString(", ").ifEmpty { "—" }) }
+                row { ValueRow("Chip", agentwork.thread.word) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

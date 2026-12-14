@@ -706,6 +706,21 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Trabajo del agente de agentes-chat (29 adiciones + UI en 4 clientes)
+
+`bdots_agent_work.rs` añade 17 helpers, 3 constantes y 9 tipos adaptados de `lib/agent-work.ts` de **agentes-chat** (Apache
+2.0): el trabajo de un agente en las listas, la tarjeta de perfil y el chip de un hilo, igual en cada app. Un solo modelo de
+estado (azul trabajando, ámbar cuando espera por ti, callado en lo demás), unas palabras y un reloj. Da el tono de un
+estado; el trabajo tal como lo conoce la app ahora (el de la lista o, antes de su próxima lectura, una corrida que esta app
+oye trabajando); qué espera de ti un hand-off; cuánto lleva un estado (nada en su primer minuto) con el signo decimal del
+idioma; la línea de una lista (clave de estado, forma corta, dónde trabaja, el tiempo y el tono) y esa línea como un solo
+texto; la segunda parte de la tarjeta de perfil; el género gramatical de un nombre; el estado, las palabras y el tono del
+chip de un hilo; y un retorno: cuándo llega (`at`, `today`, `tomorrow`), su reloj corto, los retornos que guarda la barra de
+una conversación, las caras con las que abre y la clave de su frase. Las palabras son claves de traducción, con el nombre,
+canal y día al lado. Reutiliza `bdots_localfmt` para el signo decimal, los días de calendario y los sellos ISO; `formatLineTime`
+viene de `lib/format.ts` y `isFeminineName` de `@agenteschat/i18n`. Los tiempos son epoch en milisegundos. El endpoint
+`botInsights` añade el campo `agentwork`; la sección «Agent work» se muestra en los cuatro clientes.
+
 ## Apps que se conectan de agentes-chat (29 adiciones + UI en 4 clientes)
 
 `bdots_app_clients.rs` añade 25 helpers y 4 constantes adaptados de `lib/app-clients.ts` de **agentes-chat** (Apache

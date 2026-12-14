@@ -366,6 +366,7 @@ public struct BotInsights: Decodable, Sendable {
     public let clientvitals: InsightClientVitals
     public let accesslevels: InsightAccessLevels
     public let appclients: InsightAppClients
+    public let agentwork: InsightAgentWork
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -877,6 +878,118 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let admitLine: String
     public let ticket: Ticket?
     public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of an agent's work in the lists and a thread's chip: states, lines and returns.
+public struct InsightAgentWork: Decodable, Sendable {
+    public struct Note: Decodable, Sendable {
+        public let key: String
+        public let channel: String?
+        public let name: String?
+        public let context: String?
+        public let at: Int?
+    }
+    public struct Line: Decodable, Sendable {
+        public let text: String
+        public let short: String
+        public let time: String?
+        public let tone: String
+        public let place: Note?
+        public let at: Int?
+    }
+    public struct Tones: Decodable, Sendable {
+        public let working: String
+        public let you: String
+        public let neutral: String
+    }
+    public struct Lines: Decodable, Sendable {
+        public let working: Line
+        public let elsewhere: Line?
+        public let you: Line?
+        public let queued: Line?
+        public let later: Line?
+        public let outage: Line?
+        public let handing: Line?
+        public let routine: Line?
+        public let `private`: Line?
+        public let none: Line?
+    }
+    public struct Times: Decodable, Sendable {
+        public let minutes: String?
+        public let hours: String?
+        public let long: String?
+        public let fresh: String?
+    }
+    public struct Detail: Decodable, Sendable {
+        public let approval: Note?
+        public let answer: Note?
+        public let later: Note?
+        public let routine: Note?
+        public let `private`: Note?
+        public let queued: Note?
+    }
+    public struct Handoff: Decodable, Sendable {
+        public let same: String?
+        public let other: String?
+        public let working: String?
+        public let none: String?
+    }
+    public struct Live: Decodable, Sendable {
+        public let state: String
+        public let channel: String?
+        public let count: Int
+    }
+    public struct Grammar: Decodable, Sendable {
+        public let ada: Bool
+        public let theo: Bool
+        public let iris: Bool
+        public let beatriz: Bool
+    }
+    public struct Thread: Decodable, Sendable {
+        public let needsYou: String?
+        public let working: String?
+        public let waiting: String?
+        public let live: String?
+        public let later: String?
+        public let none: String?
+        public let word: String
+        public let tone: String
+    }
+    public struct Returns: Decodable, Sendable {
+        public let here: Int
+        public let other: Int
+        public let faces: [String]
+        public let when: String
+        public let whenLabel: String
+        public let near: String
+        public let today: String
+        public let clock: String?
+        public let clockNear: String?
+        public let todayClock: String?
+        public let held: String
+        public let heldElse: String
+        public let short: String
+        public let at: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let tickMs: Int
+    public let returnDayAfterMs: Int
+    public let returnsShown: Int
+    public let tones: Tones
+    public let states: [String]
+    public let line: Lines
+    public let times: Times
+    public let text: String
+    public let detail: Detail
+    public let handoff: Handoff
+    public let live: Live?
+    public let grammar: Grammar
+    public let thread: Thread
+    public let returns: Returns
+    public let lineText: String
     public let summary: [InsightSummaryRow]
 }
 

@@ -488,6 +488,87 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightAgentNote {
+  key: string
+  channel: string | null
+  name: string | null
+  context: string | null
+  at: number | null
+}
+
+export interface InsightAgentLine {
+  text: string
+  short: string
+  time: string | null
+  tone: string
+  place: InsightAgentNote | null
+  at: number | null
+}
+
+export interface InsightAgentWork {
+  headline: string
+  tone: string
+  icon: string
+  tickMs: number
+  returnDayAfterMs: number
+  returnsShown: number
+  tones: { working: string; you: string; neutral: string }
+  states: string[]
+  line: {
+    working: InsightAgentLine
+    elsewhere: InsightAgentLine | null
+    you: InsightAgentLine | null
+    queued: InsightAgentLine | null
+    later: InsightAgentLine | null
+    outage: InsightAgentLine | null
+    handing: InsightAgentLine | null
+    routine: InsightAgentLine | null
+    private: InsightAgentLine | null
+    none: InsightAgentLine | null
+  }
+  times: { minutes: string | null; hours: string | null; long: string | null; fresh: string | null }
+  text: string
+  detail: {
+    approval: InsightAgentNote | null
+    answer: InsightAgentNote | null
+    later: InsightAgentNote | null
+    routine: InsightAgentNote | null
+    private: InsightAgentNote | null
+    queued: InsightAgentNote | null
+  }
+  handoff: { same: string | null; other: string | null; working: string | null; none: string | null }
+  live: { state: string; channel: string | null; count: number } | null
+  grammar: { ada: boolean; theo: boolean; iris: boolean; beatriz: boolean }
+  thread: {
+    needsYou: string | null
+    working: string | null
+    waiting: string | null
+    live: string | null
+    later: string | null
+    none: string | null
+    word: string
+    tone: string
+  }
+  returns: {
+    here: number
+    other: number
+    faces: string[]
+    when: string
+    whenLabel: string
+    near: string
+    today: string
+    clock: string | null
+    clockNear: string | null
+    todayClock: string | null
+    held: string
+    heldElse: string
+    short: string
+    at: string
+  }
+  lineText: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightAppClients {
   headline: string
   tone: string
@@ -7838,6 +7919,7 @@ export interface BotInsights {
   clientvitals: InsightClientVitals
   accesslevels: InsightAccessLevels
   appclients: InsightAppClients
+  agentwork: InsightAgentWork
   routines: InsightRoutine[]
   usage: {
     used: number

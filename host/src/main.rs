@@ -23,6 +23,7 @@ mod bdots_agent_cursor;
 mod bdots_agent_edit;
 mod bdots_agent_input;
 mod bdots_agent_setup;
+mod bdots_agent_work;
 mod bdots_agenteschat;
 mod bdots_agents;
 mod bdots_analytics_queue;
