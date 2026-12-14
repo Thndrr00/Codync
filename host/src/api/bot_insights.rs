@@ -8960,6 +8960,11 @@ fn chat_reach_view() -> Value {
     crate::bdots_chat_reach::view()
 }
 
+/// The composer: channel references, drafts kept on the device, and long messages between agents folded.
+fn chat_composer_view() -> Value {
+    crate::bdots_chat_composer::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9367,6 +9372,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "chatnotices": chat_notices_view(),
         "storagescopes": storage_scopes_view(),
         "chatreach": chat_reach_view(),
+        "chatcomposer": chat_composer_view(),
         "description": description,
         "model": model,
         "provider": provider,

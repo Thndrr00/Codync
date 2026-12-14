@@ -356,7 +356,8 @@ data class BotInsights(
     val appshell: InsightAppShell = InsightAppShell(),
     val chatnotices: InsightChatNotices = InsightChatNotices(),
     val storagescopes: InsightStorageScopes = InsightStorageScopes(),
-    val chatreach: InsightChatReach = InsightChatReach(),    val routines: List<InsightRoutine> = emptyList(),
+    val chatreach: InsightChatReach = InsightChatReach(),
+    val chatcomposer: InsightChatComposer = InsightChatComposer(),    val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
 )
@@ -645,6 +646,56 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the composer: channel references, drafts kept on the device and folds of long messages. */
+@Serializable
+data class InsightChatComposer(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val pickLimit: Long = 0, val draftTtl: Long = 0, val maxDrafts: Long = 0,
+    val talkLines: TalkLines = TalkLines(), val parts: List<Part> = emptyList(),
+    val refs: Map<String, String> = emptyMap(),
+    val resolved: Resolved? = null, val renamed: Resolved? = null, val unknown: Resolved? = null,
+    val options: List<Channel> = emptyList(), val query: Query? = null, val queryNone: Query? = null,
+    val inserted: Inserted = Inserted(), val drafts: Drafts = Drafts(), val talks: Talks = Talks(),
+    val fold: Fold? = null, val short: Fold? = null, val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Channel(val id: String = "", val name: String = "", val isMember: Boolean = false)
+
+    @Serializable
+    data class Part(val text: String = "", val name: String? = null)
+
+    @Serializable
+    data class Resolved(val id: String = "", val known: Channel? = null)
+
+    @Serializable
+    data class Draft(val text: String = "", val at: Long = 0)
+
+    @Serializable
+    data class Query(val start: Long = 0, val query: String = "")
+
+    @Serializable
+    data class Inserted(val text: String = "", val caret: Long = 0)
+
+    @Serializable
+    data class Drafts(
+        val key: String = "", val thread: String = "", val refreshed: Draft? = null,
+        val blanked: List<String> = emptyList(), val read: List<String> = emptyList(),
+    )
+
+    @Serializable
+    data class Talks(
+        val answers: Boolean = false, val opens: Boolean = false, val selfTalk: Boolean = false,
+        val person: Boolean = false, val joined: Boolean = false, val plain: Boolean = false,
+    )
+
+    @Serializable
+    data class Fold(val lead: String = "", val more: Long = 0)
+
+    @Serializable
+    data class TalkLines(val web: Long = 0, val phone: Long = 0)
+}
 
 /** A host-computed summary of the chat timeline's small decisions and why a message didn't wake an agent it named. */
 @Serializable

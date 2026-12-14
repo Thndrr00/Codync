@@ -646,6 +646,10 @@ struct BotInsightsSection: View {
                     Text(chatreach.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Usage")): \(chatreach.usage?.line.model ?? "—") \(chatreach.usage?.line.tokens ?? 0) · \(L10n.tr("Topic")) \(chatreach.topicsOf.dev)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Reach")): \(chatreach.reach.map { $0.handle }.joined(separator: ", ")) · \(L10n.tr("Handoffs")) \(chatreach.handoffs.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let chatcomposer = insights.chatcomposer
+                    Text(chatcomposer.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("References")): \(chatcomposer.parts.map { $0.text }.joined()) · \(L10n.tr("Resolved")) \(chatcomposer.resolved?.id ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Query")): \(chatcomposer.query?.query ?? "—") · \(L10n.tr("Draft")) \(chatcomposer.drafts.refreshed?.text ?? "—") · \(L10n.tr("Fold")) \(chatcomposer.fold.map { "\($0.more) more" } ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

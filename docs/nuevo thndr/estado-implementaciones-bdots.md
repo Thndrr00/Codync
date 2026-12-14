@@ -706,6 +706,20 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Compositor de agentes-chat (23 adiciones + UI en 4 clientes)
+
+`bdots_chat_composer.rs` añade 12 helpers, 5 constantes y 6 tipos adaptados de `lib/channel-refs.ts`,
+`lib/composer-drafts.ts` y `lib/agent-talk.ts` de **agentes-chat** (Apache 2.0): lo que guarda el texto de un mensaje y lo
+que el compositor conserva. Referencias `#canal`: dónde están en un texto (palabras o una referencia con el nombre en
+minúsculas), qué canal significa cada una (el guardado con el mensaje, para que un canal renombrado siga enlazando; si no,
+el que se llama así ahora, sin distinguir mayúsculas), las reglas del selector (nombres que contienen lo escrito, primero
+los que empiezan por ello, luego los míos, luego por nombre; un nombre solo de dígitos nunca enlazaría), el `#lo` justo
+antes del cursor, y el texto con `#nombre ` en su lugar. Borradores: un libro por persona y conversación (el de un hilo, si
+no el de su canal); un texto en blanco quita su entrada, las viejas caducan y se guardan los cien más recientes. Un mensaje
+largo de un agente a otro: si habla con otro agente (le responde u abre mencionando a uno) y su primer párrafo con cuántas
+líneas más tiene el mensaje entero, plegándose antes en un teléfono. Reutiliza `bdots_markdown` para la primera línea en
+palabras. El endpoint `botInsights` añade el campo `chatcomposer`; la sección «Composer» se muestra en los cuatro clientes.
+
 ## Línea de chat y alcance de agentes-chat (24 adiciones + UI en 4 clientes)
 
 `bdots_chat_reach.rs` añade 17 helpers, 3 constantes y 4 tipos adaptados de `lib/chat.ts` y `lib/reach.ts` de

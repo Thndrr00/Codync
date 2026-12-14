@@ -354,6 +354,7 @@ public struct BotInsights: Decodable, Sendable {
     public let chatnotices: InsightChatNotices
     public let storagescopes: InsightStorageScopes
     public let chatreach: InsightChatReach
+    public let chatcomposer: InsightChatComposer
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -864,6 +865,80 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the composer: channel references, drafts kept on the device and folds of long messages.
+public struct InsightChatComposer: Decodable, Sendable {
+    public struct Channel: Decodable, Sendable {
+        public let id: String
+        public let name: String
+        public let isMember: Bool
+    }
+    public struct Part: Decodable, Sendable {
+        public let text: String
+        public let name: String?
+    }
+    public struct Resolved: Decodable, Sendable {
+        public let id: String
+        public let known: Channel?
+    }
+    public struct Draft: Decodable, Sendable {
+        public let text: String
+        public let at: Int
+    }
+    public struct Query: Decodable, Sendable {
+        public let start: Int
+        public let query: String
+    }
+    public struct Inserted: Decodable, Sendable {
+        public let text: String
+        public let caret: Int
+    }
+    public struct Drafts: Decodable, Sendable {
+        public let key: String
+        public let thread: String
+        public let refreshed: Draft?
+        public let blanked: [String]
+        public let read: [String]
+    }
+    public struct Talks: Decodable, Sendable {
+        public let answers: Bool
+        public let opens: Bool
+        public let selfTalk: Bool
+        public let person: Bool
+        public let joined: Bool
+        public let plain: Bool
+    }
+    public struct Fold: Decodable, Sendable {
+        public let lead: String
+        public let more: Int
+    }
+    public struct TalkLines: Decodable, Sendable {
+        public let web: Int
+        public let phone: Int
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let pickLimit: Int
+    public let draftTtl: Int
+    public let maxDrafts: Int
+    public let talkLines: TalkLines
+    public let parts: [Part]
+    public let refs: [String: String]
+    public let resolved: Resolved?
+    public let renamed: Resolved?
+    public let unknown: Resolved?
+    public let options: [Channel]
+    public let query: Query?
+    public let queryNone: Query?
+    public let inserted: Inserted
+    public let drafts: Drafts
+    public let talks: Talks
+    public let fold: Fold?
+    public let short: Fold?
     public let line: String
     public let summary: [InsightSummaryRow]
 }

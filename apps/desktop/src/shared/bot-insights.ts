@@ -488,6 +488,65 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightChannel {
+  id: string
+  name: string
+  isMember: boolean
+}
+
+export interface InsightComposerPart {
+  text: string
+  name: string | null
+}
+
+export interface InsightComposerResolved {
+  id: string
+  known: InsightChannel | null
+}
+
+export interface InsightComposerDraft {
+  text: string
+  at: number
+}
+
+export interface InsightChatComposer {
+  headline: string
+  tone: string
+  icon: string
+  pickLimit: number
+  draftTtl: number
+  maxDrafts: number
+  talkLines: { web: number; phone: number }
+  parts: InsightComposerPart[]
+  refs: Record<string, string>
+  resolved: InsightComposerResolved | null
+  renamed: InsightComposerResolved | null
+  unknown: InsightComposerResolved | null
+  options: InsightChannel[]
+  query: { start: number; query: string } | null
+  queryNone: { start: number; query: string } | null
+  inserted: { text: string; caret: number }
+  drafts: {
+    key: string
+    thread: string
+    refreshed: InsightComposerDraft | null
+    blanked: string[]
+    read: string[]
+  }
+  talks: {
+    answers: boolean
+    opens: boolean
+    selfTalk: boolean
+    person: boolean
+    joined: boolean
+    plain: boolean
+  }
+  fold: { lead: string; more: number } | null
+  short: { lead: string; more: number } | null
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightChatUsage {
   model: string
   input: number
@@ -7272,6 +7331,7 @@ export interface BotInsights {
   chatnotices: InsightChatNotices
   storagescopes: InsightStorageScopes
   chatreach: InsightChatReach
+  chatcomposer: InsightChatComposer
   routines: InsightRoutine[]
   usage: {
     used: number

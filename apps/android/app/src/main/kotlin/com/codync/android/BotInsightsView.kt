@@ -1273,6 +1273,15 @@ import com.codync.android.design.*
                 row { ValueRow("Handoffs", chatreach.handoffs.joinToString(", ").ifEmpty { "—" }) }
                 row { ValueRow("Warnings", chatreach.warnings.joinToString(", ").ifEmpty { "—" }) }
             }
+            val chatcomposer = insights.chatcomposer
+            CardSection("Composer") {
+                row { Text(chatcomposer.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("References", chatcomposer.parts.joinToString("") { it.text }) }
+                row { ValueRow("Resolved", chatcomposer.resolved?.id ?: "—") }
+                row { ValueRow("Query", chatcomposer.query?.query ?: "—") }
+                row { ValueRow("Draft", chatcomposer.drafts.refreshed?.text ?: "—") }
+                row { ValueRow("Fold", chatcomposer.fold?.let { "${it.more} more" } ?: "—") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }
