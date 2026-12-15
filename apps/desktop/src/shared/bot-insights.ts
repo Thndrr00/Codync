@@ -488,6 +488,86 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightQueueWhere {
+  key: string
+  name: string | null
+  text: string | null
+}
+
+export interface InsightQueueWait {
+  key: string
+  runId: string | null
+}
+
+export interface InsightQueueWaiting {
+  agentId: string
+  runId: string
+  position: number
+}
+
+export interface InsightQueueFan {
+  called: number
+  answered: number
+  working: number
+  inLine: number
+  failed: number
+  order: string[]
+}
+
+export interface InsightComputerQueue {
+  headline: string
+  tone: string
+  icon: string
+  eta: { soon: number; past: number }
+  nth: { one: string; two: string; other: string }
+  queue: { working: number; waiting: number; mine: number; full: boolean; allStarted: number | null }
+  fill: { kind: string; count: number }[]
+  keys: { button: string; idle: string; status: string; free: string }
+  allStarted: number | null
+  oneInLine: number | null
+  purpose: {
+    you: InsightRoutineWords
+    person: InsightRoutineWords
+    someone: InsightRoutineWords
+    agent: InsightRoutineWords
+    routine: InsightRoutineWords
+  }
+  where: {
+    channel: InsightQueueWhere
+    thread: InsightQueueWhere
+    dm: InsightQueueWhere
+    mine: InsightQueueWhere
+    agents: InsightQueueWhere
+    hidden: InsightQueueWhere
+  }
+  left: {
+    left: InsightRoutineWords | null
+    overdue: InsightRoutineWords | null
+    none: null
+  }
+  start: {
+    in: InsightRoutineWords | null
+    after: InsightRoutineWords | null
+    none: null
+  }
+  wait: { after: InsightRoutineWords; head: InsightRoutineWords }
+  waitingFor: {
+    run: InsightQueueWaiting | null
+    channel: InsightQueueWaiting | null
+    none: null
+  }
+  waits: { count: number; items: InsightQueueWait[] }
+  away: { away: number; past: number }
+  fan: {
+    states: { handled: string | null; passed: string | null; none: null }
+    out: InsightQueueFan | null
+    shows: { agent: boolean; human: boolean; none: boolean }
+    chips: { nth: InsightRoutineWords; answered: InsightRoutineWords }
+  }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightDeletionNote {
   id: string
   key: string
@@ -8310,6 +8390,7 @@ export interface BotInsights {
   machineoutages: InsightMachineOutages
   routineview: InsightRoutineView
   deletion: InsightDeletion
+  computerqueue: InsightComputerQueue
   routines: InsightRoutine[]
   usage: {
     used: number

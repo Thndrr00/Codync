@@ -1435,6 +1435,15 @@ import com.codync.android.design.*
                 row { ValueRow("Proof", deletion.proof.email) }
                 row { ValueRow("Ways", deletion.ways.org.people) }
             }
+            val computerqueue = insights.computerqueue
+            CardSection("Computer queue") {
+                row { Text(computerqueue.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Working", "${computerqueue.queue.working} · ${computerqueue.queue.waiting}") }
+                row { ValueRow("Purpose", computerqueue.purpose.you.key) }
+                row { ValueRow("Left", computerqueue.left.left?.key ?: "—") }
+                row { ValueRow("All started", computerqueue.allStarted?.let { "$it min" } ?: "—") }
+                row { ValueRow("Fan", computerqueue.fan.out?.let { it.called.toString() } ?: "—") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

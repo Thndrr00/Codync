@@ -9050,6 +9050,11 @@ fn deletion_view() -> Value {
     crate::bdots_deletion::view()
 }
 
+/// A shared computer's line: estimates, rows, purposes, waits and the fan-out strip.
+fn computer_queue_view() -> Value {
+    crate::bdots_computer_queue::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9475,6 +9480,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "machineoutages": machine_outages_view(),
         "routineview": routineport_view(),
         "deletion": deletion_view(),
+        "computerqueue": computer_queue_view(),
         "description": description,
         "model": model,
         "provider": provider,

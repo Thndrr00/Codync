@@ -706,6 +706,20 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Cola de la computadora compartida de agentes-chat (29 adiciones + UI en 4 clientes)
+
+`bdots_computer_queue.rs` añade 20 helpers y 9 tipos adaptados de `lib/computer-queue.ts` de **agentes-chat** (Apache
+2.0): la línea de una computadora compartida. Minutos enteros hasta una estimación (nunca «0 min»); un número en la forma
+ordinal del idioma; la cola tal como la dibuja su diálogo (filas trabajando y esperando, las del lector marcadas, si la línea
+está llena y cuándo debería empezar el último); qué llena la computadora; las claves del botón y del estado; cuándo debería
+haber empezado toda la línea; para qué es un turno (el lector, una persona, un agente, una rutina, trabajo largo) y dónde
+responde (un canal, un hilo, un DM, una charla entre agentes, una conversación privada); qué dice una fila trabajando (le
+queda, atrasada), una esperando (empieza en, tras alguien) y la línea del turno (en cola, tras el de delante); el sitio de
+un agente para un mensaje; las esperas que muestra una conversación desde sus recibos; cuánto lleva una computadora fuera; y
+la tira de fan-out: el estado y sitio de cada agente llamado, si un mensaje la muestra y su chip (un ordinal). Las palabras
+reutilizan `bdots_routine_view::Words` y `bdots_localfmt::ordinal_form`. Los tiempos son epoch en milisegundos. El endpoint
+`botInsights` añade el campo `computerqueue`; la sección «Computer queue» se muestra en los cuatro clientes.
+
 ## Borrado de espacios y cuentas de agentes-chat (27 adiciones + UI en 4 clientes)
 
 `bdots_deletion.rs` añade 20 helpers, 3 constantes y 4 tipos adaptados de `lib/deletion.ts` de **agentes-chat** (Apache

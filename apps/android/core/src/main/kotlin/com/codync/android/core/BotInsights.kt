@@ -375,6 +375,7 @@ data class BotInsights(
     val machineoutages: InsightMachineOutages = InsightMachineOutages(),
     val routineview: InsightRoutineView = InsightRoutineView(),
     val deletion: InsightDeletion = InsightDeletion(),
+    val computerqueue: InsightComputerQueue = InsightComputerQueue(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -664,6 +665,114 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of a shared computer's line: estimates, rows, purposes, waits and the fan-out strip. */
+@Serializable
+data class InsightComputerQueue(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val eta: Eta = Eta(), val nth: Nth = Nth(), val queue: Stats = Stats(),
+    val fill: List<Fill> = emptyList(), val keys: Keys = Keys(),
+    val allStarted: Long? = null, val oneInLine: Long? = null, val purpose: Purpose = Purpose(),
+    val `where`: WhereSet = WhereSet(), val left: Left = Left(), val start: Start = Start(),
+    val wait: Wait = Wait(), val waitingFor: WaitingFor = WaitingFor(), val waits: Waits = Waits(),
+    val away: Away = Away(), val fan: Fan = Fan(), val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Eta(val soon: Long = 0, val past: Long = 0)
+
+    @Serializable
+    data class Nth(val one: String = "", val two: String = "", val other: String = "")
+
+    @Serializable
+    data class Stats(
+        val working: Long = 0, val waiting: Long = 0, val mine: Long = 0,
+        val full: Boolean = false, val allStarted: Long? = null,
+    )
+
+    @Serializable
+    data class Fill(val kind: String = "", val count: Long = 0)
+
+    @Serializable
+    data class Keys(
+        val button: String = "", val idle: String = "", val status: String = "", val free: String = "",
+    )
+
+    @Serializable
+    data class Purpose(
+        val you: InsightRoutineView.Words = InsightRoutineView.Words(),
+        val person: InsightRoutineView.Words = InsightRoutineView.Words(),
+        val someone: InsightRoutineView.Words = InsightRoutineView.Words(),
+        val agent: InsightRoutineView.Words = InsightRoutineView.Words(),
+        val routine: InsightRoutineView.Words = InsightRoutineView.Words(),
+    )
+
+    @Serializable
+    data class Where(val key: String = "", val name: String? = null, val text: String? = null)
+
+    @Serializable
+    data class WhereSet(
+        val channel: Where = Where(), val thread: Where = Where(), val dm: Where = Where(),
+        val mine: Where = Where(), val agents: Where = Where(), val hidden: Where = Where(),
+    )
+
+    @Serializable
+    data class Left(
+        val left: InsightRoutineView.Words? = null, val overdue: InsightRoutineView.Words? = null,
+        val none: InsightRoutineView.Words? = null,
+    )
+
+    @Serializable
+    data class Start(
+        val `in`: InsightRoutineView.Words? = null, val after: InsightRoutineView.Words? = null,
+        val none: InsightRoutineView.Words? = null,
+    )
+
+    @Serializable
+    data class Wait(
+        val after: InsightRoutineView.Words = InsightRoutineView.Words(),
+        val head: InsightRoutineView.Words = InsightRoutineView.Words(),
+    )
+
+    @Serializable
+    data class Waiting(val agentId: String = "", val runId: String = "", val position: Long = 0)
+
+    @Serializable
+    data class WaitingFor(val run: Waiting? = null, val channel: Waiting? = null, val none: Waiting? = null)
+
+    @Serializable
+    data class WaitItem(val key: String = "", val runId: String? = null)
+
+    @Serializable
+    data class Waits(val count: Long = 0, val items: List<WaitItem> = emptyList())
+
+    @Serializable
+    data class Away(val away: Long = 0, val past: Long = 0)
+
+    @Serializable
+    data class FanStates(val handled: String? = null, val passed: String? = null, val none: String? = null)
+
+    @Serializable
+    data class FanOut(
+        val called: Long = 0, val answered: Long = 0, val working: Long = 0,
+        val inLine: Long = 0, val failed: Long = 0, val order: List<String> = emptyList(),
+    )
+
+    @Serializable
+    data class FanShows(val agent: Boolean = false, val human: Boolean = false, val none: Boolean = false)
+
+    @Serializable
+    data class FanChips(
+        val nth: InsightRoutineView.Words = InsightRoutineView.Words(),
+        val answered: InsightRoutineView.Words = InsightRoutineView.Words(),
+    )
+
+    @Serializable
+    data class Fan(
+        val states: FanStates = FanStates(), val out: FanOut? = null,
+        val shows: FanShows = FanShows(), val chips: FanChips = FanChips(),
+    )
+}
 
 /** A host-computed summary of deleting a workspace or an account: dates, sections, proofs and notes. */
 @Serializable

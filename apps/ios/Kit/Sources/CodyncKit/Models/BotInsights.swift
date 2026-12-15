@@ -372,6 +372,7 @@ public struct BotInsights: Decodable, Sendable {
     public let machineoutages: InsightMachineOutages
     public let routineview: InsightRoutineView
     public let deletion: InsightDeletion
+    public let computerqueue: InsightComputerQueue
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -882,6 +883,141 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of a shared computer's line: estimates, rows, purposes, waits and the fan-out strip.
+public struct InsightComputerQueue: Decodable, Sendable {
+    public struct Eta: Decodable, Sendable {
+        public let soon: Int
+        public let past: Int
+    }
+    public struct Nth: Decodable, Sendable {
+        public let one: String
+        public let two: String
+        public let other: String
+    }
+    public struct Stats: Decodable, Sendable {
+        public let working: Int
+        public let waiting: Int
+        public let mine: Int
+        public let full: Bool
+        public let allStarted: Int?
+    }
+    public struct Fill: Decodable, Sendable {
+        public let kind: String
+        public let count: Int
+    }
+    public struct Keys: Decodable, Sendable {
+        public let button: String
+        public let idle: String
+        public let status: String
+        public let free: String
+    }
+    public struct Purpose: Decodable, Sendable {
+        public let you: InsightRoutineView.Words
+        public let person: InsightRoutineView.Words
+        public let someone: InsightRoutineView.Words
+        public let agent: InsightRoutineView.Words
+        public let routine: InsightRoutineView.Words
+    }
+    public struct Where: Decodable, Sendable {
+        public let key: String
+        public let name: String?
+        public let text: String?
+    }
+    public struct WhereSet: Decodable, Sendable {
+        public let channel: Where
+        public let thread: Where
+        public let dm: Where
+        public let mine: Where
+        public let agents: Where
+        public let hidden: Where
+    }
+    public struct Left: Decodable, Sendable {
+        public let left: InsightRoutineView.Words?
+        public let overdue: InsightRoutineView.Words?
+        public let none: InsightRoutineView.Words?
+    }
+    public struct Start: Decodable, Sendable {
+        public let `in`: InsightRoutineView.Words?
+        public let after: InsightRoutineView.Words?
+        public let none: InsightRoutineView.Words?
+    }
+    public struct Wait: Decodable, Sendable {
+        public let after: InsightRoutineView.Words
+        public let head: InsightRoutineView.Words
+    }
+    public struct Waiting: Decodable, Sendable {
+        public let agentId: String
+        public let runId: String
+        public let position: Int
+    }
+    public struct WaitingFor: Decodable, Sendable {
+        public let run: Waiting?
+        public let channel: Waiting?
+        public let none: Waiting?
+    }
+    public struct WaitItem: Decodable, Sendable {
+        public let key: String
+        public let runId: String?
+    }
+    public struct Waits: Decodable, Sendable {
+        public let count: Int
+        public let items: [WaitItem]
+    }
+    public struct Away: Decodable, Sendable {
+        public let away: Int
+        public let past: Int
+    }
+    public struct FanStates: Decodable, Sendable {
+        public let handled: String?
+        public let passed: String?
+        public let none: String?
+    }
+    public struct FanOut: Decodable, Sendable {
+        public let called: Int
+        public let answered: Int
+        public let working: Int
+        public let inLine: Int
+        public let failed: Int
+        public let order: [String]
+    }
+    public struct FanShows: Decodable, Sendable {
+        public let agent: Bool
+        public let human: Bool
+        public let none: Bool
+    }
+    public struct FanChips: Decodable, Sendable {
+        public let nth: InsightRoutineView.Words
+        public let answered: InsightRoutineView.Words
+    }
+    public struct Fan: Decodable, Sendable {
+        public let states: FanStates
+        public let out: FanOut?
+        public let shows: FanShows
+        public let chips: FanChips
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let eta: Eta
+    public let nth: Nth
+    public let queue: Stats
+    public let fill: [Fill]
+    public let keys: Keys
+    public let allStarted: Int?
+    public let oneInLine: Int?
+    public let purpose: Purpose
+    public let `where`: WhereSet
+    public let left: Left
+    public let start: Start
+    public let wait: Wait
+    public let waitingFor: WaitingFor
+    public let waits: Waits
+    public let away: Away
+    public let fan: Fan
     public let line: String
     public let summary: [InsightSummaryRow]
 }

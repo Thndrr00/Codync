@@ -89,6 +89,7 @@ mod bdots_code_sessions;
 mod bdots_color_pick;
 mod bdots_composio;
 mod bdots_computer_entry;
+mod bdots_computer_queue;
 mod bdots_computer_rules;
 mod bdots_computer_view;
 mod bdots_connector_gallery;
