@@ -1717,6 +1717,16 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let timeline = &data["timeline"];
+    if timeline.is_object() {
+        line(buf, &mut y, tr("Timeline").into_owned(), t.bold.patch(t.panel));
+        let line_text = timeline["line"].as_str().unwrap_or("");
+        let grouped = timeline["keys"]["grouped"].as_u64().unwrap_or(0);
+        let quoted = timeline["keys"]["quoted"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{line_text} - {grouped} grouped - {quoted} quoted"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

@@ -379,6 +379,7 @@ public struct BotInsights: Decodable, Sendable {
     public let onboarding: InsightOnboarding
     public let rolesmatrix: InsightRolesMatrix
     public let audience: InsightAudienceView
+    public let timeline: InsightTimeline
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -891,6 +892,67 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let ticket: Ticket?
     public let line: String
     public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of a channel's timeline: order, day dividers, grouping and quoted replies.
+public struct InsightTimeline: Decodable, Sendable {
+    public struct Limits: Decodable, Sendable {
+        public let placeKeptMs: Int
+        public let groupWindowMs: Int
+    }
+    public struct Counts: Decodable, Sendable {
+        public let messages: Int
+        public let approvals: Int
+        public let runs: Int
+        public let rows: Int
+        public let days: Int
+    }
+    public struct Keys: Decodable, Sendable {
+        public let grouped: Int
+        public let quoted: Int
+        public let unshown: Int
+        public let pending: Int
+    }
+    public struct Posted: Decodable, Sendable {
+        public let last: String?
+        public let at: Int?
+        public let landed: Bool
+    }
+    public struct KeysOf: Decodable, Sendable {
+        public let plain: String
+        public let optimistic: String
+    }
+    public struct GroupedWith: Decodable, Sendable {
+        public let same: Bool
+        public let later: Bool
+        public let other: Bool
+    }
+    public struct Context: Decodable, Sendable {
+        public let messageId: String
+        public let media: String?
+    }
+    public struct Row: Decodable, Sendable {
+        public let kind: String
+        public let key: String
+        public let iso: String?
+        public let message: String?
+        public let grouped: Bool?
+        public let context: Context?
+        public let approval: String?
+        public let run: String?
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let limits: Limits
+    public let counts: Counts
+    public let keys: Keys
+    public let order: [String]
+    public let posted: Posted
+    public let keysOf: KeysOf
+    public let groupedWith: GroupedWith
+    public let rows: [Row]
+    public let line: String
 }
 
 /// A host-computed summary of who an agent answers: its audience, who it admits, its DM and its consulting.

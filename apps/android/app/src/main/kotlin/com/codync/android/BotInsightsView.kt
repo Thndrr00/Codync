@@ -1498,6 +1498,15 @@ import com.codync.android.design.*
                 row { ValueRow("Call in", audience.call.member ?: "—") }
                 row { ValueRow("Hidden", audience.hidden.size.toString()) }
             }
+            val timeline = insights.timeline
+            CardSection("Timeline") {
+                row { Text(timeline.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Rows", "${timeline.counts.rows} · ${timeline.counts.days} days") }
+                row { ValueRow("Grouped", "${timeline.keys.grouped} · ${timeline.keys.quoted} quoted") }
+                row { ValueRow("Pending", "${timeline.keys.pending} · ${timeline.keys.unshown} hidden") }
+                row { ValueRow("Last", timeline.posted.last ?: "—") }
+                row { ValueRow("Order", timeline.order.joinToString(", ").ifEmpty { "—" }) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

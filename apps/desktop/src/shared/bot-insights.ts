@@ -505,6 +505,37 @@ export interface InsightRoleHolders {
   roles: InsightRoleHolder[]
 }
 
+export interface InsightTimelineContext {
+  messageId: string
+  media: string | null
+}
+
+export interface InsightTimelineRow {
+  kind: string
+  key: string
+  iso?: string | null
+  message?: string | null
+  grouped?: boolean | null
+  context?: InsightTimelineContext | null
+  approval?: string | null
+  run?: string | null
+}
+
+export interface InsightTimeline {
+  headline: string
+  tone: string
+  icon: string
+  limits: { placeKeptMs: number; groupWindowMs: number }
+  counts: { messages: number; approvals: number; runs: number; rows: number; days: number }
+  keys: { grouped: number; quoted: number; unshown: number; pending: number }
+  order: string[]
+  posted: { last: string | null; at: number | null; landed: boolean }
+  keysOf: { plain: string; optimistic: string }
+  groupedWith: { same: boolean; later: boolean; other: boolean }
+  rows: InsightTimelineRow[]
+  line: string
+}
+
 export interface InsightAudience {
   mode: string
   userIds: string[]
@@ -8878,6 +8909,7 @@ export interface BotInsights {
   onboarding: InsightOnboarding
   rolesmatrix: InsightRolesMatrix
   audience: InsightAudienceView
+  timeline: InsightTimeline
   routines: InsightRoutine[]
   usage: {
     used: number

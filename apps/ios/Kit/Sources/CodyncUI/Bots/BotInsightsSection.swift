@@ -746,6 +746,10 @@ struct BotInsightsSection: View {
                     Text(audience.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Mode")): \(audience.modes.joined(separator: ", ")) · \(L10n.tr("People")) \(audience.audience.people.userIds.joined(separator: ", ")) / \(audience.audience.people.roleIds.count)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Can talk")): \(audience.flags.agent.canTalk ? L10n.tr("Yes") : L10n.tr("No")) · \(L10n.tr("Call in")) \(audience.call.member ?? "—") · \(L10n.tr("Hidden")) \(audience.hidden.count)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let timeline = insights.timeline
+                    Text(timeline.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Rows")): \(timeline.counts.rows) · \(L10n.tr("Days")) \(timeline.counts.days) · \(L10n.tr("Grouped")) \(timeline.keys.grouped) · \(L10n.tr("Quoted")) \(timeline.keys.quoted)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Pending")): \(timeline.keys.pending) · \(L10n.tr("Last")) \(timeline.posted.last ?? "—") · \(L10n.tr("Order")) \(timeline.order.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

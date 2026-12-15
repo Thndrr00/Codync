@@ -706,6 +706,21 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Línea de tiempo de agentes-chat (29 adiciones + UI en 4 clientes)
+
+`bdots_timeline.rs` añade 20 helpers, 2 constantes y 7 tipos adaptados de `lib/timeline.ts` de **agentes-chat** (Apache 2.0):
+la línea de tiempo de un canal. Cuándo publicó el servidor un mensaje (su id es un UUIDv7 del reloj) y cuánto antes de su
+publicación puede quedar un `createdAt`; el mensaje publicado al último y si alguno llegó después de la última visita; una
+lista con un mensaje añadido o reemplazado, y una lectura del servidor que conserva mis copias aún en camino; la línea de
+tiempo del canal (mensajes de primer nivel más las respuestas de hilo cargadas, sin duplicados); la clave de una fila; si el
+mismo autor escribiendo otra vez en cinco minutos se agrupa bajo la fila anterior; el día de un sello y la clave de su
+separador; si un mensaje ya cita a otro; los mensajes que no se muestran (la llamada de una rutina, un informe contestado,
+un aviso solo para su agente, una línea ya asentada); cuáles muestran siempre su cabecera; una respuesta mostrada lejos de
+su raíz (con la raíz citada); lo que una raíz citada muestra cuando no tiene palabras; y las filas del canal (separadores
+de día, mensajes agrupados, tarjetas de aprobación donde se pidieron y ejecuciones en vivo al final). Reutiliza
+`bdots_calendar::days_from_civil`. El endpoint `botInsights` añade el campo `timeline`; la sección «Línea de tiempo» se
+muestra en los cuatro clientes.
+
 ## Público de un agente de agentes-chat (26 adiciones + UI en 4 clientes)
 
 `bdots_audience.rs` añade 21 helpers y 5 tipos adaptados de `lib/audience.ts` de **agentes-chat** (Apache 2.0): a quién

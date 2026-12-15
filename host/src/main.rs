@@ -339,6 +339,7 @@ mod bdots_telegram;
 mod bdots_text;
 mod bdots_textfmt;
 mod bdots_ticker;
+mod bdots_timeline;
 mod bdots_timezone;
 mod bdots_today_digest;
 mod bdots_tool_labels;

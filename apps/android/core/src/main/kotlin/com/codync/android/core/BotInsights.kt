@@ -382,6 +382,7 @@ data class BotInsights(
     val onboarding: InsightOnboarding = InsightOnboarding(),
     val rolesmatrix: InsightRolesMatrix = InsightRolesMatrix(),
     val audience: InsightAudienceView = InsightAudienceView(),
+    val timeline: InsightTimeline = InsightTimeline(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -671,6 +672,47 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of a channel's timeline: order, day dividers, grouping and quoted replies. */
+@Serializable
+data class InsightTimeline(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val limits: Limits = Limits(), val counts: Counts = Counts(), val keys: Keys = Keys(),
+    val order: List<String> = emptyList(), val posted: Posted = Posted(),
+    val keysOf: KeysOf = KeysOf(), val groupedWith: GroupedWith = GroupedWith(),
+    val rows: List<Row> = emptyList(), val line: String = "",
+) {
+    @Serializable
+    data class Limits(val placeKeptMs: Long = 0, val groupWindowMs: Long = 0)
+
+    @Serializable
+    data class Counts(
+        val messages: Long = 0, val approvals: Long = 0, val runs: Long = 0,
+        val rows: Long = 0, val days: Long = 0,
+    )
+
+    @Serializable
+    data class Keys(val grouped: Long = 0, val quoted: Long = 0, val unshown: Long = 0, val pending: Long = 0)
+
+    @Serializable
+    data class Posted(val last: String? = null, val at: Long? = null, val landed: Boolean = false)
+
+    @Serializable
+    data class KeysOf(val plain: String = "", val optimistic: String = "")
+
+    @Serializable
+    data class GroupedWith(val same: Boolean = false, val later: Boolean = false, val other: Boolean = false)
+
+    @Serializable
+    data class Context(val messageId: String = "", val media: String? = null)
+
+    @Serializable
+    data class Row(
+        val kind: String = "", val key: String = "", val iso: String? = null,
+        val message: String? = null, val grouped: Boolean? = null, val context: Context? = null,
+        val approval: String? = null, val run: String? = null,
+    )
+}
 
 /** A host-computed summary of who an agent answers: its audience, who it admits, its DM and its consulting. */
 @Serializable
