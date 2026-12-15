@@ -488,6 +488,82 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightRightHandGroup {
+  key: string
+  channel: string | null
+  items: string[]
+}
+
+export interface InsightRightHandPower {
+  id: string
+  grants: string[]
+}
+
+export interface InsightRightHandMine {
+  kind: string
+  brain: string | null
+  label: string | null
+  ownerId: string | null
+  provider: string | null
+  maker: string | null
+}
+
+export interface InsightRightHand {
+  headline: string
+  tone: string
+  icon: string
+  defaultName: string
+  powers: InsightRightHandPower[]
+  flags: {
+    rightHand: boolean
+    other: boolean
+    joins: boolean[]
+    reaches: boolean[]
+    nameStory: boolean[]
+  }
+  memory: InsightRightHandGroup[]
+  fallback: {
+    key: InsightRoutineWords
+    platform: InsightRoutineWords
+    plan: InsightRoutineWords
+    none: InsightRoutineWords
+    yours: InsightRoutineWords
+    noKey: InsightRoutineWords
+  }
+  mine: {
+    own: InsightRightHandMine | null
+    key: InsightRightHandMine | null
+    platform: InsightRightHandMine | null
+    plan: InsightRightHandMine | null
+    nobody: InsightRightHandMine | null
+    none: null
+  }
+  firstVisit: { never: boolean | null; read: boolean | null; unknown: boolean | null }
+  scene: string[]
+  sceneNone: string[]
+  plan: { leads: boolean; noPay: boolean; notRightHand: boolean }
+  welcomes: { greeting: boolean; other: boolean }
+  teamSetup: { offers: boolean; open: boolean; held: boolean }
+  cards: {
+    connect: string[]
+    connectAfterCard: string[]
+    style: string[]
+    styleWaiting: string[]
+    open: string[]
+  }
+  answered: boolean[]
+  computer: {
+    noHome: string | null
+    server: string | null
+    other: null
+    single: string
+    yours: string
+  }
+  audiences: { owner: string; people: string; everyone: string }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightWorkQuestion {
   text: string
   messageId: string | null
@@ -8581,6 +8657,7 @@ export interface BotInsights {
   computerqueue: InsightComputerQueue
   agentbrain: InsightAgentBrain
   longwork: InsightLongWork
+  righthand: InsightRightHand
   routines: InsightRoutine[]
   usage: {
     used: number

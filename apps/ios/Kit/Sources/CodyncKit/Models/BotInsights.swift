@@ -375,6 +375,7 @@ public struct BotInsights: Decodable, Sendable {
     public let computerqueue: InsightComputerQueue
     public let agentbrain: InsightAgentBrain
     public let longwork: InsightLongWork
+    public let righthand: InsightRightHand
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -885,6 +886,109 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the workspace's right hand: memory groups, your AI, the scene and its greeting's cards.
+public struct InsightRightHand: Decodable, Sendable {
+    public struct Group: Decodable, Sendable {
+        public let key: String
+        public let channel: String?
+        public let items: [String]
+    }
+    public struct Power: Decodable, Sendable {
+        public let id: String
+        public let grants: [String]
+    }
+    public struct Flags: Decodable, Sendable {
+        public let rightHand: Bool
+        public let other: Bool
+        public let joins: [Bool]
+        public let reaches: [Bool]
+        public let nameStory: [Bool]
+    }
+    public struct Fallback: Decodable, Sendable {
+        public let key: InsightRoutineView.Words
+        public let platform: InsightRoutineView.Words
+        public let plan: InsightRoutineView.Words
+        public let none: InsightRoutineView.Words
+        public let yours: InsightRoutineView.Words
+        public let noKey: InsightRoutineView.Words
+    }
+    public struct Mine: Decodable, Sendable {
+        public let kind: String
+        public let brain: String?
+        public let label: String?
+        public let ownerId: String?
+        public let provider: String?
+        public let maker: String?
+    }
+    public struct MineSet: Decodable, Sendable {
+        public let own: Mine?
+        public let key: Mine?
+        public let platform: Mine?
+        public let plan: Mine?
+        public let nobody: Mine?
+        public let none: Mine?
+    }
+    public struct FirstVisit: Decodable, Sendable {
+        public let never: Bool?
+        public let read: Bool?
+        public let unknown: Bool?
+    }
+    public struct PlanFlags: Decodable, Sendable {
+        public let leads: Bool
+        public let noPay: Bool
+        public let notRightHand: Bool
+    }
+    public struct Welcomes: Decodable, Sendable {
+        public let greeting: Bool
+        public let other: Bool
+    }
+    public struct TeamSetup: Decodable, Sendable {
+        public let offers: Bool
+        public let open: Bool
+        public let held: Bool
+    }
+    public struct Cards: Decodable, Sendable {
+        public let connect: [String]
+        public let connectAfterCard: [String]
+        public let style: [String]
+        public let styleWaiting: [String]
+        public let open: [String]
+    }
+    public struct Computer: Decodable, Sendable {
+        public let noHome: String?
+        public let server: String?
+        public let other: String?
+        public let single: String
+        public let yours: String
+    }
+    public struct Audiences: Decodable, Sendable {
+        public let owner: String
+        public let people: String
+        public let everyone: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let defaultName: String
+    public let powers: [Power]
+    public let flags: Flags
+    public let memory: [Group]
+    public let fallback: Fallback
+    public let mine: MineSet
+    public let firstVisit: FirstVisit
+    public let scene: [String]
+    public let sceneNone: [String]
+    public let plan: PlanFlags
+    public let welcomes: Welcomes
+    public let teamSetup: TeamSetup
+    public let cards: Cards
+    public let answered: [Bool]
+    public let computer: Computer
+    public let audiences: Audiences
     public let line: String
     public let summary: [InsightSummaryRow]
 }

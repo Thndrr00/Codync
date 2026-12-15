@@ -1462,6 +1462,15 @@ import com.codync.android.design.*
                 row { ValueRow("Status", longwork.status.two.key) }
                 row { ValueRow("Blocked", longwork.blocked.paused?.key ?: "—") }
             }
+            val righthand = insights.righthand
+            CardSection("Right hand") {
+                row { Text(righthand.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Name", righthand.defaultName) }
+                row { ValueRow("Right hand", if (righthand.flags.rightHand) "yes" else "no") }
+                row { ValueRow("Memory", "${righthand.memory.size} · ${righthand.memory.firstOrNull()?.items?.size ?: 0}") }
+                row { ValueRow("Yours", righthand.mine.own?.kind ?: righthand.mine.key?.kind ?: "—") }
+                row { ValueRow("Cards", righthand.cards.connect.firstOrNull() ?: "—") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

@@ -284,6 +284,7 @@ mod bdots_release_pick;
 mod bdots_reminders;
 mod bdots_reply_policy;
 mod bdots_review;
+mod bdots_right_hand;
 mod bdots_router;
 mod bdots_routine_board;
 mod bdots_routine_view;

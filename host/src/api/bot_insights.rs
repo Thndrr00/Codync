@@ -9065,6 +9065,11 @@ fn long_work_view() -> Value {
     crate::bdots_long_work::view()
 }
 
+/// The workspace's right hand: memory groups, your AI, the scene and its greeting's cards.
+fn right_hand_view() -> Value {
+    crate::bdots_right_hand::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9493,6 +9498,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "computerqueue": computer_queue_view(),
         "agentbrain": agent_brain_view(),
         "longwork": long_work_view(),
+        "righthand": right_hand_view(),
         "description": description,
         "model": model,
         "provider": provider,

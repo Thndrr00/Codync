@@ -706,6 +706,20 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## La mano derecha del espacio de agentes-chat (30 adiciones + UI en 4 clientes)
+
+`bdots_right_hand.rs` añade 18 helpers, 1 constante y 11 tipos adaptados de `lib/right-hand.ts` de **agentes-chat** (Apache
+2.0): la mano derecha del espacio (ADR 0137). Si un agente lo es; su memoria como la agrupa su pestaña Memory («Solo tú»
+primero, luego un grupo por canal donde aprendió); que los selectores de miembros de un canal nunca lo ofrecen, aunque una
+mención lo alcanza en cualquier canal (nunca en un DM); con qué piensa el DM de la persona mientras no tiene IA propia (la
+clave del espacio, su plan donde le sirve, o que no); «tu IA» como un estado (su plan propio o uno compartido, la clave del
+espacio, el plan del espacio o nada); si es su primera visita a su DM; los agentes que muestra una escena (la mano derecha
+segunda en la fila); si la historia de su nombre sigue en pie; si su tarjeta de primer arranque lidera con el plan; si su
+saludo ofrece reconstruir el equipo; y las tarjetas bajo su saludo (conectar IA, cómo le hablan los agentes). También si un
+equipo respondió a la persona, por qué no tiene computadora, qué dice su fila de computadora, qué audiencias nombra un
+selector y qué solo hace ella. Las palabras reutilizan `bdots_routine_view::Words`. El endpoint `botInsights` añade el campo
+`righthand`; la sección «Right hand» se muestra en los cuatro clientes.
+
 ## Trabajo largo de agentes-chat (28 adiciones + UI en 4 clientes)
 
 `bdots_long_work.rs` añade 17 helpers y 11 tipos adaptados de `lib/long-work.ts` de **agentes-chat** (Apache 2.0): el

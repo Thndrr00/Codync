@@ -378,6 +378,7 @@ data class BotInsights(
     val computerqueue: InsightComputerQueue = InsightComputerQueue(),
     val agentbrain: InsightAgentBrain = InsightAgentBrain(),
     val longwork: InsightLongWork = InsightLongWork(),
+    val righthand: InsightRightHand = InsightRightHand(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -667,6 +668,84 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the workspace's right hand: memory groups, your AI, the scene and its greeting's cards. */
+@Serializable
+data class InsightRightHand(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val defaultName: String = "", val powers: List<Power> = emptyList(), val flags: Flags = Flags(),
+    val memory: List<Group> = emptyList(), val fallback: Fallback = Fallback(),
+    val mine: MineSet = MineSet(), val firstVisit: FirstVisit = FirstVisit(),
+    val scene: List<String> = emptyList(), val sceneNone: List<String> = emptyList(),
+    val plan: PlanFlags = PlanFlags(), val welcomes: Welcomes = Welcomes(),
+    val teamSetup: TeamSetup = TeamSetup(), val cards: Cards = Cards(),
+    val answered: List<Boolean> = emptyList(), val computer: Computer = Computer(),
+    val audiences: Audiences = Audiences(), val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Group(val key: String = "", val channel: String? = null, val items: List<String> = emptyList())
+
+    @Serializable
+    data class Power(val id: String = "", val grants: List<String> = emptyList())
+
+    @Serializable
+    data class Flags(
+        val rightHand: Boolean = false, val other: Boolean = false,
+        val joins: List<Boolean> = emptyList(), val reaches: List<Boolean> = emptyList(),
+        val nameStory: List<Boolean> = emptyList(),
+    )
+
+    @Serializable
+    data class Fallback(
+        val key: InsightRoutineView.Words = InsightRoutineView.Words(),
+        val platform: InsightRoutineView.Words = InsightRoutineView.Words(),
+        val plan: InsightRoutineView.Words = InsightRoutineView.Words(),
+        val none: InsightRoutineView.Words = InsightRoutineView.Words(),
+        val yours: InsightRoutineView.Words = InsightRoutineView.Words(),
+        val noKey: InsightRoutineView.Words = InsightRoutineView.Words(),
+    )
+
+    @Serializable
+    data class Mine(
+        val kind: String = "", val brain: String? = null, val label: String? = null,
+        val ownerId: String? = null, val provider: String? = null, val maker: String? = null,
+    )
+
+    @Serializable
+    data class MineSet(
+        val own: Mine? = null, val key: Mine? = null, val platform: Mine? = null,
+        val plan: Mine? = null, val nobody: Mine? = null, val none: Mine? = null,
+    )
+
+    @Serializable
+    data class FirstVisit(val never: Boolean? = null, val read: Boolean? = null, val unknown: Boolean? = null)
+
+    @Serializable
+    data class PlanFlags(val leads: Boolean = false, val noPay: Boolean = false, val notRightHand: Boolean = false)
+
+    @Serializable
+    data class Welcomes(val greeting: Boolean = false, val other: Boolean = false)
+
+    @Serializable
+    data class TeamSetup(val offers: Boolean = false, val open: Boolean = false, val held: Boolean = false)
+
+    @Serializable
+    data class Cards(
+        val connect: List<String> = emptyList(), val connectAfterCard: List<String> = emptyList(),
+        val style: List<String> = emptyList(), val styleWaiting: List<String> = emptyList(),
+        val open: List<String> = emptyList(),
+    )
+
+    @Serializable
+    data class Computer(
+        val noHome: String? = null, val server: String? = null, val other: String? = null,
+        val single: String = "", val yours: String = "",
+    )
+
+    @Serializable
+    data class Audiences(val owner: String = "", val people: String = "", val everyone: String = "")
+}
 
 /** A host-computed summary of long work as every app draws it: lines, handed lines, statuses and ends. */
 @Serializable
