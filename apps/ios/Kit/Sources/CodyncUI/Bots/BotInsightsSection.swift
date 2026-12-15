@@ -734,6 +734,10 @@ struct BotInsightsSection: View {
                     Text(righthand.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Name")): \(righthand.defaultName) · \(L10n.tr("Right hand")) \(righthand.flags.rightHand ? "yes" : "no") · \(L10n.tr("Memory")) \(righthand.memory.count) / \(righthand.memory.first?.items.count ?? 0)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Yours")): \(righthand.mine.own?.kind ?? righthand.mine.key?.kind ?? "—") · \(L10n.tr("Cards")) \(righthand.cards.connect.first ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let onboarding = insights.onboarding
+                    Text(onboarding.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Presets")): \(onboarding.presets.map(\.id).joined(separator: ", ")) · \(L10n.tr("Step")) \(onboarding.rail.area.at) / \(onboarding.rail.celebrate.at)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Count")): \(onboarding.count.agent?.map { String($0) }.joined(separator: " / ") ?? "—") · \(L10n.tr("Phone")) \(onboarding.phone.open.at) · \(L10n.tr("Landing")) \(onboarding.landing.skipped)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

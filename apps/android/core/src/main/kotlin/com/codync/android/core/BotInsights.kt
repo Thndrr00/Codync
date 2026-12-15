@@ -379,6 +379,7 @@ data class BotInsights(
     val agentbrain: InsightAgentBrain = InsightAgentBrain(),
     val longwork: InsightLongWork = InsightLongWork(),
     val righthand: InsightRightHand = InsightRightHand(),
+    val onboarding: InsightOnboarding = InsightOnboarding(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -668,6 +669,71 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of a new workspace's onboarding: presets, steps, the rail and the phone's. */
+@Serializable
+data class InsightOnboarding(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val presets: List<Preset> = emptyList(), val steps: List<Step> = emptyList(),
+    val index: Index = Index(), val count: Counts = Counts(), val rail: Rail = Rail(),
+    val phone: Phones = Phones(), val first: First = First(), val landing: Landing = Landing(),
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Preset(
+        val id: String = "", val color: String = "", val eyes: String = "", val accessory: String = "",
+        val role: String? = null, val nameKey: String = "", val roleKey: String = "",
+        val instructionsKey: String = "",
+    )
+
+    @Serializable
+    data class Step(val id: String = "", val optional: Boolean = false)
+
+    @Serializable
+    data class Index(
+        val workspace: Long? = null, val agents: Long? = null, val ai: Long? = null,
+        val unknown: Long? = null, val optional: Boolean? = null,
+    )
+
+    @Serializable
+    data class Counts(
+        val who: List<Long>? = null, val name: List<Long>? = null, val agent: List<Long>? = null,
+        val plan: List<Long>? = null, val ai: List<Long>? = null,
+    )
+
+    @Serializable
+    data class RailState(
+        val steps: List<String> = emptyList(), val at: String = "", val reached: Long = 0,
+        val step: String = "", val waitsForPlan: Boolean = false, val hasPlanStep: Boolean = false,
+        val planLater: Boolean = false, val thinks: Boolean = false, val aiLater: Boolean = false,
+    )
+
+    @Serializable
+    data class Rail(
+        val area: RailState = RailState(), val agent: RailState = RailState(), val plan: RailState = RailState(),
+        val ai: RailState = RailState(), val celebrate: RailState = RailState(),
+        val picked: RailState = RailState(), val armed: RailState = RailState(),
+        val planLater: RailState = RailState(), val custom: RailState = RailState(),
+    )
+
+    @Serializable
+    data class PhoneRail(val steps: List<String> = emptyList(), val at: String = "")
+
+    @Serializable
+    data class Phones(
+        val name: PhoneRail = PhoneRail(), val business: PhoneRail = PhoneRail(),
+        val team: PhoneRail = PhoneRail(), val plan: PhoneRail = PhoneRail(),
+        val open: PhoneRail = PhoneRail(), val personal: PhoneRail = PhoneRail(),
+    )
+
+    @Serializable
+    data class First(val routine: String? = null, val role: String? = null, val none: String? = null)
+
+    @Serializable
+    data class Landing(
+        val paid: String = "", val done: String = "", val skipped: String = "", val personal: String = "",
+    )
+}
 
 /** A host-computed summary of the workspace's right hand: memory groups, your AI, the scene and its greeting's cards. */
 @Serializable

@@ -706,6 +706,17 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Onboarding del espacio de agentes-chat (23 adiciones + UI en 4 clientes)
+
+`bdots_onboarding.rs` añade 13 helpers, 3 constantes y 7 tipos adaptados de `lib/onboarding.ts` de **agentes-chat** (Apache
+2.0): el onboarding de un espacio nuevo. Los agentes prefabricados que se ofrecen, sus looks, roles y las palabras con las
+que empiezan; los pasos guardados del onboarding y el paso que nombran; los pasos del onboarding web (el trabajo, su primer
+agente, el plan donde el servidor tiene facturación, la IA y la foto), el paso que alcanzan sus datos y el que se muestra
+(uno al que la persona volvió mientras siga respondido); «paso N de M»; el onboarding propio del teléfono (nombre, negocio,
+equipo, plan); qué hace primero un agente; y dónde abre el espacio al terminar. El plan que un espacio espera reutiliza el
+standing y el hold de `bdots_billing_plans`. El endpoint `botInsights` añade el campo `onboarding`; la sección «Onboarding»
+se muestra en los cuatro clientes.
+
 ## La mano derecha del espacio de agentes-chat (30 adiciones + UI en 4 clientes)
 
 `bdots_right_hand.rs` añade 18 helpers, 1 constante y 11 tipos adaptados de `lib/right-hand.ts` de **agentes-chat** (Apache

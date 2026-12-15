@@ -376,6 +376,7 @@ public struct BotInsights: Decodable, Sendable {
     public let agentbrain: InsightAgentBrain
     public let longwork: InsightLongWork
     public let righthand: InsightRightHand
+    public let onboarding: InsightOnboarding
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -886,6 +887,96 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of a new workspace's onboarding: presets, steps, the rail and the phone's.
+public struct InsightOnboarding: Decodable, Sendable {
+    public struct Preset: Decodable, Sendable {
+        public let id: String
+        public let color: String
+        public let eyes: String
+        public let accessory: String
+        public let role: String?
+        public let nameKey: String
+        public let roleKey: String
+        public let instructionsKey: String
+    }
+    public struct Step: Decodable, Sendable {
+        public let id: String
+        public let optional: Bool
+    }
+    public struct Index: Decodable, Sendable {
+        public let workspace: Int?
+        public let agents: Int?
+        public let ai: Int?
+        public let unknown: Int?
+        public let optional: Bool?
+    }
+    public struct Counts: Decodable, Sendable {
+        public let who: [Int]?
+        public let name: [Int]?
+        public let agent: [Int]?
+        public let plan: [Int]?
+        public let ai: [Int]?
+    }
+    public struct RailState: Decodable, Sendable {
+        public let steps: [String]
+        public let at: String
+        public let reached: Int
+        public let step: String
+        public let waitsForPlan: Bool
+        public let hasPlanStep: Bool
+        public let planLater: Bool
+        public let thinks: Bool
+        public let aiLater: Bool
+    }
+    public struct Rail: Decodable, Sendable {
+        public let area: RailState
+        public let agent: RailState
+        public let plan: RailState
+        public let ai: RailState
+        public let celebrate: RailState
+        public let picked: RailState
+        public let armed: RailState
+        public let planLater: RailState
+        public let custom: RailState
+    }
+    public struct PhoneRail: Decodable, Sendable {
+        public let steps: [String]
+        public let at: String
+    }
+    public struct Phones: Decodable, Sendable {
+        public let name: PhoneRail
+        public let business: PhoneRail
+        public let team: PhoneRail
+        public let plan: PhoneRail
+        public let open: PhoneRail
+        public let personal: PhoneRail
+    }
+    public struct First: Decodable, Sendable {
+        public let routine: String?
+        public let role: String?
+        public let none: String?
+    }
+    public struct Landing: Decodable, Sendable {
+        public let paid: String
+        public let done: String
+        public let skipped: String
+        public let personal: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let presets: [Preset]
+    public let steps: [Step]
+    public let index: Index
+    public let count: Counts
+    public let rail: Rail
+    public let phone: Phones
+    public let first: First
+    public let landing: Landing
     public let line: String
     public let summary: [InsightSummaryRow]
 }

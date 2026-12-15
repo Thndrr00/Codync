@@ -488,6 +488,84 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightOnboardingPreset {
+  id: string
+  color: string
+  eyes: string
+  accessory: string
+  role: string | null
+  nameKey: string
+  roleKey: string
+  instructionsKey: string
+}
+
+export interface InsightOnboardingStep {
+  id: string
+  optional: boolean
+}
+
+export interface InsightRailState {
+  steps: string[]
+  at: string
+  reached: number
+  step: string
+  waitsForPlan: boolean
+  hasPlanStep: boolean
+  planLater: boolean
+  thinks: boolean
+  aiLater: boolean
+}
+
+export interface InsightPhoneRail {
+  steps: string[]
+  at: string
+}
+
+export interface InsightOnboarding {
+  headline: string
+  tone: string
+  icon: string
+  presets: InsightOnboardingPreset[]
+  steps: InsightOnboardingStep[]
+  index: {
+    workspace: number | null
+    agents: number | null
+    ai: number | null
+    unknown: null
+    optional: boolean | null
+  }
+  count: {
+    who: [number, number] | null
+    name: [number, number] | null
+    agent: [number, number] | null
+    plan: [number, number] | null
+    ai: [number, number] | null
+  }
+  rail: {
+    area: InsightRailState
+    agent: InsightRailState
+    plan: InsightRailState
+    ai: InsightRailState
+    celebrate: InsightRailState
+    picked: InsightRailState
+    armed: InsightRailState
+    planLater: InsightRailState
+    custom: InsightRailState
+  }
+  phone: {
+    name: InsightPhoneRail
+    business: InsightPhoneRail
+    team: InsightPhoneRail
+    plan: InsightPhoneRail
+    open: InsightPhoneRail
+    personal: InsightPhoneRail
+  }
+  first: { routine: string | null; role: string | null; none: null }
+  landing: { paid: string; done: string; skipped: string; personal: string }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightRightHandGroup {
   key: string
   channel: string | null
@@ -8658,6 +8736,7 @@ export interface BotInsights {
   agentbrain: InsightAgentBrain
   longwork: InsightLongWork
   righthand: InsightRightHand
+  onboarding: InsightOnboarding
   routines: InsightRoutine[]
   usage: {
     used: number

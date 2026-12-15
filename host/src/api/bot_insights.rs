@@ -9070,6 +9070,11 @@ fn right_hand_view() -> Value {
     crate::bdots_right_hand::view()
 }
 
+/// A new workspace's onboarding: presets, steps, the rail and the phone's.
+fn onboarding_view() -> Value {
+    crate::bdots_onboarding::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9499,6 +9504,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "agentbrain": agent_brain_view(),
         "longwork": long_work_view(),
         "righthand": right_hand_view(),
+        "onboarding": onboarding_view(),
         "description": description,
         "model": model,
         "provider": provider,

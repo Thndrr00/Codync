@@ -1471,6 +1471,15 @@ import com.codync.android.design.*
                 row { ValueRow("Yours", righthand.mine.own?.kind ?: righthand.mine.key?.kind ?: "—") }
                 row { ValueRow("Cards", righthand.cards.connect.firstOrNull() ?: "—") }
             }
+            val onboarding = insights.onboarding
+            CardSection("Onboarding") {
+                row { Text(onboarding.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Presets", onboarding.presets.joinToString(", ") { it.id }) }
+                row { ValueRow("Step", "${onboarding.rail.area.at} · ${onboarding.rail.celebrate.at}") }
+                row { ValueRow("Count", onboarding.count.agent?.joinToString(" / ") ?: "—") }
+                row { ValueRow("Phone", onboarding.phone.open.at) }
+                row { ValueRow("Landing", onboarding.landing.skipped) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }
