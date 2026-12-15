@@ -383,6 +383,7 @@ data class BotInsights(
     val rolesmatrix: InsightRolesMatrix = InsightRolesMatrix(),
     val audience: InsightAudienceView = InsightAudienceView(),
     val timeline: InsightTimeline = InsightTimeline(),
+    val threadranges: InsightThreadRanges = InsightThreadRanges(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -672,6 +673,52 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of a thread made from a range: the suggestion, the selection, and what the channel hides. */
+@Serializable
+data class InsightThreadRanges(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val limits: Limits = Limits(), val suggested: Suggested? = null,
+    val title: String = "", val span: String = "", val spanDays: String = "",
+    val selection: Selection = Selection(), val picked: Chosen = Chosen(),
+    val moved: Chosen = Chosen(), val stepped: Chosen = Chosen(),
+    val runs: Runs = Runs(), val hidden: List<String> = emptyList(),
+    val threads: Threads = Threads(), val context: Chosen? = null,
+    val start: Start = Start(), val line: String = "",
+) {
+    @Serializable
+    data class Limits(val gapMs: Long = 0, val max: Long = 0)
+
+    @Serializable
+    data class Suggested(val first: String = "", val last: String = "", val ids: List<String> = emptyList())
+
+    @Serializable
+    data class Selection(
+        val ia: Long = 0, val ib: Long = 0, val count: Long = 0,
+        val from: String? = null, val to: String? = null,
+        val range: List<String> = emptyList(), val included: List<String> = emptyList(),
+        val left: List<String> = emptyList(),
+    )
+
+    @Serializable
+    data class Chosen(val a: String = "", val b: String = "", val excluded: List<String> = emptyList())
+
+    @Serializable
+    data class Runs(val heads: List<Run> = emptyList(), val hidden: List<String> = emptyList()) {
+        @Serializable
+        data class Run(val head: String = "", val rows: List<String> = emptyList())
+    }
+
+    @Serializable
+    data class Threads(
+        val chips: List<String> = emptyList(), val counts: List<Long> = emptyList(),
+        val anchors: List<String?> = emptyList(), val conversations: List<Boolean> = emptyList(),
+        val work: Long = 0, val byItself: List<Boolean> = emptyList(),
+    )
+
+    @Serializable
+    data class Start(val title: String = "", val first: String = "", val last: String = "", val count: Long = 0)
+}
 
 /** A host-computed summary of a channel's timeline: order, day dividers, grouping and quoted replies. */
 @Serializable

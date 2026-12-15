@@ -9090,6 +9090,11 @@ fn timeline_view() -> Value {
     crate::bdots_timeline::view()
 }
 
+/// A thread made from a range: the suggestion, the selection, and what the channel hides.
+fn thread_ranges_view() -> Value {
+    crate::bdots_threads::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9523,6 +9528,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "rolesmatrix": roles_matrix_view(),
         "audience": audience_view(),
         "timeline": timeline_view(),
+        "threadranges": thread_ranges_view(),
         "description": description,
         "model": model,
         "provider": provider,

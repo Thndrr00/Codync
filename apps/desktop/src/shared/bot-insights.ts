@@ -505,6 +505,49 @@ export interface InsightRoleHolders {
   roles: InsightRoleHolder[]
 }
 
+export interface InsightRangeSelection {
+  a: string
+  b: string
+  excluded: string[]
+}
+
+export interface InsightThreadRanges {
+  headline: string
+  tone: string
+  icon: string
+  limits: { gapMs: number; max: number }
+  suggested: { first: string; last: string; ids: string[] } | null
+  title: string
+  span: string
+  spanDays: string
+  selection: {
+    ia: number
+    ib: number
+    count: number
+    from: string | null
+    to: string | null
+    range: string[]
+    included: string[]
+    left: string[]
+  }
+  picked: InsightRangeSelection
+  moved: InsightRangeSelection
+  stepped: InsightRangeSelection
+  runs: { heads: { head: string; rows: string[] }[]; hidden: string[] }
+  hidden: string[]
+  threads: {
+    chips: string[]
+    counts: number[]
+    anchors: (string | null)[]
+    conversations: boolean[]
+    work: number
+    byItself: boolean[]
+  }
+  context: InsightRangeSelection | null
+  start: { title: string; first: string; last: string; count: number }
+  line: string
+}
+
 export interface InsightTimelineContext {
   messageId: string
   media: string | null
@@ -8910,6 +8953,7 @@ export interface BotInsights {
   rolesmatrix: InsightRolesMatrix
   audience: InsightAudienceView
   timeline: InsightTimeline
+  threadranges: InsightThreadRanges
   routines: InsightRoutine[]
   usage: {
     used: number

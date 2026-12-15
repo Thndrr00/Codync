@@ -706,6 +706,21 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Hilos desde un rango de agentes-chat (29 adiciones + UI en 4 clientes)
+
+`bdots_threads.rs` añade 19 helpers, 2 constantes y 8 tipos adaptados de `lib/threads.ts` de **agentes-chat** (Apache 2.0):
+un hilo hecho desde un rango y lo que el canal muestra de sus hilos (ADR 0029). El rango del que nació un hilo (cuando
+`meta.threadStart` lo dice); qué puede contener un rango (mensajes de primer nivel ya guardados); el rango que sugiere
+«crear un hilo desde aquí» (hacia adelante, sin pausa mayor de quince minutos, hasta cincuenta); el lapso de un rango
+(«10:02–10:31», con cada fecha si cruza días); el nombre de un hilo (su título, o su raíz en palabras llanas); la selección
+de «ajustar el trecho» (inicio, fin y lo que queda fuera) con sus datos (índices, filas, cuántos, desde y hasta); un toque
+en una fila (antes mueve el inicio, después el fin, dentro alterna la fila); un borde arrastrado (nunca cruza el otro); una
+flecha sobre un borde; los tramos en que se colapsan las filas excluidas; la selección de la que parte el contexto de un
+hilo; lo que el canal oculta por los hilos; un hilo cerrado solo; la pastilla que muestra; cuántos mensajes tiene; dónde se
+abre; el mensaje en que se abre su conversación; y si aún queda trabajo en él. Reutiliza `bdots_timeline::created_ms`,
+`bdots_timeline::date_of` y `bdots_markdown::plain_line`. El endpoint `botInsights` añade el campo `threadranges`; la
+sección «Hilos» se muestra en los cuatro clientes.
+
 ## Línea de tiempo de agentes-chat (29 adiciones + UI en 4 clientes)
 
 `bdots_timeline.rs` añade 20 helpers, 2 constantes y 7 tipos adaptados de `lib/timeline.ts` de **agentes-chat** (Apache 2.0):

@@ -1727,6 +1727,16 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let threadranges = &data["threadranges"];
+    if threadranges.is_object() {
+        line(buf, &mut y, tr("Threads").into_owned(), t.bold.patch(t.panel));
+        let line_text = threadranges["line"].as_str().unwrap_or("");
+        let chips = threadranges["threads"]["chips"].as_array().map_or(0, Vec::len);
+        let work = threadranges["threads"]["work"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{line_text} - {chips} chips - {work} working"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

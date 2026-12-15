@@ -380,6 +380,7 @@ public struct BotInsights: Decodable, Sendable {
     public let rolesmatrix: InsightRolesMatrix
     public let audience: InsightAudienceView
     public let timeline: InsightTimeline
+    public let threadranges: InsightThreadRanges
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -892,6 +893,74 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let ticket: Ticket?
     public let line: String
     public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of a thread made from a range: the suggestion, the selection, and what the channel hides.
+public struct InsightThreadRanges: Decodable, Sendable {
+    public struct Limits: Decodable, Sendable {
+        public let gapMs: Int
+        public let max: Int
+    }
+    public struct Suggested: Decodable, Sendable {
+        public let first: String
+        public let last: String
+        public let ids: [String]
+    }
+    public struct Selection: Decodable, Sendable {
+        public let ia: Int
+        public let ib: Int
+        public let count: Int
+        public let from: String?
+        public let to: String?
+        public let range: [String]
+        public let included: [String]
+        public let left: [String]
+    }
+    public struct Chosen: Decodable, Sendable {
+        public let a: String
+        public let b: String
+        public let excluded: [String]
+    }
+    public struct Runs: Decodable, Sendable {
+        public struct Run: Decodable, Sendable {
+            public let head: String
+            public let rows: [String]
+        }
+        public let heads: [Run]
+        public let hidden: [String]
+    }
+    public struct Threads: Decodable, Sendable {
+        public let chips: [String]
+        public let counts: [Int]
+        public let anchors: [String?]
+        public let conversations: [Bool]
+        public let work: Int
+        public let byItself: [Bool]
+    }
+    public struct Start: Decodable, Sendable {
+        public let title: String
+        public let first: String
+        public let last: String
+        public let count: Int
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let limits: Limits
+    public let suggested: Suggested?
+    public let title: String
+    public let span: String
+    public let spanDays: String
+    public let selection: Selection
+    public let picked: Chosen
+    public let moved: Chosen
+    public let stepped: Chosen
+    public let runs: Runs
+    public let hidden: [String]
+    public let threads: Threads
+    public let context: Chosen?
+    public let start: Start
+    public let line: String
 }
 
 /// A host-computed summary of a channel's timeline: order, day dividers, grouping and quoted replies.

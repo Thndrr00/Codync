@@ -1507,6 +1507,16 @@ import com.codync.android.design.*
                 row { ValueRow("Last", timeline.posted.last ?: "—") }
                 row { ValueRow("Order", timeline.order.joinToString(", ").ifEmpty { "—" }) }
             }
+            val threadranges = insights.threadranges
+            CardSection("Threads") {
+                row { Text(threadranges.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Suggestion", threadranges.suggested?.let { "${it.first} → ${it.last}" } ?: "—") }
+                row { ValueRow("Span", threadranges.span) }
+                row { ValueRow("Selected", "${threadranges.selection.count} · ${threadranges.selection.left.size} left") }
+                row { ValueRow("Hidden", threadranges.hidden.size.toString()) }
+                row { ValueRow("Chips", threadranges.threads.chips.joinToString(", ")) }
+                row { ValueRow("Work", "${threadranges.threads.work} · ${threadranges.title}") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

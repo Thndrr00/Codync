@@ -750,6 +750,10 @@ struct BotInsightsSection: View {
                     Text(timeline.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Rows")): \(timeline.counts.rows) · \(L10n.tr("Days")) \(timeline.counts.days) · \(L10n.tr("Grouped")) \(timeline.keys.grouped) · \(L10n.tr("Quoted")) \(timeline.keys.quoted)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Pending")): \(timeline.keys.pending) · \(L10n.tr("Last")) \(timeline.posted.last ?? "—") · \(L10n.tr("Order")) \(timeline.order.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let threadranges = insights.threadranges
+                    Text(threadranges.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Suggestion")): \(threadranges.suggested.map { "\($0.first) → \($0.last)" } ?? "—") · \(threadranges.span) · \(L10n.tr("Work")) \(threadranges.threads.work)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Selected")): \(threadranges.selection.count) · \(L10n.tr("Hidden")) \(threadranges.hidden.count) · \(threadranges.threads.chips.joined(separator: ", ")) · \(threadranges.title)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

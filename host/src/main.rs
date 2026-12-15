@@ -338,6 +338,7 @@ mod bdots_team_lines;
 mod bdots_telegram;
 mod bdots_text;
 mod bdots_textfmt;
+mod bdots_threads;
 mod bdots_ticker;
 mod bdots_timeline;
 mod bdots_timezone;
