@@ -722,6 +722,10 @@ struct BotInsightsSection: View {
                     Text(computerqueue.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Working")): \(computerqueue.queue.working) · \(computerqueue.queue.waiting) · \(L10n.tr("Purpose")) \(computerqueue.purpose.you.key)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Left")): \(computerqueue.left.left?.key ?? "—") · \(L10n.tr("All started")) \(computerqueue.allStarted.map { String($0) } ?? "—") · \(L10n.tr("Fan")) \(computerqueue.fan.out.map { String($0.called) } ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let agentbrain = insights.agentbrain
+                    Text(agentbrain.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Default")): \(agentbrain.defaultAutonomy) · \(L10n.tr("Setup")) \(agentbrain.setup.computer?.model ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Now")): \(agentbrain.results.outcome.done) · \(agentbrain.results.outcome.missed) · \(L10n.tr("Start")) \(agentbrain.start.computer?.computer ?? "—") · \(agentbrain.facts.list.count)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

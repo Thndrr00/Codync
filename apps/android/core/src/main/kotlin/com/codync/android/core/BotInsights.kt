@@ -376,6 +376,7 @@ data class BotInsights(
     val routineview: InsightRoutineView = InsightRoutineView(),
     val deletion: InsightDeletion = InsightDeletion(),
     val computerqueue: InsightComputerQueue = InsightComputerQueue(),
+    val agentbrain: InsightAgentBrain = InsightAgentBrain(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -665,6 +666,100 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of an agent's "who thinks" and autonomy, its setup results, and a private agent's facts. */
+@Serializable
+data class InsightAgentBrain(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val defaultAutonomy: String = "", val setup: SetupSet = SetupSet(),
+    val results: Results = Results(), val autonomy: Autonomy = Autonomy(),
+    val start: Starts = Starts(), val facts: Facts = Facts(), val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Setup(
+        val brain: String = "", val machineId: String = "", val account: String? = null,
+        val model: String? = null, val effort: String? = null, val speed: String? = null,
+        val contextTokens: Long? = null, val onlyOwner: Boolean = false, val autonomy: String? = null,
+    )
+
+    @Serializable
+    data class StartAccount(
+        val id: String = "", val kind: String = "", val label: String = "", val named: Boolean = false,
+        val email: String? = null, val plan: String? = null, val mine: Boolean = false,
+        val keyHint: String? = null, val provider: String = "",
+    )
+
+    @Serializable
+    data class StartInput(
+        val brain: String = "", val account: String? = null, val model: String? = null,
+        val effort: String? = null, val contextTokens: Long? = null,
+    )
+
+    @Serializable
+    data class Start(
+        val brain: String = "", val model: String? = null, val key: String? = null,
+        val contextTokens: Long? = null, val machineId: String? = null, val computer: String? = null,
+        val account: StartAccount? = null, val input: StartInput? = null, val autonomy: String? = null,
+    )
+
+    @Serializable
+    data class Fact(val key: String = "", val text: String? = null, val keyValue: String? = null)
+
+    @Serializable
+    data class Outcome(val done: Long = 0, val autonomyOnly: Long = 0, val missed: Long = 0)
+
+    @Serializable
+    data class WordsSet(
+        val same: InsightRoutineView.Words = InsightRoutineView.Words(),
+        val now: InsightRoutineView.Words = InsightRoutineView.Words(),
+        val keeps: InsightRoutineView.Words = InsightRoutineView.Words(),
+        val keepsOwn: InsightRoutineView.Words = InsightRoutineView.Words(),
+        val notAllowed: InsightRoutineView.Words = InsightRoutineView.Words(),
+        val notAllowedNobody: InsightRoutineView.Words = InsightRoutineView.Words(),
+        val admins: InsightRoutineView.Words = InsightRoutineView.Words(),
+        val ownerOf: InsightRoutineView.Words = InsightRoutineView.Words(),
+        val single: InsightRoutineView.Words = InsightRoutineView.Words(),
+        val otherComputer: InsightRoutineView.Words = InsightRoutineView.Words(),
+        val missing: InsightRoutineView.Words = InsightRoutineView.Words(),
+        val failed: InsightRoutineView.Words = InsightRoutineView.Words(),
+    )
+
+    @Serializable
+    data class Results(
+        val changes: List<Boolean> = emptyList(), val sorted: List<String> = emptyList(),
+        val takers: List<String> = emptyList(), val outcome: Outcome = Outcome(),
+        val words: WordsSet = WordsSet(),
+    )
+
+    @Serializable
+    data class Autonomy(val name: String = "", val words: InsightRoutineView.Words = InsightRoutineView.Words())
+
+    @Serializable
+    data class SetupSet(val computer: Setup? = null, val noSpeed: Setup? = null, val model: Setup? = null)
+
+    @Serializable
+    data class Starts(
+        val model: Start? = null, val computer: Start? = null,
+        val notOwner: Start? = null, val noRoom: Start? = null,
+    )
+
+    @Serializable
+    data class Created(val named: String = "", val anonymous: String = "")
+
+    @Serializable
+    data class Locked(
+        val owner: InsightRoutineView.Words = InsightRoutineView.Words(),
+        val nobody: InsightRoutineView.Words = InsightRoutineView.Words(),
+    )
+
+    @Serializable
+    data class Facts(
+        val sees: List<Boolean> = emptyList(), val title: String = "",
+        val list: List<Fact> = emptyList(), val quiet: List<Fact> = emptyList(),
+        val created: Created = Created(), val locked: Locked = Locked(),
+    )
+}
 
 /** A host-computed summary of a shared computer's line: estimates, rows, purposes, waits and the fan-out strip. */
 @Serializable

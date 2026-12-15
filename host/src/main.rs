@@ -19,6 +19,7 @@ mod bdots_activity;
 mod bdots_advice;
 mod bdots_agent;
 mod bdots_agent_backdrop;
+mod bdots_agent_brain;
 mod bdots_agent_cursor;
 mod bdots_agent_edit;
 mod bdots_agent_input;

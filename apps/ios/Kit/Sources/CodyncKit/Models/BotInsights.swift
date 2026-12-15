@@ -373,6 +373,7 @@ public struct BotInsights: Decodable, Sendable {
     public let routineview: InsightRoutineView
     public let deletion: InsightDeletion
     public let computerqueue: InsightComputerQueue
+    public let agentbrain: InsightAgentBrain
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -883,6 +884,123 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of an agent's "who thinks" and autonomy, its setup results, and a private agent's facts.
+public struct InsightAgentBrain: Decodable, Sendable {
+    public struct Setup: Decodable, Sendable {
+        public let brain: String
+        public let machineId: String
+        public let account: String?
+        public let model: String?
+        public let effort: String?
+        public let speed: String?
+        public let contextTokens: Int?
+        public let onlyOwner: Bool
+        public let autonomy: String?
+    }
+    public struct StartAccount: Decodable, Sendable {
+        public let id: String
+        public let kind: String
+        public let label: String
+        public let named: Bool
+        public let email: String?
+        public let plan: String?
+        public let mine: Bool
+        public let keyHint: String?
+        public let provider: String
+    }
+    public struct StartInput: Decodable, Sendable {
+        public let brain: String
+        public let account: String?
+        public let model: String?
+        public let effort: String?
+        public let contextTokens: Int?
+    }
+    public struct Start: Decodable, Sendable {
+        public let brain: String
+        public let model: String?
+        public let key: String?
+        public let contextTokens: Int?
+        public let machineId: String?
+        public let computer: String?
+        public let account: StartAccount?
+        public let input: StartInput?
+        public let autonomy: String?
+    }
+    public struct Fact: Decodable, Sendable {
+        public let key: String
+        public let text: String?
+        public let keyValue: String?
+    }
+    public struct Outcome: Decodable, Sendable {
+        public let done: Int
+        public let autonomyOnly: Int
+        public let missed: Int
+    }
+    public struct WordsSet: Decodable, Sendable {
+        public let same: InsightRoutineView.Words
+        public let now: InsightRoutineView.Words
+        public let keeps: InsightRoutineView.Words
+        public let keepsOwn: InsightRoutineView.Words
+        public let notAllowed: InsightRoutineView.Words
+        public let notAllowedNobody: InsightRoutineView.Words
+        public let admins: InsightRoutineView.Words
+        public let ownerOf: InsightRoutineView.Words
+        public let single: InsightRoutineView.Words
+        public let otherComputer: InsightRoutineView.Words
+        public let missing: InsightRoutineView.Words
+        public let failed: InsightRoutineView.Words
+    }
+    public struct Results: Decodable, Sendable {
+        public let changes: [Bool]
+        public let sorted: [String]
+        public let takers: [String]
+        public let outcome: Outcome
+        public let words: WordsSet
+    }
+    public struct Autonomy: Decodable, Sendable {
+        public let name: String
+        public let words: InsightRoutineView.Words
+    }
+    public struct SetupSet: Decodable, Sendable {
+        public let computer: Setup?
+        public let noSpeed: Setup?
+        public let model: Setup?
+    }
+    public struct Starts: Decodable, Sendable {
+        public let model: Start?
+        public let computer: Start?
+        public let notOwner: Start?
+        public let noRoom: Start?
+    }
+    public struct Created: Decodable, Sendable {
+        public let named: String
+        public let anonymous: String
+    }
+    public struct Locked: Decodable, Sendable {
+        public let owner: InsightRoutineView.Words
+        public let nobody: InsightRoutineView.Words
+    }
+    public struct Facts: Decodable, Sendable {
+        public let sees: [Bool]
+        public let title: String
+        public let list: [Fact]
+        public let quiet: [Fact]
+        public let created: Created
+        public let locked: Locked
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let defaultAutonomy: String
+    public let setup: SetupSet
+    public let results: Results
+    public let autonomy: Autonomy
+    public let start: Starts
+    public let facts: Facts
     public let line: String
     public let summary: [InsightSummaryRow]
 }

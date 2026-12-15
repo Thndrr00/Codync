@@ -1444,6 +1444,15 @@ import com.codync.android.design.*
                 row { ValueRow("All started", computerqueue.allStarted?.let { "$it min" } ?: "—") }
                 row { ValueRow("Fan", computerqueue.fan.out?.let { it.called.toString() } ?: "—") }
             }
+            val agentbrain = insights.agentbrain
+            CardSection("Agent brain") {
+                row { Text(agentbrain.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Default", agentbrain.defaultAutonomy) }
+                row { ValueRow("Setup", agentbrain.setup.computer?.model ?: "—") }
+                row { ValueRow("Now", "${agentbrain.results.outcome.done} · ${agentbrain.results.outcome.missed}") }
+                row { ValueRow("Start", agentbrain.start.computer?.computer ?: "—") }
+                row { ValueRow("Facts", agentbrain.facts.list.getOrNull(2)?.text ?: "—") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

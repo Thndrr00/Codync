@@ -9055,6 +9055,11 @@ fn computer_queue_view() -> Value {
     crate::bdots_computer_queue::view()
 }
 
+/// An agent's "who thinks" and autonomy, its setup results, and a private agent's facts.
+fn agent_brain_view() -> Value {
+    crate::bdots_agent_brain::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9481,6 +9486,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "routineview": routineport_view(),
         "deletion": deletion_view(),
         "computerqueue": computer_queue_view(),
+        "agentbrain": agent_brain_view(),
         "description": description,
         "model": model,
         "provider": provider,

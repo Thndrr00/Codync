@@ -706,6 +706,22 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Quién piensa y hechos del agente de agentes-chat (27 adiciones + UI en 4 clientes)
+
+`bdots_agent_brain.rs` añade 15 helpers, 1 constante y 11 tipos adaptados de `lib/agent-setup.ts` y `lib/agent-facts.ts`
+de **agentes-chat** (Apache 2.0): el «quién piensa» y la autonomía de un agente, y un agente privado de un compañero visto
+por sus hechos. El setup que dicen su «quién piensa» guardado y su autonomía para un cerebro de computadora; si un cambio
+toma la IA o solo su autonomía; quién lo toma todo primero, luego solo la autonomía, luego quien ya lo tiene, luego quien
+no puede; los agentes que elige «Todos»; cómo fue un «usar» (pensó con ello, solo autonomía, sin cambio); la clave de una
+autonomía y las palabras de su cambio; la línea bajo un agente (con qué piensa ahora, qué conserva, que ya piensa así, o
+por qué no puede, y luego la autonomía); y el setup con el que empieza un agente nuevo (el modelo de la API mientras es
+usable, con su clave donde la persona la ve, o un plan en la computadora propia con sitio para un agente más). Sus hechos:
+si el agente privado de un compañero muestra solo sus hechos; el uso del mes como hechos (con qué piensa, corridas,
+tokens, presupuesto como porcentaje, última actividad); la clave del título de la tarjeta de uso; quién lo hizo y cuándo;
+y las palabras del bloqueo. Las palabras reutilizan `bdots_routine_view::Words`; «automático» reutiliza
+`bdots_providers::is_auto` y los números `bdots_localfmt`. Los tiempos son epoch en milisegundos. El endpoint `botInsights`
+añade el campo `agentbrain`; la sección «Agent brain» se muestra en los cuatro clientes.
+
 ## Cola de la computadora compartida de agentes-chat (29 adiciones + UI en 4 clientes)
 
 `bdots_computer_queue.rs` añade 20 helpers y 9 tipos adaptados de `lib/computer-queue.ts` de **agentes-chat** (Apache

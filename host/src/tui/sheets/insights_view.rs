@@ -1662,6 +1662,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let agentbrain = &data["agentbrain"];
+    if agentbrain.is_object() {
+        line(buf, &mut y, tr("Agent brain").into_owned(), t.bold.patch(t.panel));
+        let line_text = agentbrain["line"].as_str().unwrap_or("");
+        let facts = agentbrain["facts"]["list"].as_array().map_or(0, Vec::len);
+        line(buf, &mut y, format!("{line_text} - {facts} facts"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

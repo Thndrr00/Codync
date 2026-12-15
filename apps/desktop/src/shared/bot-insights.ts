@@ -488,6 +488,105 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightBrainSetup {
+  brain: string
+  machineId: string
+  account: string | null
+  model: string | null
+  effort: string | null
+  speed: string | null
+  contextTokens: number | null
+  onlyOwner: boolean
+  autonomy: string | null
+}
+
+export interface InsightBrainStartAccount {
+  id: string
+  kind: string
+  label: string
+  named: boolean
+  email: string | null
+  plan: string | null
+  mine: boolean
+  keyHint: null
+  provider: string
+}
+
+export interface InsightBrainInput {
+  brain: string
+  account: string | null
+  model: string | null
+  effort: string | null
+  contextTokens: number | null
+}
+
+export interface InsightBrainStart {
+  brain: string
+  model?: string
+  key?: string | null
+  contextTokens?: number | null
+  machineId?: string
+  computer?: string
+  account?: InsightBrainStartAccount | null
+  input?: InsightBrainInput
+  autonomy: string | null
+}
+
+export interface InsightBrainFact {
+  key: string
+  text: string | null
+  keyValue: string | null
+}
+
+export interface InsightAgentBrain {
+  headline: string
+  tone: string
+  icon: string
+  defaultAutonomy: string
+  setup: {
+    computer: InsightBrainSetup | null
+    noSpeed: InsightBrainSetup | null
+    model: InsightBrainSetup | null
+  }
+  results: {
+    changes: boolean[]
+    sorted: string[]
+    takers: string[]
+    outcome: { done: number; autonomyOnly: number; missed: number }
+    words: {
+      same: InsightRoutineWords
+      now: InsightRoutineWords
+      keeps: InsightRoutineWords
+      keepsOwn: InsightRoutineWords
+      notAllowed: InsightRoutineWords
+      notAllowedNobody: InsightRoutineWords
+      admins: InsightRoutineWords
+      ownerOf: InsightRoutineWords
+      single: InsightRoutineWords
+      otherComputer: InsightRoutineWords
+      missing: InsightRoutineWords
+      failed: InsightRoutineWords
+    }
+  }
+  autonomy: { name: string; words: InsightRoutineWords }
+  start: {
+    model: InsightBrainStart | null
+    computer: InsightBrainStart | null
+    notOwner: InsightBrainStart | null
+    noRoom: InsightBrainStart | null
+  }
+  facts: {
+    sees: boolean[]
+    title: string
+    list: InsightBrainFact[]
+    quiet: InsightBrainFact[]
+    created: { named: string; anonymous: string }
+    locked: { owner: InsightRoutineWords; nobody: InsightRoutineWords }
+  }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightQueueWhere {
   key: string
   name: string | null
@@ -8391,6 +8490,7 @@ export interface BotInsights {
   routineview: InsightRoutineView
   deletion: InsightDeletion
   computerqueue: InsightComputerQueue
+  agentbrain: InsightAgentBrain
   routines: InsightRoutine[]
   usage: {
     used: number
