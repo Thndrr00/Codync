@@ -1390,6 +1390,15 @@ import com.codync.android.design.*
                 row { ValueRow("Returns", agentwork.returns.faces.joinToString(", ").ifEmpty { "—" }) }
                 row { ValueRow("Chip", agentwork.thread.word) }
             }
+            val agentowners = insights.agentowners
+            CardSection("Agent owners") {
+                row { Text(agentowners.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Role", "${agentowners.owner.role.kind} · ${agentowners.owner.role.id ?: "—"}") }
+                row { ValueRow("Split", "${agentowners.split.can} / ${agentowners.split.cannot}") }
+                row { ValueRow("Sectors", "${agentowners.sectors.count} · ${agentowners.sectors.ungrouped}") }
+                row { ValueRow("Outcome", "${agentowners.outcome.done} · ${agentowners.outcome.partial}") }
+                row { ValueRow("Owner set", agentowners.said.setKey) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

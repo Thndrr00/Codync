@@ -706,6 +706,23 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Dueños y cambios masivos de agentes-chat (30 adiciones + UI en 4 clientes)
+
+`bdots_agents_owner.rs` añade 20 helpers, 1 constante y 9 tipos adaptados de `lib/agent-owner.ts` y `lib/agents-bulk.ts` de
+**agentes-chat** (Apache 2.0): quién responde por un agente, y muchos agentes cambiados a la vez. Quién responde: una
+persona, un rol (quien lo tenga en ese momento) o nadie (los admins), desde sus dos ids con el rol primero y un id vacío
+como ninguno; si tiene a alguien a cargo; si una persona responde por él como dueño o por tener su rol; si esta persona
+responde (primero la palabra del servidor); el valor del selector (el id de una persona, `role:<id>`, o el «nadie» del
+selector); lo que manda un guardado (un rol limpia la persona, una persona o nadie el rol); el rol que nombra un valor; los
+roles del espacio a los que un agente puede responder (custom, sin `administrator`, pues sin dueño los admins ya deciden); y
+el nombre del dueño. Muchos a la vez: los elegidos partidos por quién puede cambiarlos; qué devuelve a cada uno a quien
+respondía, a su sector en su sitio (los sitios más bajos primero) o a su IA; los que vuelven a la misma IA en una llamada
+cada uno; el parche de dueño que toma el PATCH de un agente; cómo fue el Deshacer de las IAs (su IA entera de vuelta, si no
+`partial` donde algo más volvió, si no `failed`); qué hizo un dueño nuevo, con la clave de su frase, sus ids y el dueño; los
+toasts de un Deshacer (todos, algunos, los que no volvieron y los que volvieron salvo su IA); y el Deshacer tras un dueño
+nuevo (cada agente a su dueño, luego a la IA que el cambio movió). Reutiliza los grupos y `group_of` de `bdots_team_board`.
+El endpoint `botInsights` añade el campo `agentowners`; la sección «Agent owners» se muestra en los cuatro clientes.
+
 ## Trabajo del agente de agentes-chat (29 adiciones + UI en 4 clientes)
 
 `bdots_agent_work.rs` añade 17 helpers, 3 constantes y 9 tipos adaptados de `lib/agent-work.ts` de **agentes-chat** (Apache

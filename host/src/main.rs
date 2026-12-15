@@ -26,6 +26,7 @@ mod bdots_agent_setup;
 mod bdots_agent_work;
 mod bdots_agenteschat;
 mod bdots_agents;
+mod bdots_agents_owner;
 mod bdots_analytics_queue;
 mod bdots_anim;
 mod bdots_apierror;

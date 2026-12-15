@@ -9025,6 +9025,11 @@ fn agent_work_view() -> Value {
     crate::bdots_agent_work::view()
 }
 
+/// Who answers for an agent, and many agents changed at once.
+fn agent_owners_view() -> Value {
+    crate::bdots_agents_owner::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9445,6 +9450,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "accesslevels": access_levels_view(),
         "appclients": app_clients_view(),
         "agentwork": agent_work_view(),
+        "agentowners": agent_owners_view(),
         "description": description,
         "model": model,
         "provider": provider,

@@ -370,6 +370,7 @@ data class BotInsights(
     val accesslevels: InsightAccessLevels = InsightAccessLevels(),
     val appclients: InsightAppClients = InsightAppClients(),
     val agentwork: InsightAgentWork = InsightAgentWork(),
+    val agentowners: InsightAgentOwners = InsightAgentOwners(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -659,6 +660,85 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of who answers for an agent, and many agents changed at once. */
+@Serializable
+data class InsightAgentOwners(
+    val headline: String = "", val tone: String = "", val icon: String = "", val prefix: String = "",
+    val owner: Owners = Owners(), val flags: Flags = Flags(), val values: Values = Values(),
+    val patch: Patches = Patches(), val roleOf: RoleOf = RoleOf(), val roles: Roles = Roles(),
+    val names: Names = Names(), val split: Split = Split(), val sectors: Sectors = Sectors(),
+    val setups: Setups = Setups(), val inputs: Inputs = Inputs(), val outcome: Outcome = Outcome(),
+    val said: Said = Said(), val toasts: Toasts = Toasts(), val back: Back = Back(),
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Kind(val kind: String = "", val id: String? = null)
+
+    @Serializable
+    data class Patch(val userId: String? = null, val roleId: String? = null)
+
+    @Serializable
+    data class Input(val ownerUserId: String? = null, val ownerRoleId: String? = null)
+
+    @Serializable
+    data class Owners(
+        val role: Kind = Kind(), val person: Kind = Kind(),
+        val none: Kind = Kind(), val empty: Kind = Kind(),
+    )
+
+    @Serializable
+    data class Flags(
+        val hasRole: Boolean = false, val hasEmpty: Boolean = false,
+        val ownsAs: Boolean = false, val ownsOther: Boolean = false,
+        val ownsMe: Boolean = false, val ownsName: Boolean = false, val ownsNoMe: Boolean = false,
+    )
+
+    @Serializable
+    data class Values(val role: String = "", val person: String = "", val none: String = "")
+
+    @Serializable
+    data class Patches(val role: Patch = Patch(), val person: Patch = Patch(), val none: Patch = Patch())
+
+    @Serializable
+    data class RoleOf(val role: String? = null, val person: String? = null)
+
+    @Serializable
+    data class Roles(val kept: Long = 0, val ids: List<String> = emptyList())
+
+    @Serializable
+    data class Names(val role: String? = null, val person: String? = null, val none: String? = null)
+
+    @Serializable
+    data class Split(val can: Long = 0, val cannot: Long = 0)
+
+    @Serializable
+    data class Sectors(
+        val count: Long = 0, val order: List<String> = emptyList(), val firstGroup: String? = null,
+        val firstIndex: Long? = null, val ungrouped: Long = 0,
+    )
+
+    @Serializable
+    data class Setups(val before: Long = 0, val groups: Long = 0, val firstCount: Long = 0)
+
+    @Serializable
+    data class Inputs(val role: Input = Input(), val person: Input = Input(), val none: Input = Input())
+
+    @Serializable
+    data class Outcome(val done: Long = 0, val partial: Long = 0, val failed: Long = 0, val strictFailed: Long = 0)
+
+    @Serializable
+    data class Said(
+        val setKey: String = "", val noneKey: String = "", val count: Long = 0,
+        val owner: String? = null, val onApi: Long? = null,
+    )
+
+    @Serializable
+    data class Toasts(val clean: Long = 0, val split: Long = 0, val first: String = "", val hasError: Boolean = false)
+
+    @Serializable
+    data class Back(val type: String = "", val changes: Long = 0, val setups: Long = 0)
+}
 
 /** A host-computed summary of an agent's work in the lists and a thread's chip: states, lines and returns. */
 @Serializable

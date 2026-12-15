@@ -488,6 +488,70 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightAgentOwnerKind {
+  kind: string
+  id?: string
+}
+
+export interface InsightOwnerPatch {
+  userId: string | null
+  roleId: string | null
+}
+
+export interface InsightOwnerInput {
+  ownerUserId?: string | null
+  ownerRoleId?: string | null
+}
+
+export interface InsightAgentOwners {
+  headline: string
+  tone: string
+  icon: string
+  prefix: string
+  owner: {
+    role: InsightAgentOwnerKind
+    person: InsightAgentOwnerKind
+    none: InsightAgentOwnerKind
+    empty: InsightAgentOwnerKind
+  }
+  flags: {
+    hasRole: boolean
+    hasEmpty: boolean
+    ownsAs: boolean
+    ownsOther: boolean
+    ownsMe: boolean
+    ownsName: boolean
+    ownsNoMe: boolean
+  }
+  values: { role: string; person: string; none: string }
+  patch: { role: InsightOwnerPatch; person: InsightOwnerPatch; none: InsightOwnerPatch }
+  roleOf: { role: string | null; person: string | null }
+  roles: { kept: number; ids: string[] }
+  names: { role: string | null; person: string | null; none: string | null }
+  split: { can: number; cannot: number }
+  sectors: {
+    count: number
+    order: string[]
+    firstGroup: string | null
+    firstIndex: number | null
+    ungrouped: number
+  }
+  setups: { before: number; groups: number; firstCount: number }
+  inputs: { role: InsightOwnerInput; person: InsightOwnerInput; none: InsightOwnerInput }
+  outcome: { done: number; partial: number; failed: number; strictFailed: number }
+  said: {
+    setKey: string
+    noneKey: string
+    count: number
+    owner: string | null
+    onApi: number | null
+  }
+  toasts: { clean: number; split: number; first: string; hasError: boolean }
+  back: { type: string; changes: number; setups: number }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightAgentNote {
   key: string
   channel: string | null
@@ -7920,6 +7984,7 @@ export interface BotInsights {
   accesslevels: InsightAccessLevels
   appclients: InsightAppClients
   agentwork: InsightAgentWork
+  agentowners: InsightAgentOwners
   routines: InsightRoutine[]
   usage: {
     used: number

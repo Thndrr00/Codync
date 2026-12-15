@@ -367,6 +367,7 @@ public struct BotInsights: Decodable, Sendable {
     public let accesslevels: InsightAccessLevels
     public let appclients: InsightAppClients
     public let agentwork: InsightAgentWork
+    public let agentowners: InsightAgentOwners
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -877,6 +878,126 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of who answers for an agent, and many agents changed at once.
+public struct InsightAgentOwners: Decodable, Sendable {
+    public struct Kind: Decodable, Sendable {
+        public let kind: String
+        public let id: String?
+    }
+    public struct Patch: Decodable, Sendable {
+        public let userId: String?
+        public let roleId: String?
+    }
+    public struct Input: Decodable, Sendable {
+        public let ownerUserId: String?
+        public let ownerRoleId: String?
+    }
+    public struct Owners: Decodable, Sendable {
+        public let role: Kind
+        public let person: Kind
+        public let none: Kind
+        public let empty: Kind
+    }
+    public struct Flags: Decodable, Sendable {
+        public let hasRole: Bool
+        public let hasEmpty: Bool
+        public let ownsAs: Bool
+        public let ownsOther: Bool
+        public let ownsMe: Bool
+        public let ownsName: Bool
+        public let ownsNoMe: Bool
+    }
+    public struct Values: Decodable, Sendable {
+        public let role: String
+        public let person: String
+        public let none: String
+    }
+    public struct Patches: Decodable, Sendable {
+        public let role: Patch
+        public let person: Patch
+        public let none: Patch
+    }
+    public struct RoleOf: Decodable, Sendable {
+        public let role: String?
+        public let person: String?
+    }
+    public struct Roles: Decodable, Sendable {
+        public let kept: Int
+        public let ids: [String]
+    }
+    public struct Names: Decodable, Sendable {
+        public let role: String?
+        public let person: String?
+        public let none: String?
+    }
+    public struct Split: Decodable, Sendable {
+        public let can: Int
+        public let cannot: Int
+    }
+    public struct Sectors: Decodable, Sendable {
+        public let count: Int
+        public let order: [String]
+        public let firstGroup: String?
+        public let firstIndex: Int?
+        public let ungrouped: Int
+    }
+    public struct Setups: Decodable, Sendable {
+        public let before: Int
+        public let groups: Int
+        public let firstCount: Int
+    }
+    public struct Inputs: Decodable, Sendable {
+        public let role: Input
+        public let person: Input
+        public let none: Input
+    }
+    public struct Outcome: Decodable, Sendable {
+        public let done: Int
+        public let partial: Int
+        public let failed: Int
+        public let strictFailed: Int
+    }
+    public struct Said: Decodable, Sendable {
+        public let setKey: String
+        public let noneKey: String
+        public let count: Int
+        public let owner: String?
+        public let onApi: Int?
+    }
+    public struct Toasts: Decodable, Sendable {
+        public let clean: Int
+        public let split: Int
+        public let first: String
+        public let hasError: Bool
+    }
+    public struct Back: Decodable, Sendable {
+        public let type: String
+        public let changes: Int
+        public let setups: Int
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let prefix: String
+    public let owner: Owners
+    public let flags: Flags
+    public let values: Values
+    public let patch: Patches
+    public let roleOf: RoleOf
+    public let roles: Roles
+    public let names: Names
+    public let split: Split
+    public let sectors: Sectors
+    public let setups: Setups
+    public let inputs: Inputs
+    public let outcome: Outcome
+    public let said: Said
+    public let toasts: Toasts
+    public let back: Back
     public let line: String
     public let summary: [InsightSummaryRow]
 }
