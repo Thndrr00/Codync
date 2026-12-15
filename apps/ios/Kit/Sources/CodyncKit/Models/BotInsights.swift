@@ -374,6 +374,7 @@ public struct BotInsights: Decodable, Sendable {
     public let deletion: InsightDeletion
     public let computerqueue: InsightComputerQueue
     public let agentbrain: InsightAgentBrain
+    public let longwork: InsightLongWork
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -884,6 +885,126 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of long work as every app draws it: lines, handed lines, statuses and ends.
+public struct InsightLongWork: Decodable, Sendable {
+    public struct Question: Decodable, Sendable {
+        public let text: String
+        public let messageId: String?
+    }
+    public struct Line: Decodable, Sendable {
+        public let tone: String
+        public let key: String
+        public let values: [String: String]
+        public let update: String?
+        public let question: Question?
+        public let taskNumber: Int?
+        public let stopRunId: String?
+        public let resultMessageId: String?
+        public let resultKey: String?
+        public let threadId: String?
+        public let next: InsightRoutineView.Words?
+        public let pausedUntil: Int?
+    }
+    public struct Durations: Decodable, Sendable {
+        public let minutes: InsightRoutineView.Words
+        public let hours: InsightRoutineView.Words
+        public let hoursMinutes: InsightRoutineView.Words
+    }
+    public struct Lines: Decodable, Sendable {
+        public let working: Line
+        public let asking: Line
+        public let done: Line
+        public let failed: Line
+        public let canceled: Line
+        public let queued: Line
+        public let paused: Line
+        public let approval: Line
+    }
+    public struct HandedLine: Decodable, Sendable {
+        public let tone: String
+        public let stateKey: String
+        public let facts: [InsightRoutineView.Words]
+        public let whyKey: String?
+        public let stopRunId: String?
+        public let resultMessageId: String?
+        public let question: Question?
+    }
+    public struct Handed: Decodable, Sendable {
+        public let working: HandedLine
+        public let done: HandedLine
+    }
+    public struct HandedRow: Decodable, Sendable {
+        public let kind: String
+        public let works: [Int]
+        public let key: String?
+    }
+    public struct Flags: Decodable, Sendable {
+        public let waits: [Bool]
+        public let over: [Bool]
+    }
+    public struct Continuable: Decodable, Sendable {
+        public let go: Bool
+        public let continuedRunId: String?
+    }
+    public struct ContinuableSet: Decodable, Sendable {
+        public let provider: Continuable
+        public let continued: Continuable
+        public let other: Continuable
+        public let none: Continuable
+    }
+    public struct PlanProgress: Decodable, Sendable {
+        public let done: Int
+        public let total: Int
+    }
+    public struct Plan: Decodable, Sendable {
+        public let progress: PlanProgress?
+        public let none: PlanProgress?
+    }
+    public struct Status: Decodable, Sendable {
+        public let two: InsightRoutineView.Words
+        public let many: InsightRoutineView.Words
+        public let wait: InsightRoutineView.Words
+    }
+    public struct Talker: Decodable, Sendable {
+        public let budget: InsightRoutineView.Words
+        public let turn: InsightRoutineView.Words
+    }
+    public struct Blocked: Decodable, Sendable {
+        public let failed: InsightRoutineView.Words?
+        public let paused: InsightRoutineView.Words?
+        public let unknown: InsightRoutineView.Words?
+        public let none: InsightRoutineView.Words?
+    }
+    public struct Ends: Decodable, Sendable {
+        public let failedWhy: String
+        public let failed: String
+        public let canceledBy: String
+        public let canceled: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let tones: [String]
+    public let duration: Durations
+    public let lines: Lines
+    public let question: Question
+    public let next: InsightRoutineView.Words?
+    public let nextNone: InsightRoutineView.Words?
+    public let handed: Handed
+    public let rows: [HandedRow]
+    public let reports: [String]
+    public let flags: Flags
+    public let continuable: ContinuableSet
+    public let plan: Plan
+    public let status: Status
+    public let talker: Talker
+    public let auto: InsightRoutineView.Words
+    public let blocked: Blocked
+    public let ends: Ends
     public let line: String
     public let summary: [InsightSummaryRow]
 }

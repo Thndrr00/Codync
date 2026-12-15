@@ -726,6 +726,10 @@ struct BotInsightsSection: View {
                     Text(agentbrain.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Default")): \(agentbrain.defaultAutonomy) · \(L10n.tr("Setup")) \(agentbrain.setup.computer?.model ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Now")): \(agentbrain.results.outcome.done) · \(agentbrain.results.outcome.missed) · \(L10n.tr("Start")) \(agentbrain.start.computer?.computer ?? "—") · \(agentbrain.facts.list.count)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let longwork = insights.longwork
+                    Text(longwork.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Working")): \(longwork.lines.working.key) · \(longwork.lines.working.values["minutes"] ?? "—") · \(L10n.tr("Duration")) \(longwork.duration.minutes.key)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Waiting")): \(longwork.lines.asking.key) · \(L10n.tr("Status")) \(longwork.status.two.key) · \(L10n.tr("Blocked")) \(longwork.blocked.paused?.key ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

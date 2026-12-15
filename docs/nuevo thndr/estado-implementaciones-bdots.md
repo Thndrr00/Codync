@@ -706,6 +706,21 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Trabajo largo de agentes-chat (28 adiciones + UI en 4 clientes)
+
+`bdots_long_work.rs` añade 17 helpers y 11 tipos adaptados de `lib/long-work.ts` de **agentes-chat** (Apache 2.0): el
+trabajo largo (ADR 0121) tal como lo dibuja cada app. Los minutos como los dice la gente (una clave con la cuenta); la línea
+bajo el ancla de un trabajo (su tono, la clave y los valores de sus palabras, si aún se actualiza, la pregunta que espera
+como texto plano, su tarea, pararlo, su mensaje final y dónde están sus actualizaciones); cuándo dice más; la línea de un
+trabajo entregado bajo la respuesta que lo entregó (su estado y hechos); las líneas de entrega de una respuesta (dos o más
+que fallaron por una misma razón son una sola); los finales publicados en casa de entregas fallidas que su línea ya dice;
+si espera a una persona o terminó; si un final se puede continuar; cuánto lleva su plan; la línea de estado del agente
+sobre trabajo de fondo; la espera del `talker_status` heredado; la actualización propia del servidor para un trabajo
+silencioso; la insignia de bloqueo de una tarjeta; y la clave del final publicado para un trabajo fallido o parado. Las
+palabras reutilizan `bdots_routine_view::Words`; una pregunta se lee como texto plano con `bdots_markdown::plain_lines`.
+Las duraciones viajan como minutos para que el cliente las diga. Los tiempos son epoch en milisegundos. El endpoint
+`botInsights` añade el campo `longwork`; la sección «Long work» se muestra en los cuatro clientes.
+
 ## Quién piensa y hechos del agente de agentes-chat (27 adiciones + UI en 4 clientes)
 
 `bdots_agent_brain.rs` añade 15 helpers, 1 constante y 11 tipos adaptados de `lib/agent-setup.ts` y `lib/agent-facts.ts`

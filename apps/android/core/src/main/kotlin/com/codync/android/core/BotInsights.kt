@@ -377,6 +377,7 @@ data class BotInsights(
     val deletion: InsightDeletion = InsightDeletion(),
     val computerqueue: InsightComputerQueue = InsightComputerQueue(),
     val agentbrain: InsightAgentBrain = InsightAgentBrain(),
+    val longwork: InsightLongWork = InsightLongWork(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -666,6 +667,104 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of long work as every app draws it: lines, handed lines, statuses and ends. */
+@Serializable
+data class InsightLongWork(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val tones: List<String> = emptyList(), val duration: Durations = Durations(),
+    val lines: Lines = Lines(), val question: Question = Question(),
+    val next: InsightRoutineView.Words? = null, val nextNone: InsightRoutineView.Words? = null,
+    val handed: Handed = Handed(), val rows: List<HandedRow> = emptyList(),
+    val reports: List<String> = emptyList(), val flags: Flags = Flags(),
+    val continuable: ContinuableSet = ContinuableSet(), val plan: Plan = Plan(),
+    val status: Status = Status(), val talker: Talker = Talker(),
+    val auto: InsightRoutineView.Words = InsightRoutineView.Words(),
+    val blocked: Blocked = Blocked(), val ends: Ends = Ends(), val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Question(val text: String = "", val messageId: String? = null)
+
+    @Serializable
+    data class Line(
+        val tone: String = "", val key: String = "", val values: Map<String, String> = emptyMap(),
+        val update: String? = null, val question: Question? = null, val taskNumber: Long? = null,
+        val stopRunId: String? = null, val resultMessageId: String? = null, val resultKey: String? = null,
+        val threadId: String? = null, val next: InsightRoutineView.Words? = null,
+        val pausedUntil: Long? = null,
+    )
+
+    @Serializable
+    data class Durations(
+        val minutes: InsightRoutineView.Words = InsightRoutineView.Words(),
+        val hours: InsightRoutineView.Words = InsightRoutineView.Words(),
+        val hoursMinutes: InsightRoutineView.Words = InsightRoutineView.Words(),
+    )
+
+    @Serializable
+    data class Lines(
+        val working: Line = Line(), val asking: Line = Line(), val done: Line = Line(),
+        val failed: Line = Line(), val canceled: Line = Line(), val queued: Line = Line(),
+        val paused: Line = Line(), val approval: Line = Line(),
+    )
+
+    @Serializable
+    data class HandedLine(
+        val tone: String = "", val stateKey: String = "",
+        val facts: List<InsightRoutineView.Words> = emptyList(), val whyKey: String? = null,
+        val stopRunId: String? = null, val resultMessageId: String? = null, val question: Question? = null,
+    )
+
+    @Serializable
+    data class Handed(val working: HandedLine = HandedLine(), val done: HandedLine = HandedLine())
+
+    @Serializable
+    data class HandedRow(val kind: String = "", val works: List<Long> = emptyList(), val key: String? = null)
+
+    @Serializable
+    data class Flags(val waits: List<Boolean> = emptyList(), val over: List<Boolean> = emptyList())
+
+    @Serializable
+    data class Continuable(val go: Boolean = false, val continuedRunId: String? = null)
+
+    @Serializable
+    data class ContinuableSet(
+        val provider: Continuable = Continuable(), val continued: Continuable = Continuable(),
+        val other: Continuable = Continuable(), val none: Continuable = Continuable(),
+    )
+
+    @Serializable
+    data class PlanProgress(val done: Long = 0, val total: Long = 0)
+
+    @Serializable
+    data class Plan(val progress: PlanProgress? = null, val none: PlanProgress? = null)
+
+    @Serializable
+    data class Status(
+        val two: InsightRoutineView.Words = InsightRoutineView.Words(),
+        val many: InsightRoutineView.Words = InsightRoutineView.Words(),
+        val wait: InsightRoutineView.Words = InsightRoutineView.Words(),
+    )
+
+    @Serializable
+    data class Talker(
+        val budget: InsightRoutineView.Words = InsightRoutineView.Words(),
+        val turn: InsightRoutineView.Words = InsightRoutineView.Words(),
+    )
+
+    @Serializable
+    data class Blocked(
+        val failed: InsightRoutineView.Words? = null, val paused: InsightRoutineView.Words? = null,
+        val unknown: InsightRoutineView.Words? = null, val none: InsightRoutineView.Words? = null,
+    )
+
+    @Serializable
+    data class Ends(
+        val failedWhy: String = "", val failed: String = "",
+        val canceledBy: String = "", val canceled: String = "",
+    )
+}
 
 /** A host-computed summary of an agent's "who thinks" and autonomy, its setup results, and a private agent's facts. */
 @Serializable

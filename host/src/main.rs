@@ -202,6 +202,7 @@ mod bdots_live_talk;
 mod bdots_liveness;
 mod bdots_localfmt;
 mod bdots_logins;
+mod bdots_long_work;
 mod bdots_machine_outages;
 mod bdots_machine_setup;
 mod bdots_mail;

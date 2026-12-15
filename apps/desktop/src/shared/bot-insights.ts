@@ -488,6 +488,95 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightWorkQuestion {
+  text: string
+  messageId: string | null
+}
+
+export interface InsightWorkLine {
+  tone: string
+  key: string
+  values: Record<string, string>
+  update: string | null
+  question: InsightWorkQuestion | null
+  taskNumber: number | null
+  stopRunId: string | null
+  resultMessageId: string | null
+  resultKey: string | null
+  threadId: string | null
+  next: InsightRoutineWords | null
+  pausedUntil: number | null
+}
+
+export interface InsightHandedLine {
+  tone: string
+  stateKey: string
+  facts: InsightRoutineWords[]
+  whyKey: string | null
+  stopRunId: string | null
+  resultMessageId: string | null
+  question: InsightWorkQuestion | null
+}
+
+export interface InsightHandedRow {
+  kind: string
+  works: number[]
+  key: string | null
+}
+
+export interface InsightContinuable {
+  go: boolean
+  continuedRunId: string | null
+}
+
+export interface InsightLongWork {
+  headline: string
+  tone: string
+  icon: string
+  tones: string[]
+  duration: {
+    minutes: InsightRoutineWords
+    hours: InsightRoutineWords
+    hoursMinutes: InsightRoutineWords
+  }
+  lines: {
+    working: InsightWorkLine
+    asking: InsightWorkLine
+    done: InsightWorkLine
+    failed: InsightWorkLine
+    canceled: InsightWorkLine
+    queued: InsightWorkLine
+    paused: InsightWorkLine
+    approval: InsightWorkLine
+  }
+  question: { text: string }
+  next: InsightRoutineWords | null
+  nextNone: null
+  handed: { working: InsightHandedLine; done: InsightHandedLine }
+  rows: InsightHandedRow[]
+  reports: string[]
+  flags: { waits: boolean[]; over: boolean[] }
+  continuable: {
+    provider: InsightContinuable
+    continued: InsightContinuable
+    other: InsightContinuable
+    none: InsightContinuable
+  }
+  plan: { progress: { done: number; total: number } | null; none: null }
+  status: { two: InsightRoutineWords; many: InsightRoutineWords; wait: InsightRoutineWords }
+  talker: { budget: InsightRoutineWords; turn: InsightRoutineWords }
+  auto: InsightRoutineWords
+  blocked: {
+    failed: InsightRoutineWords | null
+    paused: InsightRoutineWords | null
+    unknown: InsightRoutineWords | null
+    none: null
+  }
+  ends: { failedWhy: string; failed: string; canceledBy: string; canceled: string }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightBrainSetup {
   brain: string
   machineId: string
@@ -8491,6 +8580,7 @@ export interface BotInsights {
   deletion: InsightDeletion
   computerqueue: InsightComputerQueue
   agentbrain: InsightAgentBrain
+  longwork: InsightLongWork
   routines: InsightRoutine[]
   usage: {
     used: number

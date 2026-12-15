@@ -1453,6 +1453,15 @@ import com.codync.android.design.*
                 row { ValueRow("Start", agentbrain.start.computer?.computer ?: "—") }
                 row { ValueRow("Facts", agentbrain.facts.list.getOrNull(2)?.text ?: "—") }
             }
+            val longwork = insights.longwork
+            CardSection("Long work") {
+                row { Text(longwork.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Working", "${longwork.lines.working.key} · ${longwork.lines.working.values["minutes"] ?: "—"}") }
+                row { ValueRow("Duration", longwork.duration.minutes.key) }
+                row { ValueRow("Waiting", longwork.lines.asking.key) }
+                row { ValueRow("Status", longwork.status.two.key) }
+                row { ValueRow("Blocked", longwork.blocked.paused?.key ?: "—") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }
