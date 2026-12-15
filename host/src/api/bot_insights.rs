@@ -9100,6 +9100,11 @@ fn voice_notes_view() -> Value {
     crate::bdots_voice_notes::view()
 }
 
+/// Quoted passages in a draft: normalization, quote lines, insertion and their sources.
+fn quote_passages_view() -> Value {
+    crate::bdots_quotes::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9535,6 +9540,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "timeline": timeline_view(),
         "threadranges": thread_ranges_view(),
         "voicenotes": voice_notes_view(),
+        "quotepassages": quote_passages_view(),
         "description": description,
         "model": model,
         "provider": provider,

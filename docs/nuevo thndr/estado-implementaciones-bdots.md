@@ -706,6 +706,18 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Citas de agentes-chat (25 adiciones + UI en 4 clientes)
+
+`bdots_quotes.rs` añade 16 helpers, 3 constantes y 6 tipos adaptados de `lib/quotes.ts` de **agentes-chat** (Apache 2.0):
+«citar», un pasaje elegido en un mensaje o documento entra al borrador como líneas de cita Markdown en el cursor. El pasaje
+como se cita (saltos normalizados, una línea en blanco como mucho entre las suyas, cortado al máximo); sus líneas Markdown
+(«&gt; », una vacía como «&gt;»); el borrador con el pasaje en el cursor y el cursor en la línea de debajo (una línea en blanco
+antes tras otras palabras); la línea en blanco que pone ese margen; dónde queda cada cita recordada en un borrador, y las
+citas que las palabras aún guardan, en orden y hasta el máximo; la memoria de un borrador sobre de dónde vino cada pasaje,
+solo sus últimas cien; olvidarla al enviar o descartar; y `meta.quotes` tal como lo toma el servidor (el pasaje y el id de
+su fuente, sin un mensaje aún en camino). Reutiliza `bdots_markdown::is_uuid`. El endpoint `botInsights` añade el campo
+`quotepassages`; la sección «Citas» se muestra en los cuatro clientes.
+
 ## Mensajes de voz de agentes-chat (29 adiciones + UI en 4 clientes)
 
 `bdots_voice_notes.rs` añade 19 helpers, 5 constantes y 5 tipos adaptados de `lib/voice.ts` de **agentes-chat** (Apache 2.0):

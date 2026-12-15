@@ -385,6 +385,7 @@ data class BotInsights(
     val timeline: InsightTimeline = InsightTimeline(),
     val threadranges: InsightThreadRanges = InsightThreadRanges(),
     val voicenotes: InsightVoiceNotes = InsightVoiceNotes(),
+    val quotepassages: InsightQuotePassages = InsightQuotePassages(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -674,6 +675,37 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of quoted passages in a draft: normalization, quote lines, insertion and their sources. */
+@Serializable
+data class InsightQuotePassages(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val limits: Limits = Limits(), val passage: String = "", val lines: String = "",
+    val inserted: Passage = Passage(), val insertedStart: Passage = Passage(),
+    val lead: List<String> = emptyList(), val remember: Remember = Remember(),
+    val posted: List<Posted> = emptyList(), val checks: Checks = Checks(), val line: String = "",
+) {
+    @Serializable
+    data class Limits(val maxQuotes: Long = 0, val chars: Long = 0, val remembered: Long = 0)
+
+    @Serializable
+    data class Passage(val text: String = "", val caret: Long = 0)
+
+    @Serializable
+    data class Remember(
+        val drafts: Long = 0, val count: Long = 0, val sources: List<String> = emptyList(),
+        val texts: List<String> = emptyList(), val ids: List<Long> = emptyList(),
+    )
+
+    @Serializable
+    data class Posted(val text: String = "", val messageId: String? = null, val artifactId: String? = null)
+
+    @Serializable
+    data class Checks(val empty: Boolean = false, val cut: Long = 0, val kept: Long = 0, val kind: Kind = Kind()) {
+        @Serializable
+        data class Kind(val message: String = "", val file: Boolean = false, val unknown: Boolean = false)
+    }
+}
 
 /** A host-computed summary of voice messages: the recording, its halves, its clock, its store and the microphone's asks. */
 @Serializable

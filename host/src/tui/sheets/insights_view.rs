@@ -1747,6 +1747,16 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let quotepassages = &data["quotepassages"];
+    if quotepassages.is_object() {
+        line(buf, &mut y, tr("Quotes").into_owned(), t.bold.patch(t.panel));
+        let line_text = quotepassages["line"].as_str().unwrap_or("");
+        let max_quotes = quotepassages["limits"]["maxQuotes"].as_u64().unwrap_or(0);
+        let characters = quotepassages["limits"]["chars"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{line_text} - {max_quotes} max - {characters} chars"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

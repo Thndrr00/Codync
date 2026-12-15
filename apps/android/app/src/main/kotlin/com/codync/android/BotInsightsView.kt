@@ -1526,6 +1526,15 @@ import com.codync.android.design.*
                 row { ValueRow("Wave", "${voicenotes.wave.size} · ${voicenotes.checks.kept}x") }
                 row { ValueRow("Store", voicenotes.store.path) }
             }
+            val quotepassages = insights.quotepassages
+            CardSection("Quotes") {
+                row { Text(quotepassages.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Passage", quotepassages.passage.lineSequence().firstOrNull() ?: "—") }
+                row { ValueRow("Inserted", "${quotepassages.inserted.caret} · ${quotepassages.inserted.text.lines().size} lines") }
+                row { ValueRow("Remembered", "${quotepassages.remember.count} · ${quotepassages.remember.drafts} drafts") }
+                row { ValueRow("Posted", quotepassages.posted.size.toString()) }
+                row { ValueRow("Limits", "${quotepassages.limits.maxQuotes} · ${quotepassages.limits.chars}") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

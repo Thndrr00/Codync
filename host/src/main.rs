@@ -280,6 +280,7 @@ mod bdots_pulse_events;
 mod bdots_pure;
 mod bdots_question_queue;
 mod bdots_quota;
+mod bdots_quotes;
 mod bdots_recap;
 mod bdots_recap_phone;
 mod bdots_release_pick;

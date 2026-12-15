@@ -758,6 +758,10 @@ struct BotInsightsSection: View {
                     Text(voicenotes.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Clip")): \(voicenotes.voice.clock) · \(voicenotes.voice.expired ? L10n.tr("Expired") : L10n.tr("Kept")) · \(L10n.tr("Typed")) \(voicenotes.parts.typed.isEmpty ? "—" : voicenotes.parts.typed)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Limits")): \(voicenotes.limits.minMs) – \(voicenotes.limits.maxMs) ms · \(L10n.tr("Wave")) \(voicenotes.wave.count) · \(voicenotes.checks.kept)x · \(voicenotes.store.path)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let quotepassages = insights.quotepassages
+                    Text(quotepassages.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Passage")): \(quotepassages.passage.split(separator: "\n").first.map(String.init) ?? "—") · \(L10n.tr("Lines")) \(quotepassages.inserted.text.split(separator: "\n").count)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Remembered")): \(quotepassages.remember.count) · \(quotepassages.remember.drafts) \(L10n.tr("Drafts")) · \(L10n.tr("Posted")) \(quotepassages.posted.count) · \(quotepassages.limits.maxQuotes) / \(quotepassages.limits.chars)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

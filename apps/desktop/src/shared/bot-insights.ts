@@ -505,6 +505,33 @@ export interface InsightRoleHolders {
   roles: InsightRoleHolder[]
 }
 
+export interface InsightQuotePassage {
+  text: string
+  caret: number
+}
+
+export interface InsightPostedQuote {
+  text: string
+  messageId: string | null
+  artifactId: string | null
+}
+
+export interface InsightQuotePassages {
+  headline: string
+  tone: string
+  icon: string
+  limits: { maxQuotes: number; chars: number; remembered: number }
+  passage: string
+  lines: string
+  inserted: InsightQuotePassage
+  insertedStart: InsightQuotePassage
+  lead: string[]
+  remember: { drafts: number; count: number; sources: string[]; texts: string[]; ids: number[] }
+  posted: InsightPostedQuote[]
+  checks: { empty: boolean; cut: number; kept: number; kind: { message: string; file: boolean; unknown: boolean } }
+  line: string
+}
+
 export interface InsightVoiceWord {
   key: string
   time: string | null
@@ -8998,6 +9025,7 @@ export interface BotInsights {
   timeline: InsightTimeline
   threadranges: InsightThreadRanges
   voicenotes: InsightVoiceNotes
+  quotepassages: InsightQuotePassages
   routines: InsightRoutine[]
   usage: {
     used: number

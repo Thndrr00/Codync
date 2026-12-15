@@ -382,6 +382,7 @@ public struct BotInsights: Decodable, Sendable {
     public let timeline: InsightTimeline
     public let threadranges: InsightThreadRanges
     public let voicenotes: InsightVoiceNotes
+    public let quotepassages: InsightQuotePassages
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -894,6 +895,55 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let ticket: Ticket?
     public let line: String
     public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of quoted passages in a draft: normalization, quote lines, insertion and their sources.
+public struct InsightQuotePassages: Decodable, Sendable {
+    public struct Limits: Decodable, Sendable {
+        public let maxQuotes: Int
+        public let chars: Int
+        public let remembered: Int
+    }
+    public struct Passage: Decodable, Sendable {
+        public let text: String
+        public let caret: Int
+    }
+    public struct Remember: Decodable, Sendable {
+        public let drafts: Int
+        public let count: Int
+        public let sources: [String]
+        public let texts: [String]
+        public let ids: [Int]
+    }
+    public struct Posted: Decodable, Sendable {
+        public let text: String
+        public let messageId: String?
+        public let artifactId: String?
+    }
+    public struct Checks: Decodable, Sendable {
+        public struct Kind: Decodable, Sendable {
+            public let message: String
+            public let file: Bool
+            public let unknown: Bool
+        }
+        public let empty: Bool
+        public let cut: Int
+        public let kept: Int
+        public let kind: Kind
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let limits: Limits
+    public let passage: String
+    public let lines: String
+    public let inserted: Passage
+    public let insertedStart: Passage
+    public let lead: [String]
+    public let remember: Remember
+    public let posted: [Posted]
+    public let checks: Checks
+    public let line: String
 }
 
 /// A host-computed summary of voice messages: the recording, its halves, its clock, its store and the microphone's asks.
