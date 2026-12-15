@@ -782,6 +782,10 @@ struct BotInsightsSection: View {
                     Text(chartspec.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Spec")): \(chartspec.spec.title) · \(chartspec.spec.kind) · \(chartspec.point)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Values")): \(chartspec.values.joined(separator: " · ")) · \(L10n.tr("Segments")) \(chartspec.segments.count) · \(L10n.tr("Number")) \(chartspec.number.value.map { String($0) } ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let choicecards = insights.choicecards
+                    Text(choicecards.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Letters")): \(choicecards.letters.joined(separator: " ")) · \(L10n.tr("Step")) \(choicecards.first.step) / \(choicecards.questions.count)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Picks")): \(choicecards.second.picks.map { $0.map(String.init) ?? "—" }.joined(separator: " · ")) · \(L10n.tr("Reply")) \(choicecards.reply.rows?.count ?? 0)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

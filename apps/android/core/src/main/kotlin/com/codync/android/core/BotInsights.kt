@@ -391,6 +391,7 @@ data class BotInsights(
     val msgmarks: InsightMessageMarks = InsightMessageMarks(),
     val consultations: InsightConsultations = InsightConsultations(),
     val chartspec: InsightChartSpec = InsightChartSpec(),
+    val choicecards: InsightChoiceCards = InsightChoiceCards(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -680,6 +681,68 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of choice cards: letters, the draft, picks, Back and Next, the summary and the reply's rows. */
+@Serializable
+data class InsightChoiceCards(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val limits: Limits = Limits(), val letters: List<String> = emptyList(), val keys: Keys = Keys(),
+    val questions: List<Question> = emptyList(), val empty: Draft = Draft(), val first: First = First(),
+    val second: Second = Second(), val moved: Moved = Moved(), val summary: List<SummaryRow> = emptyList(),
+    val reply: Reply = Reply(), val checks: Checks = Checks(), val line: String = "",
+) {
+    @Serializable
+    data class Limits(val letterA: Long = 0, val answeredCode: String = "")
+
+    @Serializable
+    data class Keys(
+        val b: Long? = null, val B: Long? = null, val d: Long? = null,
+        val one: Long? = null, val two: Long? = null, val letter: Long? = null,
+    )
+
+    @Serializable
+    data class Question(val question: String = "", val options: List<String> = emptyList(), val other: Long = 0)
+
+    @Serializable
+    data class Draft(
+        val step: Long = 0, val picks: List<Long?> = emptyList(), val others: List<String?> = emptyList(),
+    )
+
+    @Serializable
+    data class Send(val picks: List<Long> = emptyList(), val others: List<String?>? = null)
+
+    @Serializable
+    data class First(val step: Long = 0, val picks: List<Long?> = emptyList(), val send: Send? = null)
+
+    @Serializable
+    data class Second(
+        val step: Long = 0, val picks: List<Long?> = emptyList(),
+        val others: List<String?> = emptyList(), val send: Send? = null,
+    )
+
+    @Serializable
+    data class Moved(val back: Long = 0, val blocked: Long = 0)
+
+    @Serializable
+    data class SummaryRow(
+        val question: String = "", val letter: String = "", val label: String = "", val written: Boolean = false,
+    )
+
+    @Serializable
+    data class ReplyRow(val question: String = "", val answer: String = "")
+
+    @Serializable
+    data class Reply(
+        val line: String = "", val rows: List<ReplyRow>? = null,
+        val broken: Boolean = false, val none: Boolean = false,
+    )
+
+    @Serializable
+    data class Checks(
+        val answered: List<Boolean> = emptyList(), val other: List<Long> = emptyList(),
+        val open: List<Long?> = emptyList(),
+    )
+}
 
 /** A host-computed summary of charts in messages: the spec, its segments, its values and its table. */
 @Serializable

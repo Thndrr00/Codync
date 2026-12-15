@@ -505,6 +505,36 @@ export interface InsightRoleHolders {
   roles: InsightRoleHolder[]
 }
 
+export interface InsightChoiceSummaryRow {
+  question: string
+  letter: string
+  label: string
+  written: boolean
+}
+
+export interface InsightChoiceSend {
+  picks: number[]
+  others: (string | null)[] | null
+}
+
+export interface InsightChoiceCards {
+  headline: string
+  tone: string
+  icon: string
+  limits: { letterA: number; answeredCode: string }
+  letters: string[]
+  keys: { b: number | null; B: number | null; d: number | null; one: number | null; two: number | null; letter: number | null }
+  questions: { question: string; options: string[]; other: number }[]
+  empty: { step: number; picks: (number | null)[]; others: (string | null)[] }
+  first: { step: number; picks: (number | null)[]; send: InsightChoiceSend | null }
+  second: { step: number; picks: (number | null)[]; others: (string | null)[]; send: InsightChoiceSend | null }
+  moved: { back: number; blocked: number }
+  summary: InsightChoiceSummaryRow[]
+  reply: { line: string; rows: { question: string; answer: string }[] | null; broken: boolean; none: boolean }
+  checks: { answered: boolean[]; other: number[]; open: (number | null)[] }
+  line: string
+}
+
 export interface InsightChartSegment {
   series: number
   value: number
@@ -9177,6 +9207,7 @@ export interface BotInsights {
   msgmarks: InsightMessageMarks
   consultations: InsightConsultations
   chartspec: InsightChartSpec
+  choicecards: InsightChoiceCards
   routines: InsightRoutine[]
   usage: {
     used: number

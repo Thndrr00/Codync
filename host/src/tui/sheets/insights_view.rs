@@ -1807,6 +1807,16 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let choicecards = &data["choicecards"];
+    if choicecards.is_object() {
+        line(buf, &mut y, tr("Choice card").into_owned(), t.bold.patch(t.panel));
+        let line_text = choicecards["line"].as_str().unwrap_or("");
+        let questions = choicecards["questions"].as_array().map_or(0, Vec::len);
+        let step = choicecards["first"]["step"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{line_text} - {questions} questions - step {step}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

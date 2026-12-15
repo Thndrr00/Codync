@@ -1583,6 +1583,15 @@ import com.codync.android.design.*
                 row { ValueRow("Segments", "${chartspec.segments.size} · ${chartspec.shares.joinToString(" / ") { "${Math.round(it * 100)}%" }}") }
                 row { ValueRow("Number", "${chartspec.number.value ?: "—"} · ${chartspec.number.delta ?: "—"}") }
             }
+            val choicecards = insights.choicecards
+            CardSection("Choice card") {
+                row { Text(choicecards.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Letters", choicecards.letters.joinToString(" ")) }
+                row { ValueRow("Step", "${choicecards.first.step} / ${choicecards.questions.size}") }
+                row { ValueRow("Picks", choicecards.second.picks.joinToString(" · ") { it?.toString() ?: "—" }) }
+                row { ValueRow("Summary", choicecards.summary.joinToString(" · ") { "${it.letter} ${it.label}" }) }
+                row { ValueRow("Reply", "${choicecards.reply.rows?.size ?: 0} · ${choicecards.reply.line.replace("\n", " / ")}") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

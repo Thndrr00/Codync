@@ -9130,6 +9130,11 @@ fn chart_spec_view() -> Value {
     crate::bdots_charts::view()
 }
 
+/// Choice cards: letters, the draft, picks, Back and Next, the summary and the reply's rows.
+fn choice_cards_view() -> Value {
+    crate::bdots_choices::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9571,6 +9576,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "msgmarks": message_marks_view(),
         "consultations": consultations_view(),
         "chartspec": chart_spec_view(),
+        "choicecards": choice_cards_view(),
         "description": description,
         "model": model,
         "provider": provider,

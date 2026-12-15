@@ -388,6 +388,7 @@ public struct BotInsights: Decodable, Sendable {
     public let msgmarks: InsightMessageMarks
     public let consultations: InsightConsultations
     public let chartspec: InsightChartSpec
+    public let choicecards: InsightChoiceCards
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -900,6 +901,87 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let ticket: Ticket?
     public let line: String
     public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of choice cards: letters, the draft, picks, Back and Next, the summary and the reply's rows.
+public struct InsightChoiceCards: Decodable, Sendable {
+    public struct Limits: Decodable, Sendable {
+        public let letterA: Int
+        public let answeredCode: String
+    }
+    public struct Keys: Decodable, Sendable {
+        public let b: Int?
+        public let B: Int?
+        public let d: Int?
+        public let one: Int?
+        public let two: Int?
+        public let letter: Int?
+    }
+    public struct Question: Decodable, Sendable {
+        public let question: String
+        public let options: [String]
+        public let other: Int
+    }
+    public struct Draft: Decodable, Sendable {
+        public let step: Int
+        public let picks: [Int?]
+        public let others: [String?]
+    }
+    public struct Send: Decodable, Sendable {
+        public let picks: [Int]
+        public let others: [String?]?
+    }
+    public struct First: Decodable, Sendable {
+        public let step: Int
+        public let picks: [Int?]
+        public let send: Send?
+    }
+    public struct Second: Decodable, Sendable {
+        public let step: Int
+        public let picks: [Int?]
+        public let others: [String?]
+        public let send: Send?
+    }
+    public struct Moved: Decodable, Sendable {
+        public let back: Int
+        public let blocked: Int
+    }
+    public struct SummaryRow: Decodable, Sendable {
+        public let question: String
+        public let letter: String
+        public let label: String
+        public let written: Bool
+    }
+    public struct ReplyRow: Decodable, Sendable {
+        public let question: String
+        public let answer: String
+    }
+    public struct Reply: Decodable, Sendable {
+        public let line: String
+        public let rows: [ReplyRow]?
+        public let broken: Bool
+        public let none: Bool
+    }
+    public struct Checks: Decodable, Sendable {
+        public let answered: [Bool]
+        public let other: [Int]
+        public let open: [Int?]
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let limits: Limits
+    public let letters: [String]
+    public let keys: Keys
+    public let questions: [Question]
+    public let empty: Draft
+    public let first: First
+    public let second: Second
+    public let moved: Moved
+    public let summary: [SummaryRow]
+    public let reply: Reply
+    public let checks: Checks
+    public let line: String
 }
 
 /// A host-computed summary of charts in messages: the spec, its segments, its values and its table.

@@ -706,6 +706,18 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Tarjetas de opciones de agentes-chat (24 adiciones + UI en 4 clientes)
+
+`bdots_choices.rs` añade 15 helpers, 2 constantes y 7 tipos adaptados de `lib/choices.ts` de **agentes-chat** (Apache 2.0):
+las tarjetas de opciones (ADR 0124), iguales en la web y en el teléfono. Opciones con letras A, B, C…, luego «otra
+respuesta» (una escrita, elegida como el índice después de la última opción), una pregunta a la vez con Atrás y Siguiente,
+y la respuesta enviada cuando cada pregunta tiene su elección. La opción de una tecla de letra; el borrador de una tarjeta
+(el paso, la elección de cada pregunta y lo escrito); una elección en la pregunta actual (pasa a la siguiente abierta, y
+`send` lleva todas las elecciones cuando no queda ninguna); Atrás y Siguiente, el segundo solo tras una pregunta
+respondida; lo elegido, o escrito en su lugar, pregunta a pregunta; la respuesta de la persona sin el @handle del agente; y
+las preguntas y respuestas de la respuesta aparte mientras sus palabras aún las dicen. El endpoint `botInsights` añade el
+campo `choicecards`; la sección «Tarjeta de opciones» se muestra en los cuatro clientes.
+
 ## Gráficas de agentes-chat (27 adiciones + UI en 4 clientes)
 
 `bdots_charts.rs` añade 17 helpers, 5 constantes y 5 tipos adaptados de `lib/chart.ts` de **agentes-chat** (Apache 2.0):

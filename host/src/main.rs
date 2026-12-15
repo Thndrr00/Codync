@@ -80,6 +80,7 @@ mod bdots_chat_pull;
 mod bdots_chat_reach;
 mod bdots_chat_rows;
 mod bdots_chats_arrange;
+mod bdots_choices;
 mod bdots_claude_host;
 mod bdots_client_vitals;
 mod bdots_clipboard_paste;
