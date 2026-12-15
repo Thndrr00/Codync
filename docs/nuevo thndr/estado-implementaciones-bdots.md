@@ -706,6 +706,19 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Referencias a canales de agentes-chat (22 adiciones + UI en 4 clientes)
+
+`bdots_channel_refs.rs` añade 15 helpers, 2 constantes y 5 tipos adaptados de `lib/channel-refs.ts` y
+`tokens/channel-refs.ts` de **agentes-chat** (Apache 2.0): las referencias `#canal` en el chat. Un texto partido en torno a
+sus referencias («veja #Eng.» queda «veja », «#Eng» (eng), «.»); las reglas de un nombre (una letra dentro, para que
+`PR #123` y `#42` sigan siendo números; nunca tras una letra, `#`, `&` o `/`; hasta ochenta caracteres); si un nombre puede
+enlazar; un nombre en minúsculas; lo que guarda `meta.channelRefs` (el canal de cada nombre cuando se escribió el mensaje);
+qué canal significa un nombre (el guardado, o el que se llama así ahora sin distinguir mayúsculas; solo su id cuando la
+lista del lector no lo tiene); el «#que» justo antes del cursor; el texto con «#nombre » en su lugar y dónde queda el
+cursor; qué canales muestra el selector «#» (los que lo contienen, primero los que empiezan por él, luego los que son míos,
+luego por nombre) y cómo puntúa cada uno; la referencia bajo un byte; y la línea de datos de la tarjeta de un canal. El
+endpoint `botInsights` añade el campo `channelrefs`; la sección «Refs. de canal» se muestra en los cuatro clientes.
+
 ## Citas de agentes-chat (25 adiciones + UI en 4 clientes)
 
 `bdots_quotes.rs` añade 16 helpers, 3 constantes y 6 tipos adaptados de `lib/quotes.ts` de **agentes-chat** (Apache 2.0):

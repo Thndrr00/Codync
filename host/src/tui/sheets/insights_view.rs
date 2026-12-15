@@ -1757,6 +1757,16 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let channelrefs = &data["channelrefs"];
+    if channelrefs.is_object() {
+        line(buf, &mut y, tr("Channel refs").into_owned(), t.bold.patch(t.panel));
+        let line_text = channelrefs["line"].as_str().unwrap_or("");
+        let names = channelrefs["names"].as_array().map_or(0, Vec::len);
+        let options = channelrefs["options"].as_array().map_or(0, Vec::len);
+        line(buf, &mut y, format!("{line_text} - {names} names - {options} options"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

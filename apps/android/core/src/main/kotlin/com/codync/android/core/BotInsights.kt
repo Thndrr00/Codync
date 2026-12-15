@@ -386,6 +386,7 @@ data class BotInsights(
     val threadranges: InsightThreadRanges = InsightThreadRanges(),
     val voicenotes: InsightVoiceNotes = InsightVoiceNotes(),
     val quotepassages: InsightQuotePassages = InsightQuotePassages(),
+    val channelrefs: InsightChannelRefs = InsightChannelRefs(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -675,6 +676,51 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of `#channel` references: where they are, which channel each means, and the picker's rules. */
+@Serializable
+data class InsightChannelRefs(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val limits: Limits = Limits(), val parts: List<Part> = emptyList(),
+    val names: List<String> = emptyList(), val query: Query = Query(),
+    val written: Written = Written(), val options: List<String> = emptyList(),
+    val ranks: List<Long> = emptyList(), val refs: List<Ref> = emptyList(),
+    val stored: String? = null, val resolved: Resolved = Resolved(), val at: At? = null,
+    val facts: List<Fact> = emptyList(), val checks: Checks = Checks(), val line: String = "",
+) {
+    @Serializable
+    data class Limits(val pick: Long = 0, val nameMax: Long = 0)
+
+    @Serializable
+    data class Part(val text: String = "", val name: String? = null)
+
+    @Serializable
+    data class Query(val start: Long = 0, val query: String = "")
+
+    @Serializable
+    data class Written(val text: String = "", val caret: Long = 0)
+
+    @Serializable
+    data class Ref(val name: String = "", val id: String = "")
+
+    @Serializable
+    data class Known(val id: String = "", val known: String? = null)
+
+    @Serializable
+    data class Unknown(val id: String = "", val known: Boolean = false)
+
+    @Serializable
+    data class Resolved(val stored: Known? = null, val byName: String? = null, val unknown: Unknown? = null)
+
+    @Serializable
+    data class At(val start: Long = 0, val name: String = "")
+
+    @Serializable
+    data class Fact(val key: String = "", val count: Long = 0)
+
+    @Serializable
+    data class Checks(val valid: List<Boolean> = emptyList(), val links: List<Boolean> = emptyList(), val start: Long = 0)
+}
 
 /** A host-computed summary of quoted passages in a draft: normalization, quote lines, insertion and their sources. */
 @Serializable

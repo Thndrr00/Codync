@@ -9105,6 +9105,11 @@ fn quote_passages_view() -> Value {
     crate::bdots_quotes::view()
 }
 
+/// `#channel` references: where they are, which channel each means, and the picker's rules.
+fn channel_refs_view() -> Value {
+    crate::bdots_channel_refs::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9541,6 +9546,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "threadranges": thread_ranges_view(),
         "voicenotes": voice_notes_view(),
         "quotepassages": quote_passages_view(),
+        "channelrefs": channel_refs_view(),
         "description": description,
         "model": model,
         "provider": provider,

@@ -383,6 +383,7 @@ public struct BotInsights: Decodable, Sendable {
     public let threadranges: InsightThreadRanges
     public let voicenotes: InsightVoiceNotes
     public let quotepassages: InsightQuotePassages
+    public let channelrefs: InsightChannelRefs
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -895,6 +896,73 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let ticket: Ticket?
     public let line: String
     public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of `#channel` references: where they are, which channel each means, and the picker's rules.
+public struct InsightChannelRefs: Decodable, Sendable {
+    public struct Limits: Decodable, Sendable {
+        public let pick: Int
+        public let nameMax: Int
+    }
+    public struct Part: Decodable, Sendable {
+        public let text: String
+        public let name: String?
+    }
+    public struct Query: Decodable, Sendable {
+        public let start: Int
+        public let query: String
+    }
+    public struct Written: Decodable, Sendable {
+        public let text: String
+        public let caret: Int
+    }
+    public struct Ref: Decodable, Sendable {
+        public let name: String
+        public let id: String
+    }
+    public struct Known: Decodable, Sendable {
+        public let id: String
+        public let known: String?
+    }
+    public struct Unknown: Decodable, Sendable {
+        public let id: String
+        public let known: Bool
+    }
+    public struct Resolved: Decodable, Sendable {
+        public let stored: Known?
+        public let byName: String?
+        public let unknown: Unknown?
+    }
+    public struct At: Decodable, Sendable {
+        public let start: Int
+        public let name: String
+    }
+    public struct Fact: Decodable, Sendable {
+        public let key: String
+        public let count: Int
+    }
+    public struct Checks: Decodable, Sendable {
+        public let valid: [Bool]
+        public let links: [Bool]
+        public let start: Int
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let limits: Limits
+    public let parts: [Part]
+    public let names: [String]
+    public let query: Query
+    public let written: Written
+    public let options: [String]
+    public let ranks: [Int]
+    public let refs: [Ref]
+    public let stored: String?
+    public let resolved: Resolved
+    public let at: At?
+    public let facts: [Fact]
+    public let checks: Checks
+    public let line: String
 }
 
 /// A host-computed summary of quoted passages in a draft: normalization, quote lines, insertion and their sources.

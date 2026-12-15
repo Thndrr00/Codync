@@ -762,6 +762,10 @@ struct BotInsightsSection: View {
                     Text(quotepassages.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Passage")): \(quotepassages.passage.split(separator: "\n").first.map(String.init) ?? "—") · \(L10n.tr("Lines")) \(quotepassages.inserted.text.split(separator: "\n").count)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Remembered")): \(quotepassages.remember.count) · \(quotepassages.remember.drafts) \(L10n.tr("Drafts")) · \(L10n.tr("Posted")) \(quotepassages.posted.count) · \(quotepassages.limits.maxQuotes) / \(quotepassages.limits.chars)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let channelrefs = insights.channelrefs
+                    Text(channelrefs.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Names")): \(channelrefs.names.joined(separator: ", ")) · #\(channelrefs.query.query) · \(L10n.tr("Caret")) \(channelrefs.written.caret)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Options")): \(channelrefs.options.joined(separator: ", ")) · \(L10n.tr("Stored")) \(channelrefs.stored ?? "—") · \(L10n.tr("At")) \(channelrefs.at.map { "\($0.start) · \($0.name)" } ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

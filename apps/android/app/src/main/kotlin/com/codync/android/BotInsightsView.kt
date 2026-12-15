@@ -1535,6 +1535,15 @@ import com.codync.android.design.*
                 row { ValueRow("Posted", quotepassages.posted.size.toString()) }
                 row { ValueRow("Limits", "${quotepassages.limits.maxQuotes} · ${quotepassages.limits.chars}") }
             }
+            val channelrefs = insights.channelrefs
+            CardSection("Channel refs") {
+                row { Text(channelrefs.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Names", channelrefs.names.joinToString(", ").ifEmpty { "—" }) }
+                row { ValueRow("Typing", "#${channelrefs.query.query} · ${channelrefs.written.caret}") }
+                row { ValueRow("Options", channelrefs.options.joinToString(", ").ifEmpty { "—" }) }
+                row { ValueRow("Stored", channelrefs.stored ?: "—") }
+                row { ValueRow("At", channelrefs.at?.let { "${it.start} · ${it.name}" } ?: "—") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

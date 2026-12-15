@@ -505,6 +505,35 @@ export interface InsightRoleHolders {
   roles: InsightRoleHolder[]
 }
 
+export interface InsightChannelRefPart {
+  text: string
+  name: string | null
+}
+
+export interface InsightChannelRefs {
+  headline: string
+  tone: string
+  icon: string
+  limits: { pick: number; nameMax: number }
+  parts: InsightChannelRefPart[]
+  names: string[]
+  query: { start: number; query: string }
+  written: { text: string; caret: number }
+  options: string[]
+  ranks: number[]
+  refs: { name: string; id: string }[]
+  stored: string | null
+  resolved: {
+    stored: { id: string; known: string | null } | null
+    byName: string | null
+    unknown: { id: string; known: boolean } | null
+  }
+  at: { start: number; name: string } | null
+  facts: { key: string; count: number }[]
+  checks: { valid: boolean[]; links: boolean[]; start: number }
+  line: string
+}
+
 export interface InsightQuotePassage {
   text: string
   caret: number
@@ -9026,6 +9055,7 @@ export interface BotInsights {
   threadranges: InsightThreadRanges
   voicenotes: InsightVoiceNotes
   quotepassages: InsightQuotePassages
+  channelrefs: InsightChannelRefs
   routines: InsightRoutine[]
   usage: {
     used: number
