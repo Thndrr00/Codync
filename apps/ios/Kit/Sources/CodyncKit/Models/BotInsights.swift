@@ -371,6 +371,7 @@ public struct BotInsights: Decodable, Sendable {
     public let approvalreview: InsightApprovalReview
     public let machineoutages: InsightMachineOutages
     public let routineview: InsightRoutineView
+    public let deletion: InsightDeletion
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -881,6 +882,123 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of deleting a workspace or an account: dates, sections, proofs and notes.
+public struct InsightDeletion: Decodable, Sendable {
+    public struct Note: Decodable, Sendable {
+        public let id: String
+        public let key: String
+        public let date: Int?
+        public let made: Int?
+    }
+    public struct ProofSend: Decodable, Sendable {
+        public let input: [String: String]
+        public let ready: Bool
+    }
+    public struct CodeProof: Decodable, Sendable {
+        public let input: [String: String]
+        public let ready: Bool
+        public let short: Bool
+    }
+    public struct Ready: Decodable, Sendable {
+        public let ready: Bool
+    }
+    public struct OutOfReach: Decodable, Sendable {
+        public let none: Bool
+        public let one: Bool
+    }
+    public struct Other: Decodable, Sendable {
+        public let count: Int
+        public let order: [String]
+    }
+    public struct Deletable: Decodable, Sendable {
+        public let count: Int
+        public let ids: [String]
+    }
+    public struct States: Decodable, Sendable {
+        public let open: String
+        public let suspended: String
+        public let deleting: String
+    }
+    public struct Workspaces: Decodable, Sendable {
+        public let opens: [Bool]
+        public let outOfReach: OutOfReach
+        public let other: Other
+        public let deletable: Deletable
+        public let states: States
+    }
+    public struct Dates: Decodable, Sendable {
+        public let due: Int
+        public let restorable: [Bool]
+        public let banner: String
+        public let late: String
+        public let byYou: String?
+        public let by: String?
+        public let none: String?
+    }
+    public struct Settings: Decodable, Sendable {
+        public let open: Bool
+        public let closed: Bool
+        public let frozen: Bool
+        public let kept: Bool
+        public let active: Bool
+    }
+    public struct Account: Decodable, Sendable {
+        public let text: String
+        public let late: String
+        public let none: String
+    }
+    public struct Proof: Decodable, Sendable {
+        public let email: String
+        public let mac: String
+        public let add: String
+        public let password: String
+        public let unknown: String
+        public let code: CodeProof
+        public let passwordSend: ProofSend
+        public let macSend: Ready
+        public let addSend: Ready
+    }
+    public struct Stays: Decodable, Sendable {
+        public let key: String
+        public let other: String
+    }
+    public struct Way: Decodable, Sendable {
+        public let people: String
+        public let delete: String
+    }
+    public struct Ways: Decodable, Sendable {
+        public let onboarding: Way
+        public let org: Way
+    }
+    public struct NotePair: Decodable, Sendable {
+        public let deleting: String
+        public let label: String
+    }
+    public struct Closes: Decodable, Sendable {
+        public let with: String
+        public let empty: String
+        public let unknown: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let days: Int
+    public let codeLength: Int
+    public let openSections: [String]
+    public let workspaces: Workspaces
+    public let deletion: Dates
+    public let settings: Settings
+    public let account: Account
+    public let proof: Proof
+    public let stays: Stays
+    public let ways: Ways
+    public let notes: [Note]
+    public let note: NotePair
+    public let closes: Closes
     public let line: String
     public let summary: [InsightSummaryRow]
 }

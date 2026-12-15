@@ -110,6 +110,7 @@ mod bdots_crypto_quotes;
 mod bdots_csi;
 mod bdots_dashboard_board;
 mod bdots_dashboard_kinds;
+mod bdots_deletion;
 mod bdots_desk;
 mod bdots_desktop_frames;
 mod bdots_device_login;

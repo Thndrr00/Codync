@@ -1426,6 +1426,15 @@ import com.codync.android.design.*
                 row { ValueRow("Week", routineview.health.week.firstOrNull()?.key ?: "—") }
                 row { ValueRow("Per day", "${routineview.perDay.hourly} · ${routineview.perDay.cron}") }
             }
+            val deletion = insights.deletion
+            CardSection("Deletion") {
+                row { Text(deletion.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Banner", deletion.deletion.banner) }
+                row { ValueRow("Deletable", "${deletion.workspaces.deletable.count} · ${deletion.workspaces.other.count}") }
+                row { ValueRow("Frozen", if (deletion.settings.frozen) "yes" else "no") }
+                row { ValueRow("Proof", deletion.proof.email) }
+                row { ValueRow("Ways", deletion.ways.org.people) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

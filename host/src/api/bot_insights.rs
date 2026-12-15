@@ -9045,6 +9045,11 @@ fn routineport_view() -> Value {
     crate::bdots_routine_view::view()
 }
 
+/// Deleting a workspace or an account: dates, sections, proofs and notes.
+fn deletion_view() -> Value {
+    crate::bdots_deletion::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9469,6 +9474,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "approvalreview": approval_review_view(),
         "machineoutages": machine_outages_view(),
         "routineview": routineport_view(),
+        "deletion": deletion_view(),
         "description": description,
         "model": model,
         "provider": provider,

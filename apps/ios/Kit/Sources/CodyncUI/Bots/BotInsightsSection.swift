@@ -714,6 +714,10 @@ struct BotInsightsSection: View {
                     Text(routineview.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Pixel")): \(routineview.pixels.first?.status ?? "—") · \(routineview.pixels.count) · \(L10n.tr("Outcome")) \(routineview.outcomes.waiting.key)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Fix")): \(routineview.fix.resume ?? "—") · \(L10n.tr("Week")) \(routineview.health.week.first?.key ?? "—") · \(L10n.tr("Per day")) \(routineview.perDay.hourly) · \(routineview.perDay.cron)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let deletion = insights.deletion
+                    Text(deletion.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Banner")): \(deletion.deletion.banner) · \(L10n.tr("Deletable")) \(deletion.workspaces.deletable.count) · \(deletion.workspaces.other.count)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Frozen")): \(deletion.settings.frozen ? "yes" : "no") · \(L10n.tr("Proof")) \(deletion.proof.email) · \(deletion.ways.org.people)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

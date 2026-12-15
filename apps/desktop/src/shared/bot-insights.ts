@@ -488,6 +488,63 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightDeletionNote {
+  id: string
+  key: string
+  date: number | null
+  made: number | null
+}
+
+export interface InsightDeletionProofSend {
+  input: Record<string, string>
+  ready: boolean
+}
+
+export interface InsightDeletion {
+  headline: string
+  tone: string
+  icon: string
+  days: number
+  codeLength: number
+  openSections: string[]
+  workspaces: {
+    opens: boolean[]
+    outOfReach: { none: boolean; one: boolean }
+    other: { count: number; order: string[] }
+    deletable: { count: number; ids: string[] }
+    states: { open: string; suspended: string; deleting: string }
+  }
+  deletion: {
+    due: number
+    restorable: boolean[]
+    banner: string
+    late: string
+    byYou: string | null
+    by: string | null
+    none: string | null
+  }
+  settings: { open: boolean; closed: boolean; frozen: boolean; kept: boolean; active: boolean }
+  account: { text: string; late: string; none: string }
+  proof: {
+    email: string
+    mac: string
+    add: string
+    password: string
+    unknown: string
+    code: { input: Record<string, string>; ready: boolean; short: boolean }
+    passwordSend: InsightDeletionProofSend
+    macSend: { ready: boolean }
+    addSend: { ready: boolean }
+  }
+  stays: { key: string; other: string }
+  ways: { onboarding: { people: string; delete: string }; org: { people: string; delete: string } }
+  notes: InsightDeletionNote[]
+  note: { deleting: string; label: string }
+  closes: { with: string; empty: string; unknown: string }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightRoutineWords {
   key: string
   values: Record<string, string>
@@ -8252,6 +8309,7 @@ export interface BotInsights {
   approvalreview: InsightApprovalReview
   machineoutages: InsightMachineOutages
   routineview: InsightRoutineView
+  deletion: InsightDeletion
   routines: InsightRoutine[]
   usage: {
     used: number

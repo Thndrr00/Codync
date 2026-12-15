@@ -374,6 +374,7 @@ data class BotInsights(
     val approvalreview: InsightApprovalReview = InsightApprovalReview(),
     val machineoutages: InsightMachineOutages = InsightMachineOutages(),
     val routineview: InsightRoutineView = InsightRoutineView(),
+    val deletion: InsightDeletion = InsightDeletion(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -663,6 +664,86 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of deleting a workspace or an account: dates, sections, proofs and notes. */
+@Serializable
+data class InsightDeletion(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val days: Long = 0, val codeLength: Long = 0, val openSections: List<String> = emptyList(),
+    val workspaces: Workspaces = Workspaces(), val deletion: Dates = Dates(),
+    val settings: Settings = Settings(), val account: Account = Account(), val proof: Proof = Proof(),
+    val stays: Stays = Stays(), val ways: Ways = Ways(), val notes: List<Note> = emptyList(),
+    val note: NotePair = NotePair(), val closes: Closes = Closes(), val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Note(val id: String = "", val key: String = "", val date: Long? = null, val made: Long? = null)
+
+    @Serializable
+    data class ProofSend(val input: Map<String, String> = emptyMap(), val ready: Boolean = false)
+
+    @Serializable
+    data class CodeProof(val input: Map<String, String> = emptyMap(), val ready: Boolean = false, val short: Boolean = false)
+
+    @Serializable
+    data class Ready(val ready: Boolean = false)
+
+    @Serializable
+    data class OutOfReach(val none: Boolean = false, val one: Boolean = false)
+
+    @Serializable
+    data class Other(val count: Long = 0, val order: List<String> = emptyList())
+
+    @Serializable
+    data class Deletable(val count: Long = 0, val ids: List<String> = emptyList())
+
+    @Serializable
+    data class States(val open: String = "", val suspended: String = "", val deleting: String = "")
+
+    @Serializable
+    data class Workspaces(
+        val opens: List<Boolean> = emptyList(), val outOfReach: OutOfReach = OutOfReach(),
+        val other: Other = Other(), val deletable: Deletable = Deletable(), val states: States = States(),
+    )
+
+    @Serializable
+    data class Dates(
+        val due: Long = 0, val restorable: List<Boolean> = emptyList(),
+        val banner: String = "", val late: String = "",
+        val byYou: String? = null, val by: String? = null, val none: String? = null,
+    )
+
+    @Serializable
+    data class Settings(
+        val `open`: Boolean = false, val closed: Boolean = false, val frozen: Boolean = false,
+        val kept: Boolean = false, val active: Boolean = false,
+    )
+
+    @Serializable
+    data class Account(val text: String = "", val late: String = "", val none: String = "")
+
+    @Serializable
+    data class Proof(
+        val email: String = "", val mac: String = "", val add: String = "",
+        val password: String = "", val unknown: String = "", val code: CodeProof = CodeProof(),
+        val passwordSend: ProofSend = ProofSend(), val macSend: Ready = Ready(), val addSend: Ready = Ready(),
+    )
+
+    @Serializable
+    data class Stays(val key: String = "", val other: String = "")
+
+    @Serializable
+    data class Way(val people: String = "", val delete: String = "")
+
+    @Serializable
+    data class Ways(val onboarding: Way = Way(), val org: Way = Way())
+
+    @Serializable
+    data class NotePair(val deleting: String = "", val label: String = "")
+
+    @Serializable
+    data class Closes(val `with`: String = "", val empty: String = "", val unknown: String = "")
+}
 
 /** A host-computed summary of how a routine is drawn: runs, outcomes, pauses, the week and how often it runs. */
 @Serializable

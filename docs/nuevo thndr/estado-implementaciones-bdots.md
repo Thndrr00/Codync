@@ -706,6 +706,22 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Borrado de espacios y cuentas de agentes-chat (27 adiciones + UI en 4 clientes)
+
+`bdots_deletion.rs` añade 20 helpers, 3 constantes y 4 tipos adaptados de `lib/deletion.ts` de **agentes-chat** (Apache
+2.0): borrar un espacio o una cuenta. Los días que un espacio borrado sigue en solo lectura y restaurable, y cuándo se va
+del todo; si esta persona puede restaurarlo; la línea sobre un espacio que se está borrando y quién lo borró; las secciones
+de ajustes que siguen abiertas mientras se borra (y cuáles se congelan); un espacio que abre (ni suspendido ni aún
+configurándose) y si la pantalla de suspensión debe ofrecer borrar la cuenta; los otros espacios a los que ir y los que
+podría borrar en vez de su cuenta; lo que una lista dice junto al nombre de un espacio (cerrado, borrándose con su fecha,
+suspendido, o cuál de dos con el mismo nombre es); el nombre con esa nota; la línea de la pantalla de espera; qué prueba que
+es la persona (código, contraseña, una añadida antes o un inicio de sesión fresco en este Mac) y qué manda; dónde se
+desconecta una clave, una conexión, un buzón o una base de datos; las salidas de un espacio que conserva la cuenta; el
+estado de un espacio; y qué se cierra con la cuenta en palabras. Las palabras son claves de traducción y las fechas son
+epoch en milisegundos para que el cliente las formatee; un nombre tecleado se lee como lo lee la app (caso, espacios y
+ancho aparte; sin la normalización Unicode del navegador). El endpoint `botInsights` añade el campo `deletion`; la sección
+«Deletion» se muestra en los cuatro clientes.
+
 ## Vista de rutinas de agentes-chat (30 adiciones + UI en 4 clientes)
 
 `bdots_routine_view.rs` añade 20 helpers, 2 constantes y 8 tipos adaptados de `lib/routine-view.ts` de **agentes-chat**
