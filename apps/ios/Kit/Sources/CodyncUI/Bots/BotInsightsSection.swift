@@ -738,6 +738,10 @@ struct BotInsightsSection: View {
                     Text(onboarding.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Presets")): \(onboarding.presets.map(\.id).joined(separator: ", ")) · \(L10n.tr("Step")) \(onboarding.rail.area.at) / \(onboarding.rail.celebrate.at)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Count")): \(onboarding.count.agent?.map { String($0) }.joined(separator: " / ") ?? "—") · \(L10n.tr("Phone")) \(onboarding.phone.open.at) · \(L10n.tr("Landing")) \(onboarding.landing.skipped)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let rolesmatrix = insights.rolesmatrix
+                    Text(rolesmatrix.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Max")): \(rolesmatrix.limits.max) · \(L10n.tr("Computers")) \(rolesmatrix.computers.level) / \(rolesmatrix.computers.base)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Agents")): \(rolesmatrix.state.agents.own) · \(rolesmatrix.state.agents.level) · \(L10n.tr("Channels")) \(rolesmatrix.channels.kind) · \(rolesmatrix.summary.order.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

@@ -488,6 +488,91 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightRoleRowState {
+  own: number
+  everyone: number
+  level: number
+  fromEveryone: boolean
+}
+
+export interface InsightRoleHolder {
+  id: string
+  level: number
+}
+
+export interface InsightRoleHolders {
+  everyone: number
+  roles: InsightRoleHolder[]
+}
+
+export interface InsightRolesMatrix {
+  headline: string
+  tone: string
+  icon: string
+  limits: { max: number; computersRow: string; steps: number }
+  grants: { admin: number; computers: string[]; plain: string[] }
+  computers: {
+    level: string
+    base: string
+    dev: string[]
+    none: string[]
+    everyone: string[]
+    everyoneBase: string
+  }
+  rows: {
+    alone: string[]
+    withComputers: string[]
+    maxKey: number
+    maxComputers: number
+    levelKey: number
+    levelComputers: number
+    setKey: string[]
+    setComputers: string[]
+    clear: string[]
+  }
+  state: {
+    chat: InsightRoleRowState
+    agents: InsightRoleRowState
+    computers: InsightRoleRowState
+    everyone: InsightRoleRowState
+  }
+  holders: {
+    after: string[]
+    everyone: string[] | null
+    dev: string[] | null
+    losing: string[]
+    gaining: string[]
+  }
+  reach: {
+    rows: string[]
+    everyone: string[]
+    all: boolean
+    permissions: number
+    channels: number
+    agents: number
+  }
+  dialog: {
+    everyone: InsightRoleHolders
+    ticked: InsightRoleHolders
+    from: InsightRoleHolders
+    holders: string[]
+    all: string[]
+    but: string[]
+  }
+  channels: {
+    public: string
+    private: string
+    roles: string[]
+    sees: boolean[]
+    kind: string
+    kindRoles: string[]
+    leavers: string[]
+  }
+  levels: { chat: string; agents: string; everyone: string; manage: string[]; none: string[] }
+  summary: { dev: string[]; admin: string[]; order: string[] }
+  line: string
+}
+
 export interface InsightOnboardingPreset {
   id: string
   color: string
@@ -8737,6 +8822,7 @@ export interface BotInsights {
   longwork: InsightLongWork
   righthand: InsightRightHand
   onboarding: InsightOnboarding
+  rolesmatrix: InsightRolesMatrix
   routines: InsightRoutine[]
   usage: {
     used: number

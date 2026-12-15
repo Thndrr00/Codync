@@ -1480,6 +1480,15 @@ import com.codync.android.design.*
                 row { ValueRow("Phone", onboarding.phone.open.at) }
                 row { ValueRow("Landing", onboarding.landing.skipped) }
             }
+            val rolesmatrix = insights.rolesmatrix
+            CardSection("Roles") {
+                row { Text(rolesmatrix.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Max", "${rolesmatrix.limits.max} · ${rolesmatrix.limits.steps}") }
+                row { ValueRow("Computers", "${rolesmatrix.computers.level} / ${rolesmatrix.computers.base}") }
+                row { ValueRow("Agents", "${rolesmatrix.state.agents.own} · ${rolesmatrix.state.agents.level}") }
+                row { ValueRow("Channels", rolesmatrix.channels.kind) }
+                row { ValueRow("Order", rolesmatrix.summary.order.joinToString(", ")) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

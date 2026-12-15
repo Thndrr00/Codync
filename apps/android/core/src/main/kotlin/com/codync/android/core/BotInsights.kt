@@ -380,6 +380,7 @@ data class BotInsights(
     val longwork: InsightLongWork = InsightLongWork(),
     val righthand: InsightRightHand = InsightRightHand(),
     val onboarding: InsightOnboarding = InsightOnboarding(),
+    val rolesmatrix: InsightRolesMatrix = InsightRolesMatrix(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -669,6 +670,89 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of a workspace's roles: grants, computer levels, rows, holders and channels. */
+@Serializable
+data class InsightRolesMatrix(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val limits: Limits = Limits(), val grants: Grants = Grants(), val computers: Computers = Computers(),
+    val rows: Rows = Rows(), val state: States = States(), val holders: HolderChanges = HolderChanges(),
+    val reach: Reach = Reach(), val dialog: Dialog = Dialog(), val channels: Channels = Channels(),
+    val levels: Levels = Levels(), val summary: Summary = Summary(), val line: String = "",
+) {
+    @Serializable
+    data class Limits(val max: Long = 0, val computersRow: String = "", val steps: Long = 0)
+
+    @Serializable
+    data class Grants(val admin: Long = 0, val computers: List<String> = emptyList(), val plain: List<String> = emptyList())
+
+    @Serializable
+    data class Computers(
+        val level: String = "", val base: String = "", val dev: List<String> = emptyList(),
+        val none: List<String> = emptyList(), val everyone: List<String> = emptyList(),
+        val everyoneBase: String = "",
+    )
+
+    @Serializable
+    data class Rows(
+        val alone: List<String> = emptyList(), val withComputers: List<String> = emptyList(),
+        val maxKey: Long = 0, val maxComputers: Long = 0, val levelKey: Long = 0,
+        val levelComputers: Long = 0, val setKey: List<String> = emptyList(),
+        val setComputers: List<String> = emptyList(), val clear: List<String> = emptyList(),
+    )
+
+    @Serializable
+    data class RowState(
+        val own: Long = 0, val everyone: Long = 0, val level: Long = 0, val fromEveryone: Boolean = false,
+    )
+
+    @Serializable
+    data class States(
+        val chat: RowState = RowState(), val agents: RowState = RowState(),
+        val computers: RowState = RowState(), val everyone: RowState = RowState(),
+    )
+
+    @Serializable
+    data class Holder(val id: String = "", val level: Long = 0)
+
+    @Serializable
+    data class Holders(val everyone: Long = 0, val roles: List<Holder> = emptyList())
+
+    @Serializable
+    data class HolderChanges(
+        val after: List<String> = emptyList(), val everyone: List<String>? = null,
+        val dev: List<String>? = null, val losing: List<String> = emptyList(),
+        val gaining: List<String> = emptyList(),
+    )
+
+    @Serializable
+    data class Reach(
+        val rows: List<String> = emptyList(), val everyone: List<String> = emptyList(),
+        val all: Boolean = false, val permissions: Long = 0, val channels: Long = 0, val agents: Long = 0,
+    )
+
+    @Serializable
+    data class Dialog(
+        val everyone: Holders = Holders(), val ticked: Holders = Holders(), val from: Holders = Holders(),
+        val holders: List<String> = emptyList(), val all: List<String> = emptyList(), val but: List<String> = emptyList(),
+    )
+
+    @Serializable
+    data class Channels(
+        val `public`: String = "", val `private`: String = "", val roles: List<String> = emptyList(),
+        val sees: List<Boolean> = emptyList(), val kind: String = "",
+        val kindRoles: List<String> = emptyList(), val leavers: List<String> = emptyList(),
+    )
+
+    @Serializable
+    data class Levels(
+        val chat: String = "", val agents: String = "", val everyone: String = "",
+        val manage: List<String> = emptyList(), val none: List<String> = emptyList(),
+    )
+
+    @Serializable
+    data class Summary(val dev: List<String> = emptyList(), val admin: List<String> = emptyList(), val order: List<String> = emptyList())
+}
 
 /** A host-computed summary of a new workspace's onboarding: presets, steps, the rail and the phone's. */
 @Serializable

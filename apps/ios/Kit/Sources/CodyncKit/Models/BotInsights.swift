@@ -377,6 +377,7 @@ public struct BotInsights: Decodable, Sendable {
     public let longwork: InsightLongWork
     public let righthand: InsightRightHand
     public let onboarding: InsightOnboarding
+    public let rolesmatrix: InsightRolesMatrix
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -889,6 +890,118 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let ticket: Ticket?
     public let line: String
     public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of a workspace's roles: grants, computer levels, rows, holders and channels.
+public struct InsightRolesMatrix: Decodable, Sendable {
+    public struct Limits: Decodable, Sendable {
+        public let max: Int
+        public let computersRow: String
+        public let steps: Int
+    }
+    public struct Grants: Decodable, Sendable {
+        public let admin: Int
+        public let computers: [String]
+        public let plain: [String]
+    }
+    public struct Computers: Decodable, Sendable {
+        public let level: String
+        public let base: String
+        public let dev: [String]
+        public let none: [String]
+        public let everyone: [String]
+        public let everyoneBase: String
+    }
+    public struct Rows: Decodable, Sendable {
+        public let alone: [String]
+        public let withComputers: [String]
+        public let maxKey: Int
+        public let maxComputers: Int
+        public let levelKey: Int
+        public let levelComputers: Int
+        public let setKey: [String]
+        public let setComputers: [String]
+        public let clear: [String]
+    }
+    public struct RowState: Decodable, Sendable {
+        public let own: Int
+        public let everyone: Int
+        public let level: Int
+        public let fromEveryone: Bool
+    }
+    public struct States: Decodable, Sendable {
+        public let chat: RowState
+        public let agents: RowState
+        public let computers: RowState
+        public let everyone: RowState
+    }
+    public struct Holder: Decodable, Sendable {
+        public let id: String
+        public let level: Int
+    }
+    public struct Holders: Decodable, Sendable {
+        public let everyone: Int
+        public let roles: [Holder]
+    }
+    public struct HolderChanges: Decodable, Sendable {
+        public let after: [String]
+        public let everyone: [String]?
+        public let dev: [String]?
+        public let losing: [String]
+        public let gaining: [String]
+    }
+    public struct Reach: Decodable, Sendable {
+        public let rows: [String]
+        public let everyone: [String]
+        public let all: Bool
+        public let permissions: Int
+        public let channels: Int
+        public let agents: Int
+    }
+    public struct Dialog: Decodable, Sendable {
+        public let everyone: Holders
+        public let ticked: Holders
+        public let from: Holders
+        public let holders: [String]
+        public let all: [String]
+        public let but: [String]
+    }
+    public struct Channels: Decodable, Sendable {
+        public let `public`: String
+        public let `private`: String
+        public let roles: [String]
+        public let sees: [Bool]
+        public let kind: String
+        public let kindRoles: [String]
+        public let leavers: [String]
+    }
+    public struct Levels: Decodable, Sendable {
+        public let chat: String
+        public let agents: String
+        public let everyone: String
+        public let manage: [String]
+        public let none: [String]
+    }
+    public struct Summary: Decodable, Sendable {
+        public let dev: [String]
+        public let admin: [String]
+        public let order: [String]
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let limits: Limits
+    public let grants: Grants
+    public let computers: Computers
+    public let rows: Rows
+    public let state: States
+    public let holders: HolderChanges
+    public let reach: Reach
+    public let dialog: Dialog
+    public let channels: Channels
+    public let levels: Levels
+    public let summary: Summary
+    public let line: String
 }
 
 /// A host-computed summary of a new workspace's onboarding: presets, steps, the rail and the phone's.

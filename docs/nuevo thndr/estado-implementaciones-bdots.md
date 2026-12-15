@@ -706,6 +706,19 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Roles del espacio de agentes-chat (29 adiciones + UI en 4 clientes)
+
+`bdots_roles.rs` añade 19 helpers, 4 constantes y 6 tipos adaptados de `lib/roles.ts` de **agentes-chat** (Apache 2.0): los
+roles de un espacio en pantalla (ADR 0085). Cada clave con `administrator` repartido y lo que da cada clave de computadoras;
+las computadoras de los agentes como una elección por rol (su nivel, lo que ya da «Todos», y la escalera); las claves del rol
+con ese nivel puesto; las filas de un área (las cuatro claves de computadoras como una); el nivel de una fila (0 o 1, o el
+paso de computadoras) y cómo fijarlo; una fila en un rol (su nivel, el de «Todos», el mayor y si viene de «Todos»); los roles
+una vez guardado un cambio de «quién puede»; a quién se la quita o se la da (los dueños siempre pueden); las filas que un rol
+añade; lo que un rol añade (permisos, canales, agentes o todo como Administrador); la elección de un diálogo de «quién
+puede» y con quién empieza marcado; quién ve un canal (todos, algunos roles o solo quien está añadido) y si un rol lo ve;
+a quién saca de canales borrar un rol; y el orden y los nombres de los cargos como los muestra la lista. El endpoint
+`botInsights` añade el campo `rolesmatrix`; la sección «Roles» se muestra en los cuatro clientes.
+
 ## Onboarding del espacio de agentes-chat (23 adiciones + UI en 4 clientes)
 
 `bdots_onboarding.rs` añade 13 helpers, 3 constantes y 7 tipos adaptados de `lib/onboarding.ts` de **agentes-chat** (Apache

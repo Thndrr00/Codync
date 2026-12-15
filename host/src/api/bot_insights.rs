@@ -9075,6 +9075,11 @@ fn onboarding_view() -> Value {
     crate::bdots_onboarding::view()
 }
 
+/// A workspace's roles: grants, computer levels, rows, holders and channels.
+fn roles_matrix_view() -> Value {
+    crate::bdots_roles::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9505,6 +9510,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "longwork": long_work_view(),
         "righthand": right_hand_view(),
         "onboarding": onboarding_view(),
+        "rolesmatrix": roles_matrix_view(),
         "description": description,
         "model": model,
         "provider": provider,
