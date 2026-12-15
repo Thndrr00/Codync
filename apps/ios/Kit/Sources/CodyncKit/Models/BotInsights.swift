@@ -389,6 +389,7 @@ public struct BotInsights: Decodable, Sendable {
     public let consultations: InsightConsultations
     public let chartspec: InsightChartSpec
     public let choicecards: InsightChoiceCards
+    public let recents: InsightRecents
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -901,6 +902,66 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let ticket: Ticket?
     public let line: String
     public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of where I was lately: the places, their visits, and the DMs the sidebar lists.
+public struct InsightRecents: Decodable, Sendable {
+    public struct Limits: Decodable, Sendable {
+        public let emptyDmMs: Int
+        public let toldMax: Int
+    }
+    public struct Where: Decodable, Sendable {
+        public let key: String
+        public let name: String?
+    }
+    public struct Place: Decodable, Sendable {
+        public let kind: String
+        public let name: String
+        public let `where`: Where
+        public let did: String
+        public let face: String?
+        public let visit: String
+        public let wereAt: String
+    }
+    public struct Target: Decodable, Sendable {
+        public let to: String
+        public let param: String
+        public let path: String
+    }
+    public struct Bad: Decodable, Sendable {
+        public let none: Int
+        public let nope: Int
+        public let mixed: [String]
+    }
+    public struct Visit: Decodable, Sendable {
+        public let told: [String]
+        public let again: Bool
+        public let opened: Bool
+        public let stored: String
+        public let bad: Bad
+    }
+    public struct Sidebar: Decodable, Sendable {
+        public let recent: [String]
+        public let kept: [Bool]
+        public let activity: [Int?]
+    }
+    public struct DmList: Decodable, Sendable {
+        public let all: [String]
+        public let recent: [String]
+        public let at: [Int?]
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let limits: Limits
+    public let places: [Place]
+    public let target: Target
+    public let fallback: String
+    public let visit: Visit
+    public let conversations: [String]
+    public let sidebar: Sidebar
+    public let list: DmList
+    public let line: String
 }
 
 /// A host-computed summary of choice cards: letters, the draft, picks, Back and Next, the summary and the reply's rows.

@@ -706,6 +706,19 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Recientes de agentes-chat (28 adiciones + UI en 4 clientes)
+
+`bdots_recents.rs` añade 19 helpers, 2 constantes y 7 tipos adaptados de `lib/recents.ts` y `lib/recent.ts` de
+**agentes-chat** (Apache 2.0): dónde estuve hace poco. Dónde abre un sitio donde estuve (un hilo, una tarea, un archivo,
+una sesión de código, un DM con un agente o una persona, o un canal), su nombre (su título, `#canal` o con quién es el DM),
+qué tipo de sitio es y dónde vive, si escribí o leí allí, y quién muestra su cara; una visita a un sitio y cuándo fue;
+«estabas en…», dicho una vez (el sitio más nuevo en cualquier dispositivo, salvo que la app se abriera en él o este
+dispositivo ya contara esa visita), las visitas que un dispositivo contó y la lista guardada cuando una se contó; las
+conversaciones que cargar al abrir la app (primero las no leídas, luego la actividad más reciente); dónde ordena un DM y
+cuánto dura uno vacío; los DM de la barra lateral (actividad más reciente primero, sin las filas que mis listas dejan
+fuera); y la lista de personas y agentes con la mano derecha arriba. El endpoint `botInsights` añade el campo `recents`; la
+sección «Recientes» se muestra en los cuatro clientes.
+
 ## Tarjetas de opciones de agentes-chat (24 adiciones + UI en 4 clientes)
 
 `bdots_choices.rs` añade 15 helpers, 2 constantes y 7 tipos adaptados de `lib/choices.ts` de **agentes-chat** (Apache 2.0):

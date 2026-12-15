@@ -786,6 +786,10 @@ struct BotInsightsSection: View {
                     Text(choicecards.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Letters")): \(choicecards.letters.joined(separator: " ")) · \(L10n.tr("Step")) \(choicecards.first.step) / \(choicecards.questions.count)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Picks")): \(choicecards.second.picks.map { $0.map(String.init) ?? "—" }.joined(separator: " · ")) · \(L10n.tr("Reply")) \(choicecards.reply.rows?.count ?? 0)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let recents = insights.recents
+                    Text(recents.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Places")): \(recents.places.map(\.name).joined(separator: " · ")) · \(L10n.tr("Load")) \(recents.conversations.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Visit")): \(recents.visit.told.joined(separator: " · ")) · \(L10n.tr("Sidebar")) \(recents.sidebar.recent.count) · \(recents.list.all.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

@@ -1592,6 +1592,15 @@ import com.codync.android.design.*
                 row { ValueRow("Summary", choicecards.summary.joinToString(" · ") { "${it.letter} ${it.label}" }) }
                 row { ValueRow("Reply", "${choicecards.reply.rows?.size ?: 0} · ${choicecards.reply.line.replace("\n", " / ")}") }
             }
+            val recents = insights.recents
+            CardSection("Recents") {
+                row { Text(recents.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Places", recents.places.joinToString(" · ") { it.name }) }
+                row { ValueRow("Visit", "${recents.visit.told.joinToString(" · ")} · ${if (recents.visit.again) "again" else "once"}") }
+                row { ValueRow("Load", recents.conversations.joinToString(", ").ifEmpty { "—" }) }
+                row { ValueRow("Sidebar", "${recents.sidebar.recent.size} · ${recents.list.all.joinToString(", ")}") }
+                row { ValueRow("Target", recents.target.path) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

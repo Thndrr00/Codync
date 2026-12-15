@@ -289,6 +289,7 @@ mod bdots_quota;
 mod bdots_quotes;
 mod bdots_recap;
 mod bdots_recap_phone;
+mod bdots_recents;
 mod bdots_release_pick;
 mod bdots_reminders;
 mod bdots_reply_policy;

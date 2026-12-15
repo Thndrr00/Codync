@@ -392,6 +392,7 @@ data class BotInsights(
     val consultations: InsightConsultations = InsightConsultations(),
     val chartspec: InsightChartSpec = InsightChartSpec(),
     val choicecards: InsightChoiceCards = InsightChoiceCards(),
+    val recents: InsightRecents = InsightRecents(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -681,6 +682,52 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of where I was lately: the places, their visits, and the DMs the sidebar lists. */
+@Serializable
+data class InsightRecents(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val limits: Limits = Limits(), val places: List<Place> = emptyList(),
+    val target: Target = Target(), val fallback: String = "", val visit: Visit = Visit(),
+    val conversations: List<String> = emptyList(), val sidebar: Sidebar = Sidebar(),
+    val list: DmList = DmList(), val line: String = "",
+) {
+    @Serializable
+    data class Limits(val emptyDmMs: Long = 0, val toldMax: Long = 0)
+
+    @Serializable
+    data class Where(val key: String = "", val name: String? = null)
+
+    @Serializable
+    data class Place(
+        val kind: String = "", val name: String = "", val `where`: Where = Where(),
+        val did: String = "", val face: String? = null, val visit: String = "", val wereAt: String = "",
+    )
+
+    @Serializable
+    data class Target(val to: String = "", val param: String = "", val path: String = "")
+
+    @Serializable
+    data class Bad(val none: Long = 0, val nope: Long = 0, val mixed: List<String> = emptyList())
+
+    @Serializable
+    data class Visit(
+        val told: List<String> = emptyList(), val again: Boolean = false,
+        val opened: Boolean = false, val stored: String = "", val bad: Bad = Bad(),
+    )
+
+    @Serializable
+    data class Sidebar(
+        val recent: List<String> = emptyList(), val kept: List<Boolean> = emptyList(),
+        val activity: List<Long?> = emptyList(),
+    )
+
+    @Serializable
+    data class DmList(
+        val all: List<String> = emptyList(), val recent: List<String> = emptyList(),
+        val at: List<Long?> = emptyList(),
+    )
+}
 
 /** A host-computed summary of choice cards: letters, the draft, picks, Back and Next, the summary and the reply's rows. */
 @Serializable

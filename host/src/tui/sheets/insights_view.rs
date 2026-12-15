@@ -1817,6 +1817,16 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let recents = &data["recents"];
+    if recents.is_object() {
+        line(buf, &mut y, tr("Recents").into_owned(), t.bold.patch(t.panel));
+        let line_text = recents["line"].as_str().unwrap_or("");
+        let places = recents["places"].as_array().map_or(0, Vec::len);
+        let load = recents["conversations"].as_array().map_or(0, Vec::len);
+        line(buf, &mut y, format!("{line_text} - {places} places - {load} to load"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

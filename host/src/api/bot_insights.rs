@@ -9135,6 +9135,11 @@ fn choice_cards_view() -> Value {
     crate::bdots_choices::view()
 }
 
+/// Where I was lately: the places, their visits, and the DMs the sidebar lists.
+fn recents_view() -> Value {
+    crate::bdots_recents::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9577,6 +9582,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "consultations": consultations_view(),
         "chartspec": chart_spec_view(),
         "choicecards": choice_cards_view(),
+        "recents": recents_view(),
         "description": description,
         "model": model,
         "provider": provider,

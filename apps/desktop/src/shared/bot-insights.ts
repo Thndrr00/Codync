@@ -505,6 +505,37 @@ export interface InsightRoleHolders {
   roles: InsightRoleHolder[]
 }
 
+export interface InsightRecentPlace {
+  kind: string
+  name: string
+  where: { key: string; name: string | null }
+  did: string
+  face: string | null
+  visit: string
+  wereAt: string
+}
+
+export interface InsightRecents {
+  headline: string
+  tone: string
+  icon: string
+  limits: { emptyDmMs: number; toldMax: number }
+  places: InsightRecentPlace[]
+  target: { to: string; param: string; path: string }
+  fallback: string
+  visit: {
+    told: string[]
+    again: boolean
+    opened: boolean
+    stored: string
+    bad: { none: number; nope: number; mixed: string[] }
+  }
+  conversations: string[]
+  sidebar: { recent: string[]; kept: boolean[]; activity: (number | null)[] }
+  list: { all: string[]; recent: string[]; at: (number | null)[] }
+  line: string
+}
+
 export interface InsightChoiceSummaryRow {
   question: string
   letter: string
@@ -9208,6 +9239,7 @@ export interface BotInsights {
   consultations: InsightConsultations
   chartspec: InsightChartSpec
   choicecards: InsightChoiceCards
+  recents: InsightRecents
   routines: InsightRoutine[]
   usage: {
     used: number
