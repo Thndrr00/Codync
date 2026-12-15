@@ -488,6 +488,112 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightRoutineWords {
+  key: string
+  values: Record<string, string>
+  fallback: string | null
+}
+
+export interface InsightRoutinePixel {
+  status: string
+  at: number
+  weight: number | null
+}
+
+export interface InsightRoutineUsage {
+  runs: number
+  tokens: number | null
+  costUsd: number | null
+}
+
+export interface InsightRoutineCron {
+  freq: string
+  interval: number
+  times: string[]
+  byWeekday: string[]
+  byMonth: number[]
+  byMonthDay: number[]
+  timezone: string
+}
+
+export interface InsightRoutineView {
+  headline: string
+  tone: string
+  icon: string
+  busyRunsPerDay: number
+  runCodes: string[]
+  states: {
+    atWork: boolean[]
+    stoppable: boolean[]
+    stop: { usage: string; running: string }
+    continueOffered: boolean[]
+  }
+  pixels: {
+    count: number
+    first: InsightRoutinePixel | null
+    last: InsightRoutinePixel | null
+    statuses: { reported: string | null; waiting: string | null; missed: string | null }
+  }
+  outcomes: {
+    waiting: InsightRoutineWords
+    queued: InsightRoutineWords
+    stopped: InsightRoutineWords
+    provider: InsightRoutineWords
+    unknown: InsightRoutineWords
+    reported: InsightRoutineWords
+    atWork: InsightRoutineWords
+    atWorkNone: InsightRoutineWords
+  }
+  notification: {
+    failed: InsightRoutineWords | null
+    paused: InsightRoutineWords | null
+    silentPause: InsightRoutineWords | null
+    other: InsightRoutineWords | null
+  }
+  target: { channel: string | null; dm: string | null }
+  fix: {
+    add: string | null
+    noChannel: string | null
+    take: string | null
+    resume: string | null
+    archived: string | null
+    active: string | null
+  }
+  refetch: { soon: number | null; past: number | null; none: number | null }
+  block: {
+    forbidden: string | null
+    extraOff: string | null
+    extraUsed: string | null
+    allowed: string | null
+  }
+  health: { week: InsightRoutineWords[]; empty: InsightRoutineWords[] | null }
+  usage: {
+    plan: InsightRoutineUsage | null
+    api: InsightRoutineUsage | null
+    hidden: InsightRoutineUsage | null
+    none: null
+  }
+  perDay: { hourly: number; daily: number; cron: number; once: number }
+  busy: {
+    named: InsightRoutineWords | null
+    any: InsightRoutineWords | null
+    quiet: InsightRoutineWords | null
+    cloud: InsightRoutineWords | null
+    none: InsightRoutineWords | null
+  }
+  webhooks: { sentry: string | null; github: string | null; deploy: string | null; none: string | null }
+  cron: {
+    daily: InsightRoutineCron | null
+    weekly: InsightRoutineCron | null
+    monthly: InsightRoutineCron | null
+    yearly: InsightRoutineCron | null
+    hourly: InsightRoutineCron | null
+    none: null
+  }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightOutageNames {
   first: string
   second: string | null
@@ -8145,6 +8251,7 @@ export interface BotInsights {
   agentowners: InsightAgentOwners
   approvalreview: InsightApprovalReview
   machineoutages: InsightMachineOutages
+  routineview: InsightRoutineView
   routines: InsightRoutine[]
   usage: {
     used: number

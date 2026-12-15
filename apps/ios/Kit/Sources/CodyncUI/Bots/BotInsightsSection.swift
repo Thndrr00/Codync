@@ -710,6 +710,10 @@ struct BotInsightsSection: View {
                     Text(machineoutages.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Computer")): \(machineoutages.notice.computer) · \(machineoutages.notice.tasks) · \(L10n.tr("Visible")) \(machineoutages.visible.count)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Targets")): \(machineoutages.targets.enabled) / \(machineoutages.targets.count) · \(L10n.tr("Default")) \(machineoutages.keys.default ?? "—") · \(machineoutages.waits.offline ? "offline" : "—")").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let routineview = insights.routineview
+                    Text(routineview.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Pixel")): \(routineview.pixels.first?.status ?? "—") · \(routineview.pixels.count) · \(L10n.tr("Outcome")) \(routineview.outcomes.waiting.key)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Fix")): \(routineview.fix.resume ?? "—") · \(L10n.tr("Week")) \(routineview.health.week.first?.key ?? "—") · \(L10n.tr("Per day")) \(routineview.perDay.hourly) · \(routineview.perDay.cron)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

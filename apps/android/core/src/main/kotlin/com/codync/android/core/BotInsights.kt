@@ -373,6 +373,7 @@ data class BotInsights(
     val agentowners: InsightAgentOwners = InsightAgentOwners(),
     val approvalreview: InsightApprovalReview = InsightApprovalReview(),
     val machineoutages: InsightMachineOutages = InsightMachineOutages(),
+    val routineview: InsightRoutineView = InsightRoutineView(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -662,6 +663,118 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of how a routine is drawn: runs, outcomes, pauses, the week and how often it runs. */
+@Serializable
+data class InsightRoutineView(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val busyRunsPerDay: Long = 0, val runCodes: List<String> = emptyList(),
+    val states: States = States(), val pixels: Pixels = Pixels(), val outcomes: Outcomes = Outcomes(),
+    val notification: Notification = Notification(), val target: Target = Target(),
+    val fix: Fix = Fix(), val refetch: Refetch = Refetch(), val block: Block = Block(),
+    val health: Health = Health(), val usage: UsageBundle = UsageBundle(),
+    val perDay: PerDay = PerDay(), val busy: Busy = Busy(), val webhooks: Webhooks = Webhooks(),
+    val cron: CronBundle = CronBundle(), val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Words(
+        val key: String = "", val values: Map<String, String> = emptyMap(),
+        val fallback: String? = null,
+    )
+
+    @Serializable
+    data class Pixel(val status: String = "", val at: Long = 0, val weight: Long? = null)
+
+    @Serializable
+    data class Usage(val runs: Long = 0, val tokens: Long? = null, val costUsd: Double? = null)
+
+    @Serializable
+    data class Cron(
+        val freq: String = "", val interval: Long = 0, val times: List<String> = emptyList(),
+        val byWeekday: List<String> = emptyList(), val byMonth: List<Long> = emptyList(),
+        val byMonthDay: List<Long> = emptyList(), val timezone: String = "",
+    )
+
+    @Serializable
+    data class Stop(val usage: String = "", val running: String = "")
+
+    @Serializable
+    data class States(
+        val atWork: List<Boolean> = emptyList(), val stoppable: List<Boolean> = emptyList(),
+        val stop: Stop = Stop(), val continueOffered: List<Boolean> = emptyList(),
+    )
+
+    @Serializable
+    data class Statuses(val reported: String? = null, val waiting: String? = null, val missed: String? = null)
+
+    @Serializable
+    data class Pixels(
+        val count: Long = 0, val first: Pixel? = null, val last: Pixel? = null,
+        val statuses: Statuses = Statuses(),
+    )
+
+    @Serializable
+    data class Outcomes(
+        val waiting: Words = Words(), val queued: Words = Words(), val stopped: Words = Words(),
+        val provider: Words = Words(), val unknown: Words = Words(), val reported: Words = Words(),
+        val atWork: Words = Words(), val atWorkNone: Words = Words(),
+    )
+
+    @Serializable
+    data class Notification(
+        val failed: Words? = null, val paused: Words? = null,
+        val silentPause: Words? = null, val other: Words? = null,
+    )
+
+    @Serializable
+    data class Target(val channel: String? = null, val dm: String? = null)
+
+    @Serializable
+    data class Fix(
+        val add: String? = null, val noChannel: String? = null, val take: String? = null,
+        val resume: String? = null, val archived: String? = null, val active: String? = null,
+    )
+
+    @Serializable
+    data class Refetch(val soon: Long? = null, val past: Long? = null, val none: Long? = null)
+
+    @Serializable
+    data class Block(
+        val forbidden: String? = null, val extraOff: String? = null,
+        val extraUsed: String? = null, val allowed: String? = null,
+    )
+
+    @Serializable
+    data class Health(val week: List<Words> = emptyList(), val empty: List<Words>? = null)
+
+    @Serializable
+    data class UsageBundle(
+        val plan: Usage? = null, val api: Usage? = null,
+        val hidden: Usage? = null, val none: Usage? = null,
+    )
+
+    @Serializable
+    data class PerDay(val hourly: Long = 0, val daily: Long = 0, val cron: Long = 0, val once: Long = 0)
+
+    @Serializable
+    data class Busy(
+        val named: Words? = null, val any: Words? = null, val quiet: Words? = null,
+        val cloud: Words? = null, val none: Words? = null,
+    )
+
+    @Serializable
+    data class Webhooks(
+        val sentry: String? = null, val github: String? = null,
+        val deploy: String? = null, val none: String? = null,
+    )
+
+    @Serializable
+    data class CronBundle(
+        val daily: Cron? = null, val weekly: Cron? = null, val monthly: Cron? = null,
+        val yearly: Cron? = null, val hourly: Cron? = null, val none: Cron? = null,
+    )
+}
 
 /** A host-computed summary of waiting for a computer that went offline: counts, notices, targets and cards. */
 @Serializable

@@ -370,6 +370,7 @@ public struct BotInsights: Decodable, Sendable {
     public let agentowners: InsightAgentOwners
     public let approvalreview: InsightApprovalReview
     public let machineoutages: InsightMachineOutages
+    public let routineview: InsightRoutineView
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -880,6 +881,152 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of how a routine is drawn: runs, outcomes, pauses, the week and how often it runs.
+public struct InsightRoutineView: Decodable, Sendable {
+    public struct Words: Decodable, Sendable {
+        public let key: String
+        public let values: [String: String]
+        public let fallback: String?
+    }
+    public struct Pixel: Decodable, Sendable {
+        public let status: String
+        public let at: Int
+        public let weight: Int?
+    }
+    public struct Usage: Decodable, Sendable {
+        public let runs: Int
+        public let tokens: Int?
+        public let costUsd: Double?
+    }
+    public struct Cron: Decodable, Sendable {
+        public let freq: String
+        public let interval: Int
+        public let times: [String]
+        public let byWeekday: [String]
+        public let byMonth: [Int]
+        public let byMonthDay: [Int]
+        public let timezone: String
+    }
+    public struct Stop: Decodable, Sendable {
+        public let usage: String
+        public let running: String
+    }
+    public struct States: Decodable, Sendable {
+        public let atWork: [Bool]
+        public let stoppable: [Bool]
+        public let stop: Stop
+        public let continueOffered: [Bool]
+    }
+    public struct Statuses: Decodable, Sendable {
+        public let reported: String?
+        public let waiting: String?
+        public let missed: String?
+    }
+    public struct Pixels: Decodable, Sendable {
+        public let count: Int
+        public let first: Pixel?
+        public let last: Pixel?
+        public let statuses: Statuses
+    }
+    public struct Outcomes: Decodable, Sendable {
+        public let waiting: Words
+        public let queued: Words
+        public let stopped: Words
+        public let provider: Words
+        public let unknown: Words
+        public let reported: Words
+        public let atWork: Words
+        public let atWorkNone: Words
+    }
+    public struct Notification: Decodable, Sendable {
+        public let failed: Words?
+        public let paused: Words?
+        public let silentPause: Words?
+        public let other: Words?
+    }
+    public struct Target: Decodable, Sendable {
+        public let channel: String?
+        public let dm: String?
+    }
+    public struct Fix: Decodable, Sendable {
+        public let add: String?
+        public let noChannel: String?
+        public let take: String?
+        public let resume: String?
+        public let archived: String?
+        public let active: String?
+    }
+    public struct Refetch: Decodable, Sendable {
+        public let soon: Int?
+        public let past: Int?
+        public let none: Int?
+    }
+    public struct Block: Decodable, Sendable {
+        public let forbidden: String?
+        public let extraOff: String?
+        public let extraUsed: String?
+        public let allowed: String?
+    }
+    public struct Health: Decodable, Sendable {
+        public let week: [Words]
+        public let empty: [Words]?
+    }
+    public struct UsageBundle: Decodable, Sendable {
+        public let plan: Usage?
+        public let api: Usage?
+        public let hidden: Usage?
+        public let none: Usage?
+    }
+    public struct PerDay: Decodable, Sendable {
+        public let hourly: Int
+        public let daily: Int
+        public let cron: Int
+        public let once: Int
+    }
+    public struct Busy: Decodable, Sendable {
+        public let named: Words?
+        public let any: Words?
+        public let quiet: Words?
+        public let cloud: Words?
+        public let none: Words?
+    }
+    public struct Webhooks: Decodable, Sendable {
+        public let sentry: String?
+        public let github: String?
+        public let deploy: String?
+        public let none: String?
+    }
+    public struct CronBundle: Decodable, Sendable {
+        public let daily: Cron?
+        public let weekly: Cron?
+        public let monthly: Cron?
+        public let yearly: Cron?
+        public let hourly: Cron?
+        public let none: Cron?
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let busyRunsPerDay: Int
+    public let runCodes: [String]
+    public let states: States
+    public let pixels: Pixels
+    public let outcomes: Outcomes
+    public let notification: Notification
+    public let target: Target
+    public let fix: Fix
+    public let refetch: Refetch
+    public let block: Block
+    public let health: Health
+    public let usage: UsageBundle
+    public let perDay: PerDay
+    public let busy: Busy
+    public let webhooks: Webhooks
+    public let cron: CronBundle
     public let line: String
     public let summary: [InsightSummaryRow]
 }

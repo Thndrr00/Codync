@@ -706,6 +706,21 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Vista de rutinas de agentes-chat (30 adiciones + UI en 4 clientes)
+
+`bdots_routine_view.rs` añade 20 helpers, 2 constantes y 8 tipos adaptados de `lib/routine-view.ts` de **agentes-chat**
+(Apache 2.0): cómo se dibuja una rutina. Una corrida que sigue en marcha y una que vale la pena parar; las palabras de
+Parar, y si se ofrece «continuar ahora» (nunca en el límite del plan); el píxel de una corrida (contó, nada nuevo, falló o
+no corrió) y las corridas terminadas como píxeles; el resultado de una corrida en palabras (una que espera dice qué espera;
+una en fila, tras qué rutina; una parada, por quién; el fallo de un proveedor o cualquier código, por sus propias palabras;
+lo demás por su estado); qué dice una rutina trabajando en su línea; por qué llegó su notificación; la conversación a la que
+reporta; el arreglo de un toque para una pausa; cuándo releer la lista por una pausa de uso; por qué «continuar ahora» está
+gris; la salud de la semana; su uso; cuántas veces corre una regla al día; el aviso de una rutina muy frecuente en una
+computadora ajena; el servicio cuyo webhook trae un evento; y un cron simple como la regla que guardaría el servidor. Las
+palabras son claves con sus valores y una clave de reserva. Reutiliza `bdots_machine_outages::ComputerBrain` para los
+cerebros. Los tiempos son epoch en milisegundos. El endpoint `botInsights` añade el campo `routineview`; la sección
+«Routine view» se muestra en los cuatro clientes.
+
 ## Computadoras desconectadas de agentes-chat (30 adiciones + UI en 4 clientes)
 
 `bdots_machine_outages.rs` añade 18 helpers, 2 constantes y 10 tipos adaptados de `lib/machine-outages.ts` y `lib/outages.ts`

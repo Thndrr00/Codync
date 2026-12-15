@@ -1417,6 +1417,15 @@ import com.codync.android.design.*
                 row { ValueRow("Default", machineoutages.keys.`default` ?: "—") }
                 row { ValueRow("Waits", if (machineoutages.waits.offline) "offline" else "—") }
             }
+            val routineview = insights.routineview
+            CardSection("Routine view") {
+                row { Text(routineview.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Pixel", "${routineview.pixels.first?.status ?: "—"} · ${routineview.pixels.count}") }
+                row { ValueRow("Outcome", routineview.outcomes.waiting.key) }
+                row { ValueRow("Fix", routineview.fix.resume ?: "—") }
+                row { ValueRow("Week", routineview.health.week.firstOrNull()?.key ?: "—") }
+                row { ValueRow("Per day", "${routineview.perDay.hourly} · ${routineview.perDay.cron}") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

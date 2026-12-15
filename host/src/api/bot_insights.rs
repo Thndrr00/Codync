@@ -9040,6 +9040,11 @@ fn machine_outages_view() -> Value {
     crate::bdots_machine_outages::view()
 }
 
+/// How a routine is drawn: runs, outcomes, pauses, the week and how often it runs.
+fn routineport_view() -> Value {
+    crate::bdots_routine_view::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9463,6 +9468,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "agentowners": agent_owners_view(),
         "approvalreview": approval_review_view(),
         "machineoutages": machine_outages_view(),
+        "routineview": routineport_view(),
         "description": description,
         "model": model,
         "provider": provider,
