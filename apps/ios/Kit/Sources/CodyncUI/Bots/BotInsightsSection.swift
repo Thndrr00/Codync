@@ -742,6 +742,10 @@ struct BotInsightsSection: View {
                     Text(rolesmatrix.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Max")): \(rolesmatrix.limits.max) · \(L10n.tr("Computers")) \(rolesmatrix.computers.level) / \(rolesmatrix.computers.base)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Agents")): \(rolesmatrix.state.agents.own) · \(rolesmatrix.state.agents.level) · \(L10n.tr("Channels")) \(rolesmatrix.channels.kind) · \(rolesmatrix.summary.order.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let audience = insights.audience
+                    Text(audience.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Mode")): \(audience.modes.joined(separator: ", ")) · \(L10n.tr("People")) \(audience.audience.people.userIds.joined(separator: ", ")) / \(audience.audience.people.roleIds.count)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Can talk")): \(audience.flags.agent.canTalk ? L10n.tr("Yes") : L10n.tr("No")) · \(L10n.tr("Call in")) \(audience.call.member ?? "—") · \(L10n.tr("Hidden")) \(audience.hidden.count)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

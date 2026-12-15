@@ -9080,6 +9080,11 @@ fn roles_matrix_view() -> Value {
     crate::bdots_roles::view()
 }
 
+/// Who an agent answers: its audience, who it admits, its DM and its consulting.
+fn audience_view() -> Value {
+    crate::bdots_audience::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9511,6 +9516,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "righthand": right_hand_view(),
         "onboarding": onboarding_view(),
         "rolesmatrix": roles_matrix_view(),
+        "audience": audience_view(),
         "description": description,
         "model": model,
         "provider": provider,

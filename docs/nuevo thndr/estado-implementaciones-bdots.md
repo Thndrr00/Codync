@@ -706,6 +706,20 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Público de un agente de agentes-chat (26 adiciones + UI en 4 clientes)
+
+`bdots_audience.rs` añade 21 helpers y 5 tipos adaptados de `lib/audience.ts` de **agentes-chat** (Apache 2.0): a quién
+responde un agente. Su público (ausente = todos, en servidores antiguos) y su modo; si deja hablarle a una persona (su
+dueño, o quien lleva el rol dueño, todos, una de sus personas o un rol suyo; una lista de personas que el directorio no
+envió dice que sí, y los roles elegidos cuando los suyos no se conocen también); su público con una persona o un rol
+dentro; si un rol le habla; si yo puedo hablarle y si su plan responde solo a su dueño; si un botón puede llevarme a su
+DM (me responde o lo gestiono) y si puedo escribir allí (mis roles tienen `dm_agents`, es mi mano derecha, soy dueño o
+administrador); dónde llamarlo en su lugar (el primer canal que compartimos); si una fila puede llevar a su DM, y si mis
+listas lo muestran a él o a todos los agentes; qué DMs vacíos dejan fuera las listas; si un público deja entrar a más
+gente; y si aplica «otros agentes pueden consultarlo». Reutiliza `bdots_agents_owner::owns_agent_as`,
+`bdots_right_hand::is_right_hand` y `bdots_roles::Role`. El endpoint `botInsights` añade el campo `audience`; la sección
+«Audiencia» se muestra en los cuatro clientes.
+
 ## Roles del espacio de agentes-chat (29 adiciones + UI en 4 clientes)
 
 `bdots_roles.rs` añade 19 helpers, 4 constantes y 6 tipos adaptados de `lib/roles.ts` de **agentes-chat** (Apache 2.0): los

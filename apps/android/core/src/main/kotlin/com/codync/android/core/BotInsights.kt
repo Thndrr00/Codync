@@ -381,6 +381,7 @@ data class BotInsights(
     val righthand: InsightRightHand = InsightRightHand(),
     val onboarding: InsightOnboarding = InsightOnboarding(),
     val rolesmatrix: InsightRolesMatrix = InsightRolesMatrix(),
+    val audience: InsightAudienceView = InsightAudienceView(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -670,6 +671,83 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of who an agent answers: its audience, who it admits, its DM and its consulting. */
+@Serializable
+data class InsightAudienceView(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val modes: List<String> = emptyList(), val audience: AudienceBundle = AudienceBundle(),
+    val flags: FlagsBundle = FlagsBundle(), val admits: Admits = Admits(),
+    val `with`: WithAudience = WithAudience(), val roles: Roles = Roles(), val org: Org = Org(),
+    val call: Call = Call(), val hidden: List<String> = emptyList(), val widens: Widens = Widens(),
+    val consultable: Consultable = Consultable(), val `private`: PrivateAgent = PrivateAgent(),
+    val line: String = "", val summary: List<Summary> = emptyList(),
+) {
+    @Serializable
+    data class Audience(
+        val mode: String = "", val userIds: List<String> = emptyList(),
+        val roleIds: List<String> = emptyList(), val consultable: Boolean = false,
+    )
+
+    @Serializable
+    data class Flags(
+        val canTalk: Boolean = false, val plan: Boolean? = null, val sees: Boolean = false,
+        val opens: Boolean = false, val dm: Boolean = false, val write: Boolean = false,
+        val starts: Boolean = false, val lists: Boolean = false,
+    )
+
+    @Serializable
+    data class Admits(
+        val owner: Boolean = false, val role: Boolean = false, val listed: Boolean = false,
+        val roleListed: Boolean = false, val stranger: Boolean = false,
+        val unknownRoles: Boolean = false, val everyone: Boolean = false,
+    )
+
+    @Serializable
+    data class WithAudience(
+        val person: Audience? = null, val fromEveryone: Audience? = null, val unknown: Audience? = null,
+    )
+
+    @Serializable
+    data class Roles(val talks: List<Boolean> = emptyList(), val on: Audience = Audience(), val off: Audience = Audience())
+
+    @Serializable
+    data class Org(
+        val mayAsk: Boolean = false, val mayAskClosed: Boolean = false, val mayAskNo: Boolean = false,
+        val writes: List<Boolean> = emptyList(), val ownerWrites: Boolean = false,
+        val all: Boolean = false, val notAll: Boolean = false,
+    )
+
+    @Serializable
+    data class Call(val member: String? = null, val first: String? = null, val none: String? = null)
+
+    @Serializable
+    data class Widens(
+        val more: Boolean = false, val same: Boolean = false,
+        val ownerOnly: Boolean = false, val consult: Boolean = false,
+    )
+
+    @Serializable
+    data class Consultable(
+        val people: Boolean = false, val everyone: Boolean = false,
+        val ownerPlan: Boolean = false, val ownerNoPlan: Boolean = false,
+    )
+
+    @Serializable
+    data class Summary(val key: String = "", val value: String = "")
+
+    @Serializable
+    data class PrivateAgent(val mode: String? = null, val canTalk: Boolean? = null)
+
+    @Serializable
+    data class AudienceBundle(
+        val everyone: Audience = Audience(), val people: Audience = Audience(),
+        val owner: Audience = Audience(), val legacy: Audience = Audience(),
+    )
+
+    @Serializable
+    data class FlagsBundle(val agent: Flags = Flags(), val closed: Flags = Flags())
+}
 
 /** A host-computed summary of a workspace's roles: grants, computer levels, rows, holders and channels. */
 @Serializable

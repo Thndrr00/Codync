@@ -505,6 +505,60 @@ export interface InsightRoleHolders {
   roles: InsightRoleHolder[]
 }
 
+export interface InsightAudience {
+  mode: string
+  userIds: string[]
+  roleIds: string[]
+  consultable: boolean
+}
+
+export interface InsightAudienceFlags {
+  canTalk: boolean
+  plan: boolean | null
+  sees: boolean
+  opens: boolean
+  dm: boolean
+  write: boolean
+  starts: boolean
+  lists: boolean
+}
+
+export interface InsightAudienceView {
+  headline: string
+  tone: string
+  icon: string
+  modes: string[]
+  audience: { everyone: InsightAudience; people: InsightAudience; owner: InsightAudience; legacy: InsightAudience }
+  flags: { agent: InsightAudienceFlags; closed: InsightAudienceFlags }
+  admits: {
+    owner: boolean
+    role: boolean
+    listed: boolean
+    roleListed: boolean
+    stranger: boolean
+    unknownRoles: boolean
+    everyone: boolean
+  }
+  with: { person: InsightAudience | null; fromEveryone: InsightAudience | null; unknown: InsightAudience | null }
+  roles: { talks: boolean[]; on: InsightAudience; off: InsightAudience }
+  org: {
+    mayAsk: boolean
+    mayAskClosed: boolean
+    mayAskNo: boolean
+    writes: boolean[]
+    ownerWrites: boolean
+    all: boolean
+    notAll: boolean
+  }
+  call: { member: string | null; first: string | null; none: string | null }
+  hidden: string[]
+  widens: { more: boolean; same: boolean; ownerOnly: boolean; consult: boolean }
+  consultable: { people: boolean; everyone: boolean; ownerPlan: boolean; ownerNoPlan: boolean }
+  private: [string | null, boolean | null]
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightRolesMatrix {
   headline: string
   tone: string
@@ -8823,6 +8877,7 @@ export interface BotInsights {
   righthand: InsightRightHand
   onboarding: InsightOnboarding
   rolesmatrix: InsightRolesMatrix
+  audience: InsightAudienceView
   routines: InsightRoutine[]
   usage: {
     used: number

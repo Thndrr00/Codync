@@ -1489,6 +1489,15 @@ import com.codync.android.design.*
                 row { ValueRow("Channels", rolesmatrix.channels.kind) }
                 row { ValueRow("Order", rolesmatrix.summary.order.joinToString(", ")) }
             }
+            val audience = insights.audience
+            CardSection("Audience") {
+                row { Text(audience.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Mode", audience.modes.joinToString(", ")) }
+                row { ValueRow("People", "${audience.audience.people.userIds.joinToString(", ")} / ${audience.audience.people.roleIds.size}") }
+                row { ValueRow("Can talk", "${audience.flags.agent.canTalk} · ${audience.flags.agent.plan ?: "—"}") }
+                row { ValueRow("Call in", audience.call.member ?: "—") }
+                row { ValueRow("Hidden", audience.hidden.size.toString()) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

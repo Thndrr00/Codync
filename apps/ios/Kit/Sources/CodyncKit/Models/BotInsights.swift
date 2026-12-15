@@ -378,6 +378,7 @@ public struct BotInsights: Decodable, Sendable {
     public let righthand: InsightRightHand
     public let onboarding: InsightOnboarding
     public let rolesmatrix: InsightRolesMatrix
+    public let audience: InsightAudienceView
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -890,6 +891,107 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let ticket: Ticket?
     public let line: String
     public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of who an agent answers: its audience, who it admits, its DM and its consulting.
+public struct InsightAudienceView: Decodable, Sendable {
+    public struct Audience: Decodable, Sendable {
+        public let mode: String
+        public let userIds: [String]
+        public let roleIds: [String]
+        public let consultable: Bool
+    }
+    public struct Flags: Decodable, Sendable {
+        public let canTalk: Bool
+        public let plan: Bool?
+        public let sees: Bool
+        public let opens: Bool
+        public let dm: Bool
+        public let write: Bool
+        public let starts: Bool
+        public let lists: Bool
+    }
+    public struct Admits: Decodable, Sendable {
+        public let owner: Bool
+        public let role: Bool
+        public let listed: Bool
+        public let roleListed: Bool
+        public let stranger: Bool
+        public let unknownRoles: Bool
+        public let everyone: Bool
+    }
+    public struct WithAudience: Decodable, Sendable {
+        public let person: Audience?
+        public let fromEveryone: Audience?
+        public let unknown: Audience?
+    }
+    public struct Roles: Decodable, Sendable {
+        public let talks: [Bool]
+        public let on: Audience
+        public let off: Audience
+    }
+    public struct Org: Decodable, Sendable {
+        public let mayAsk: Bool
+        public let mayAskClosed: Bool
+        public let mayAskNo: Bool
+        public let writes: [Bool]
+        public let ownerWrites: Bool
+        public let all: Bool
+        public let notAll: Bool
+    }
+    public struct Call: Decodable, Sendable {
+        public let member: String?
+        public let first: String?
+        public let none: String?
+    }
+    public struct Widens: Decodable, Sendable {
+        public let more: Bool
+        public let same: Bool
+        public let ownerOnly: Bool
+        public let consult: Bool
+    }
+    public struct Consultable: Decodable, Sendable {
+        public let people: Bool
+        public let everyone: Bool
+        public let ownerPlan: Bool
+        public let ownerNoPlan: Bool
+    }
+    public struct Summary: Decodable, Sendable {
+        public let key: String
+        public let value: String
+    }
+    public struct PrivateAgent: Decodable, Sendable {
+        public let mode: String?
+        public let canTalk: Bool?
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let modes: [String]
+    public let audience: AudienceBundle
+    public let flags: FlagsBundle
+    public let admits: Admits
+    public let `with`: WithAudience
+    public let roles: Roles
+    public let org: Org
+    public let call: Call
+    public let hidden: [String]
+    public let widens: Widens
+    public let consultable: Consultable
+    public let `private`: PrivateAgent
+    public let line: String
+    public let summary: [Summary]
+
+    public struct AudienceBundle: Decodable, Sendable {
+        public let everyone: Audience
+        public let people: Audience
+        public let owner: Audience
+        public let legacy: Audience
+    }
+    public struct FlagsBundle: Decodable, Sendable {
+        public let agent: Flags
+        public let closed: Flags
+    }
 }
 
 /// A host-computed summary of a workspace's roles: grants, computer levels, rows, holders and channels.
