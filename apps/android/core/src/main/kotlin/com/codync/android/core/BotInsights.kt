@@ -393,6 +393,7 @@ data class BotInsights(
     val chartspec: InsightChartSpec = InsightChartSpec(),
     val choicecards: InsightChoiceCards = InsightChoiceCards(),
     val recents: InsightRecents = InsightRecents(),
+    val msglength: InsightMessageLength = InsightMessageLength(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -682,6 +683,50 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of how long a message may be, and how a long one shows. */
+@Serializable
+data class InsightMessageLength(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val limits: Limits = Limits(), val sizes: Sizes = Sizes(), val joined: String = "",
+    val plain: String = "", val formatted: String = "", val texts: Texts = Texts(),
+    val refusal: Refusal? = null, val fixed: Fixed? = null, val other: Boolean = false,
+    val long: LongMessage = LongMessage(), val shown: List<String> = emptyList(), val answers: Answers = Answers(),
+    val line: String = "",
+) {
+    @Serializable
+    data class Limits(val max: Long = 0, val near: Double = 0.0, val over: Long = 0, val shows: Long = 0)
+
+    @Serializable
+    data class Sizes(
+        val counted: Long = 0, val tooLong: List<Boolean> = emptyList(),
+        val ratio: List<Double> = emptyList(), val near: List<Boolean> = emptyList(),
+    )
+
+    @Serializable
+    data class Text(val key: String = "", val length: String = "", val max: String = "")
+
+    @Serializable
+    data class Texts(val long: Text = Text(), val over: String = "")
+
+    @Serializable
+    data class Refusal(
+        val key: String = "", val length: String? = null, val max: String? = null, val fix: String = "",
+    )
+
+    @Serializable
+    data class Fixed(val length: String? = null, val fix: String = "")
+
+    @Serializable
+    data class LongMessage(val clipped: Long? = null, val whole: Boolean = false, val again: Boolean = false)
+
+    @Serializable
+    data class Answers(
+        val afterMine: List<String> = emptyList(), val allMine: List<String> = emptyList(),
+        val allTheirs: List<String> = emptyList(), val empty: Long = 0,
+        val is: List<Boolean> = emptyList(),
+    )
+}
 
 /** A host-computed summary of where I was lately: the places, their visits, and the DMs the sidebar lists. */
 @Serializable

@@ -1827,6 +1827,16 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let msglength = &data["msglength"];
+    if msglength.is_object() {
+        line(buf, &mut y, tr("Message length").into_owned(), t.bold.patch(t.panel));
+        let line_text = msglength["line"].as_str().unwrap_or("");
+        let max = msglength["limits"]["max"].as_i64().unwrap_or(0);
+        let clipped = msglength["long"]["clipped"].as_i64().unwrap_or(0);
+        line(buf, &mut y, format!("{line_text} - {max} max - {clipped} clipped"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

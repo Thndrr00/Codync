@@ -790,6 +790,10 @@ struct BotInsightsSection: View {
                     Text(recents.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Places")): \(recents.places.map(\.name).joined(separator: " · ")) · \(L10n.tr("Load")) \(recents.conversations.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Visit")): \(recents.visit.told.joined(separator: " · ")) · \(L10n.tr("Sidebar")) \(recents.sidebar.recent.count) · \(recents.list.all.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let msglength = insights.msglength
+                    Text(msglength.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Limits")): \(msglength.limits.max) · \(L10n.tr("Counted")) \(msglength.sizes.counted) · \(L10n.tr("Clipped")) \(msglength.long.clipped.map(String.init) ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Whole")): \(msglength.shown.joined(separator: ", ")) · \(L10n.tr("Answers")) \(msglength.answers.afterMine.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

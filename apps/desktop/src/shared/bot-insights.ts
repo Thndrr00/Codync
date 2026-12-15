@@ -505,6 +505,25 @@ export interface InsightRoleHolders {
   roles: InsightRoleHolder[]
 }
 
+export interface InsightMessageLength {
+  headline: string
+  tone: string
+  icon: string
+  limits: { max: number; near: number; over: number; shows: number }
+  sizes: { counted: number; tooLong: boolean[]; ratio: number[]; near: boolean[] }
+  joined: string
+  plain: string
+  formatted: string
+  texts: { long: { key: string; length: string; max: string }; over: string }
+  refusal: { key: string; length: string | null; max: string | null; fix: string } | null
+  fixed: { length: string | null; fix: string } | null
+  other: boolean
+  long: { clipped: number | null; whole: boolean; again: boolean }
+  shown: string[]
+  answers: { afterMine: string[]; allMine: string[]; allTheirs: string[]; empty: number; is: boolean[] }
+  line: string
+}
+
 export interface InsightRecentPlace {
   kind: string
   name: string
@@ -9240,6 +9259,7 @@ export interface BotInsights {
   chartspec: InsightChartSpec
   choicecards: InsightChoiceCards
   recents: InsightRecents
+  msglength: InsightMessageLength
   routines: InsightRoutine[]
   usage: {
     used: number

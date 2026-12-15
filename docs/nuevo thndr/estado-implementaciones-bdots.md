@@ -706,6 +706,19 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Longitud de mensajes de agentes-chat (27 adiciones + UI en 4 clientes)
+
+`bdots_message_length.rs` añade 19 helpers, 4 constantes y 4 tipos adaptados de `lib/message-length.ts` de **agentes-chat**
+(Apache 2.0): cuánto puede medir un mensaje y cómo se muestra uno largo. El mensaje más largo que toma el servidor
+(caracteres, contados ya recortados) y si un texto lo pasa; la parte de su límite que ocupa un campo (empieza a mostrar
+cuánto lleva cerca del final) y su proporción; un texto que vuelve a un campo que puede tener otro, los dos se quedan; un
+mensaje pasado del límite como lo dicen sus palabras (la cuenta y el límite, con los separadores del idioma) y lo mismo
+para un campo; un rechazo de un mensaje pasado del límite, con sus tamaños y la corrección; cuánto ocupa un mensaje largo
+antes de recortarse (unas dos pantallas, su primera parte difuminada) y cuándo vuelve a verse entero; los mensajes que se
+ven enteros en esta sesión por largos que sean; y los mensajes que una conversación enseña enteros, nunca tras «Ver más»: el
+más nuevo y todos los que vienen después del último mío. Reutiliza `bdots_localfmt::format_int`. El endpoint `botInsights`
+añade el campo `msglength`; la sección «Longitud de mensajes» se muestra en los cuatro clientes.
+
 ## Recientes de agentes-chat (28 adiciones + UI en 4 clientes)
 
 `bdots_recents.rs` añade 19 helpers, 2 constantes y 7 tipos adaptados de `lib/recents.ts` y `lib/recent.ts` de

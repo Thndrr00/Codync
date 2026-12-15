@@ -1601,6 +1601,15 @@ import com.codync.android.design.*
                 row { ValueRow("Sidebar", "${recents.sidebar.recent.size} · ${recents.list.all.joinToString(", ")}") }
                 row { ValueRow("Target", recents.target.path) }
             }
+            val msglength = insights.msglength
+            CardSection("Message length") {
+                row { Text(msglength.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Limits", "${msglength.limits.max} · ${Math.round(msglength.limits.near * 100)}%") }
+                row { ValueRow("Counted", "${msglength.sizes.counted} · ${msglength.sizes.tooLong.count { it }} too long") }
+                row { ValueRow("Clipped", msglength.long.clipped?.toString() ?: "—") }
+                row { ValueRow("Whole", msglength.shown.joinToString(", ").ifEmpty { "—" }) }
+                row { ValueRow("Answers", msglength.answers.afterMine.joinToString(", ").ifEmpty { "—" }) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

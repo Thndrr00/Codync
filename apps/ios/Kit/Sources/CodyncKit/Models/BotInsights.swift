@@ -390,6 +390,7 @@ public struct BotInsights: Decodable, Sendable {
     public let chartspec: InsightChartSpec
     public let choicecards: InsightChoiceCards
     public let recents: InsightRecents
+    public let msglength: InsightMessageLength
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -902,6 +903,69 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let ticket: Ticket?
     public let line: String
     public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of how long a message may be, and how a long one shows.
+public struct InsightMessageLength: Decodable, Sendable {
+    public struct Limits: Decodable, Sendable {
+        public let max: Int
+        public let near: Double
+        public let over: Int
+        public let shows: Int
+    }
+    public struct Sizes: Decodable, Sendable {
+        public let counted: Int
+        public let tooLong: [Bool]
+        public let ratio: [Double]
+        public let near: [Bool]
+    }
+    public struct Text: Decodable, Sendable {
+        public let key: String
+        public let length: String
+        public let max: String
+    }
+    public struct Texts: Decodable, Sendable {
+        public let long: Text
+        public let over: String
+    }
+    public struct Refusal: Decodable, Sendable {
+        public let key: String
+        public let length: String?
+        public let max: String?
+        public let fix: String
+    }
+    public struct Fixed: Decodable, Sendable {
+        public let length: String?
+        public let fix: String
+    }
+    public struct Long: Decodable, Sendable {
+        public let clipped: Int?
+        public let whole: Bool
+        public let again: Bool
+    }
+    public struct Answers: Decodable, Sendable {
+        public let afterMine: [String]
+        public let allMine: [String]
+        public let allTheirs: [String]
+        public let empty: Int
+        public let is: [Bool]
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let limits: Limits
+    public let sizes: Sizes
+    public let joined: String
+    public let plain: String
+    public let formatted: String
+    public let texts: Texts
+    public let refusal: Refusal?
+    public let fixed: Fixed?
+    public let other: Bool
+    public let long: Long
+    public let shown: [String]
+    public let answers: Answers
+    public let line: String
 }
 
 /// A host-computed summary of where I was lately: the places, their visits, and the DMs the sidebar lists.
