@@ -505,6 +505,49 @@ export interface InsightRoleHolders {
   roles: InsightRoleHolder[]
 }
 
+export interface InsightVoiceWord {
+  key: string
+  time: string | null
+}
+
+export interface InsightVoiceNotes {
+  headline: string
+  tone: string
+  icon: string
+  limits: { maxMs: number; minMs: number; countdownMs: number; peaks: number; speeds: number[] }
+  voice: {
+    clip: string
+    duration: number
+    peaks: number[]
+    expiresAt: string | null
+    noWords: boolean
+    text: string | null
+    clock: string
+    expired: boolean
+  }
+  closed: { noWords: boolean | null; length: number | null }
+  gone: { expired: boolean | null; length: number | null }
+  parts: { typed: string; words: string | null }
+  listed: string
+  word: InsightVoiceWord
+  plain: InsightVoiceWord
+  store: { path: string; url: string }
+  wave: number[]
+  checks: {
+    slip: boolean
+    countsDown: boolean
+    overMax: boolean
+    next: number[]
+    kept: number
+    mic: boolean[]
+    askOther: boolean | null
+    askOwner: boolean | null
+    askFresh: boolean
+    askReady: boolean
+  }
+  line: string
+}
+
 export interface InsightRangeSelection {
   a: string
   b: string
@@ -8954,6 +8997,7 @@ export interface BotInsights {
   audience: InsightAudienceView
   timeline: InsightTimeline
   threadranges: InsightThreadRanges
+  voicenotes: InsightVoiceNotes
   routines: InsightRoutine[]
   usage: {
     used: number

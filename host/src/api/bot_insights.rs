@@ -9095,6 +9095,11 @@ fn thread_ranges_view() -> Value {
     crate::bdots_threads::view()
 }
 
+/// Voice messages: the recording, its halves, its clock, its store and the microphone's asks.
+fn voice_notes_view() -> Value {
+    crate::bdots_voice_notes::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9529,6 +9534,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "audience": audience_view(),
         "timeline": timeline_view(),
         "threadranges": thread_ranges_view(),
+        "voicenotes": voice_notes_view(),
         "description": description,
         "model": model,
         "provider": provider,

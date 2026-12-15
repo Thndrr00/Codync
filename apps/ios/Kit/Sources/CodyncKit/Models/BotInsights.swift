@@ -381,6 +381,7 @@ public struct BotInsights: Decodable, Sendable {
     public let audience: InsightAudienceView
     public let timeline: InsightTimeline
     public let threadranges: InsightThreadRanges
+    public let voicenotes: InsightVoiceNotes
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -893,6 +894,74 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let ticket: Ticket?
     public let line: String
     public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of voice messages: the recording, its halves, its clock, its store and the microphone's asks.
+public struct InsightVoiceNotes: Decodable, Sendable {
+    public struct Limits: Decodable, Sendable {
+        public let maxMs: Int
+        public let minMs: Int
+        public let countdownMs: Int
+        public let peaks: Int
+        public let speeds: [Double]
+    }
+    public struct Voice: Decodable, Sendable {
+        public let clip: String
+        public let duration: Int
+        public let peaks: [Double]
+        public let expiresAt: String?
+        public let noWords: Bool
+        public let text: String?
+        public let clock: String
+        public let expired: Bool
+    }
+    public struct Closed: Decodable, Sendable {
+        public let noWords: Bool?
+        public let length: Int?
+    }
+    public struct Gone: Decodable, Sendable {
+        public let expired: Bool?
+        public let length: Int?
+    }
+    public struct Parts: Decodable, Sendable {
+        public let typed: String
+        public let words: String?
+    }
+    public struct Word: Decodable, Sendable {
+        public let key: String
+        public let time: String?
+    }
+    public struct Store: Decodable, Sendable {
+        public let path: String
+        public let url: String
+    }
+    public struct Checks: Decodable, Sendable {
+        public let slip: Bool
+        public let countsDown: Bool
+        public let overMax: Bool
+        public let next: [Double]
+        public let kept: Double
+        public let mic: [Bool]
+        public let askOther: Bool?
+        public let askOwner: Bool?
+        public let askFresh: Bool
+        public let askReady: Bool
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let limits: Limits
+    public let voice: Voice
+    public let closed: Closed
+    public let gone: Gone
+    public let parts: Parts
+    public let listed: String
+    public let word: Word
+    public let plain: Word
+    public let store: Store
+    public let wave: [Double]
+    public let checks: Checks
+    public let line: String
 }
 
 /// A host-computed summary of a thread made from a range: the suggestion, the selection, and what the channel hides.

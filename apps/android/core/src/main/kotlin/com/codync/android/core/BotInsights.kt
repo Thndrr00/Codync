@@ -384,6 +384,7 @@ data class BotInsights(
     val audience: InsightAudienceView = InsightAudienceView(),
     val timeline: InsightTimeline = InsightTimeline(),
     val threadranges: InsightThreadRanges = InsightThreadRanges(),
+    val voicenotes: InsightVoiceNotes = InsightVoiceNotes(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -673,6 +674,52 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of voice messages: the recording, its halves, its clock, its store and the microphone's asks. */
+@Serializable
+data class InsightVoiceNotes(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val limits: Limits = Limits(), val voice: Voice = Voice(), val closed: Closed = Closed(),
+    val gone: Gone = Gone(), val parts: Parts = Parts(), val listed: String = "",
+    val word: Word = Word(), val plain: Word = Word(), val store: Store = Store(),
+    val wave: List<Double> = emptyList(), val checks: Checks = Checks(), val line: String = "",
+) {
+    @Serializable
+    data class Limits(
+        val maxMs: Long = 0, val minMs: Long = 0, val countdownMs: Long = 0,
+        val peaks: Long = 0, val speeds: List<Double> = emptyList(),
+    )
+
+    @Serializable
+    data class Voice(
+        val clip: String = "", val duration: Long = 0, val peaks: List<Double> = emptyList(),
+        val expiresAt: String? = null, val noWords: Boolean = false, val text: String? = null,
+        val clock: String = "", val expired: Boolean = false,
+    )
+
+    @Serializable
+    data class Closed(val noWords: Boolean? = null, val length: Long? = null)
+
+    @Serializable
+    data class Gone(val expired: Boolean? = null, val length: Long? = null)
+
+    @Serializable
+    data class Parts(val typed: String = "", val words: String? = null)
+
+    @Serializable
+    data class Word(val key: String = "", val time: String? = null)
+
+    @Serializable
+    data class Store(val path: String = "", val url: String = "")
+
+    @Serializable
+    data class Checks(
+        val slip: Boolean = false, val countsDown: Boolean = false, val overMax: Boolean = false,
+        val next: List<Double> = emptyList(), val kept: Double = 0.0, val mic: List<Boolean> = emptyList(),
+        val askOther: Boolean? = null, val askOwner: Boolean? = null,
+        val askFresh: Boolean = false, val askReady: Boolean = false,
+    )
+}
 
 /** A host-computed summary of a thread made from a range: the suggestion, the selection, and what the channel hides. */
 @Serializable

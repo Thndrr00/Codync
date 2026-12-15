@@ -371,6 +371,7 @@ mod bdots_voice_followup;
 mod bdots_voice_gesture;
 mod bdots_voice_intents;
 mod bdots_voice_mail;
+mod bdots_voice_notes;
 mod bdots_voice_parse;
 mod bdots_voice_pick;
 mod bdots_voice_settings;

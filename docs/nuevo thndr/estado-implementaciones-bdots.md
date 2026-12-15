@@ -706,6 +706,20 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Mensajes de voz de agentes-chat (29 adiciones + UI en 4 clientes)
+
+`bdots_voice_notes.rs` añade 19 helpers, 5 constantes y 5 tipos adaptados de `lib/voice.ts` de **agentes-chat** (Apache 2.0):
+los mensajes de voz que comparten la web y la app del teléfono (ADR 0100). La grabación de un mensaje (su clip, su
+duración, su onda, cuándo caduca, si guarda sus palabras y el texto escrito al lado); sus dos mitades (lo escrito y lo
+dicho, para la transcripción del reproductor); el texto que muestran una lista o una cita (de un mensaje de voz solo lo
+escrito, nunca sus palabras); si su fecha pasó; su reloj («0:12»); las palabras que lo representan («mensaje de voz», con
+su tiempo); su duración en el `meta` de un mensaje o de una vista previa, y si ese `meta` es de voz; la ruta y la URL desde
+donde suena, con cada parte escapada; su onda (el volumen de tramos iguales, el más fuerte en 1); si el compositor muestra
+el micrófono, y qué pregunta la primera pulsación cuando la voz aún no se vuelve texto; un desliz del dedo, la cuenta atrás
+y una toma pasada de largo; y la siguiente velocidad del reproductor. Reutiliza `bdots_timeline::created_ms` y
+`bdots_voice_gesture::voice_speed_of`. El endpoint `botInsights` añade el campo `voicenotes`; la sección «Notas de voz» se
+muestra en los cuatro clientes.
+
 ## Hilos desde un rango de agentes-chat (29 adiciones + UI en 4 clientes)
 
 `bdots_threads.rs` añade 19 helpers, 2 constantes y 8 tipos adaptados de `lib/threads.ts` de **agentes-chat** (Apache 2.0):

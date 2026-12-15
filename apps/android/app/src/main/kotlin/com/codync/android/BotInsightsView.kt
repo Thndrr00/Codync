@@ -1517,6 +1517,15 @@ import com.codync.android.design.*
                 row { ValueRow("Chips", threadranges.threads.chips.joinToString(", ")) }
                 row { ValueRow("Work", "${threadranges.threads.work} · ${threadranges.title}") }
             }
+            val voicenotes = insights.voicenotes
+            CardSection("Voice notes") {
+                row { Text(voicenotes.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Clip", "${voicenotes.voice.clock} · ${if (voicenotes.voice.expired) "expired" else "kept"}") }
+                row { ValueRow("Typed", "${voicenotes.parts.typed.ifEmpty { "—" }} · ${if (voicenotes.parts.words != null) "words" else "none"}") }
+                row { ValueRow("Limits", "${voicenotes.limits.minMs} – ${voicenotes.limits.maxMs} ms") }
+                row { ValueRow("Wave", "${voicenotes.wave.size} · ${voicenotes.checks.kept}x") }
+                row { ValueRow("Store", voicenotes.store.path) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }
