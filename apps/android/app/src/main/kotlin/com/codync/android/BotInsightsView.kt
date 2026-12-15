@@ -1564,6 +1564,15 @@ import com.codync.android.design.*
                 row { ValueRow("Pins", "${msgmarks.pins.thread.size} · ${msgmarks.pins.all}") }
                 row { ValueRow("Title", msgmarks.titles.first) }
             }
+            val consultations = insights.consultations
+            CardSection("Consultations") {
+                row { Text(consultations.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Subject", consultations.subject) }
+                row { ValueRow("Consulted", "${consultations.consultations.size} · ${consultations.consultations.count { it.answered }} answered") }
+                row { ValueRow("Time", "${consultations.times.live.key} ${consultations.times.live.time} · ${consultations.times.took.time}") }
+                row { ValueRow("Preview", consultations.preview) }
+                row { ValueRow("Limits", "${consultations.limits.minutes} min · ${consultations.limits.subjectChars}") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

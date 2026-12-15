@@ -706,6 +706,19 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Consultas entre agentes de agentes-chat (21 adiciones + UI en 4 clientes)
+
+`bdots_consultations.rs` añade 16 helpers, 2 constantes y 3 tipos adaptados de `lib/consultations.ts` y `ui/src/agent-talk.ts`
+de **agentes-chat** (Apache 2.0): las preguntas que dos agentes se hacen antes de responder. La línea entre corchetes con la
+que el servidor abre una mención retransmitida, y el mensaje de un agente como lo leen las personas (sin esa línea); el
+asunto de una pregunta como una línea de fila (su primera frase de prosa, sin la línea ni Markdown, cortada al máximo, con
+unos puntos suspensivos en el último sitio); qué es una consulta (el agente, su id, si se respondió, caducó o falló, la
+pregunta y la respuesta); una respuesta que volvió vacía contada como «no pudo responder»; las consultas de la respuesta de
+un agente, sin las entradas malas; la conversación de los dos agentes como la lee la gente, sin la línea de retransmisión; una
+línea de una respuesta para la tarjeta plegada; y el tiempo de una fila de pareja, el reloj mientras está fuera y «tardó»
+después. Reutiliza `bdots_markdown::plain_lines` y `bdots_markdown::plain_line`. El endpoint `botInsights` añade el campo
+`consultations`; la sección «Consultas» se muestra en los cuatro clientes.
+
 ## Marcas de mensajes de agentes-chat (28 adiciones + UI en 4 clientes)
 
 `bdots_message_marks.rs` añade 18 helpers, 2 constantes y 8 tipos adaptados de `lib/unread.ts`, `lib/seen.ts`,

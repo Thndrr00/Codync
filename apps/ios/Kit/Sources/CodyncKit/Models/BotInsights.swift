@@ -386,6 +386,7 @@ public struct BotInsights: Decodable, Sendable {
     public let channelrefs: InsightChannelRefs
     public let linkpills: InsightLinkPills
     public let msgmarks: InsightMessageMarks
+    public let consultations: InsightConsultations
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -898,6 +899,58 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let ticket: Ticket?
     public let line: String
     public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of consultations between agents: the subject, the answer, the relay line and the times.
+public struct InsightConsultations: Decodable, Sendable {
+    public struct Limits: Decodable, Sendable {
+        public let minutes: Int
+        public let subjectChars: Int
+    }
+    public struct Relay: Decodable, Sendable {
+        public let line: String?
+        public let text: String
+        public let plain: String
+    }
+    public struct Consultation: Decodable, Sendable {
+        public let agent: String
+        public let id: String
+        public let status: String
+        public let answered: Bool
+        public let question: String
+        public let answer: String?
+    }
+    public struct Talk: Decodable, Sendable {
+        public let question: String
+        public let messages: [String]
+    }
+    public struct TimeWord: Decodable, Sendable {
+        public let key: String
+        public let time: String
+    }
+    public struct Times: Decodable, Sendable {
+        public let live: TimeWord
+        public let took: TimeWord
+        public let minutes: String
+    }
+    public struct Checks: Decodable, Sendable {
+        public let parse: [String]
+        public let answered: [String]
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let limits: Limits
+    public let relay: Relay
+    public let subject: String
+    public let cut: String
+    public let first: String
+    public let consultations: [Consultation]
+    public let talk: Talk?
+    public let preview: String
+    public let times: Times
+    public let checks: Checks
+    public let line: String
 }
 
 /// A host-computed summary of the marks over channels, DMs and messages: unread, seen, pins and reactions.

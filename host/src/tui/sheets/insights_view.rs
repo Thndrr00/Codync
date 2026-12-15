@@ -1787,6 +1787,16 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let consultations = &data["consultations"];
+    if consultations.is_object() {
+        line(buf, &mut y, tr("Consultations").into_owned(), t.bold.patch(t.panel));
+        let line_text = consultations["line"].as_str().unwrap_or("");
+        let found = consultations["consultations"].as_array().map_or(0, Vec::len);
+        let minutes = consultations["limits"]["minutes"].as_i64().unwrap_or(0);
+        line(buf, &mut y, format!("{line_text} - {found} consulted - {minutes} min"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

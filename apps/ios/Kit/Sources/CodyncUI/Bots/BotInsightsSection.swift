@@ -774,6 +774,10 @@ struct BotInsightsSection: View {
                     Text(msgmarks.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Unread")): \(msgmarks.totals.all) · \(msgmarks.totals.badge) · \(msgmarks.totals.dms) \(L10n.tr("DMs")) · \(msgmarks.totals.mentions) \(L10n.tr("Mentions"))").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Threads")): \(msgmarks.threads.count) · \(L10n.tr("Waiting")) \(msgmarks.threads.waiting) · \(L10n.tr("Seen")) \(msgmarks.seen.id ?? "—") · \(L10n.tr("Title")) \(msgmarks.titles.first)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let consultations = insights.consultations
+                    Text(consultations.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Subject")): \(consultations.subject) · \(consultations.times.live.key) \(consultations.times.live.time)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Consulted")): \(consultations.consultations.count) · \(L10n.tr("Answered")) \(consultations.consultations.filter(\.answered).count) · \(L10n.tr("Preview")) \(consultations.preview)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

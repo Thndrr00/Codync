@@ -505,6 +505,32 @@ export interface InsightRoleHolders {
   roles: InsightRoleHolder[]
 }
 
+export interface InsightConsultation {
+  agent: string
+  id: string
+  status: string
+  answered: boolean
+  question: string
+  answer: string | null
+}
+
+export interface InsightConsultations {
+  headline: string
+  tone: string
+  icon: string
+  limits: { minutes: number; subjectChars: number }
+  relay: { line: string | null; text: string; plain: string }
+  subject: string
+  cut: string
+  first: string
+  consultations: InsightConsultation[]
+  talk: { question: string; messages: string[] } | null
+  preview: string
+  times: { live: { key: string; time: string }; took: { key: string; time: string }; minutes: string }
+  checks: { parse: string[]; answered: string[] }
+  line: string
+}
+
 export interface InsightMessageMarks {
   headline: string
   tone: string
@@ -9112,6 +9138,7 @@ export interface BotInsights {
   channelrefs: InsightChannelRefs
   linkpills: InsightLinkPills
   msgmarks: InsightMessageMarks
+  consultations: InsightConsultations
   routines: InsightRoutine[]
   usage: {
     used: number

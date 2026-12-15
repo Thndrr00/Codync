@@ -389,6 +389,7 @@ data class BotInsights(
     val channelrefs: InsightChannelRefs = InsightChannelRefs(),
     val linkpills: InsightLinkPills = InsightLinkPills(),
     val msgmarks: InsightMessageMarks = InsightMessageMarks(),
+    val consultations: InsightConsultations = InsightConsultations(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -678,6 +679,40 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of consultations between agents: the subject, the answer, the relay line and the times. */
+@Serializable
+data class InsightConsultations(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val limits: Limits = Limits(), val relay: Relay = Relay(), val subject: String = "",
+    val cut: String = "", val first: String = "", val consultations: List<Consultation> = emptyList(),
+    val talk: Talk? = null, val preview: String = "", val times: Times = Times(),
+    val checks: Checks = Checks(), val line: String = "",
+) {
+    @Serializable
+    data class Limits(val minutes: Long = 0, val subjectChars: Long = 0)
+
+    @Serializable
+    data class Relay(val line: String? = null, val text: String = "", val plain: String = "")
+
+    @Serializable
+    data class Consultation(
+        val agent: String = "", val id: String = "", val status: String = "",
+        val answered: Boolean = false, val question: String = "", val answer: String? = null,
+    )
+
+    @Serializable
+    data class Talk(val question: String = "", val messages: List<String> = emptyList())
+
+    @Serializable
+    data class TimeWord(val key: String = "", val time: String = "")
+
+    @Serializable
+    data class Times(val live: TimeWord = TimeWord(), val took: TimeWord = TimeWord(), val minutes: String = "")
+
+    @Serializable
+    data class Checks(val parse: List<String> = emptyList(), val answered: List<String> = emptyList())
+}
 
 /** A host-computed summary of the marks over channels, DMs and messages: unread, seen, pins and reactions. */
 @Serializable

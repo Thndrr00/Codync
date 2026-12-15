@@ -9120,6 +9120,11 @@ fn message_marks_view() -> Value {
     crate::bdots_message_marks::view()
 }
 
+/// Consultations between agents: the subject, the answer, the relay line and the times.
+fn consultations_view() -> Value {
+    crate::bdots_consultations::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9559,6 +9564,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "channelrefs": channel_refs_view(),
         "linkpills": link_pills_view(),
         "msgmarks": message_marks_view(),
+        "consultations": consultations_view(),
         "description": description,
         "model": model,
         "provider": provider,
