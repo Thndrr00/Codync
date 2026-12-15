@@ -488,6 +488,98 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightOutageNames {
+  first: string
+  second: string | null
+  more: number
+}
+
+export interface InsightOutagePhrase {
+  kind: string
+  count: number
+}
+
+export interface InsightOutageTarget {
+  key: string
+  machineId: string
+  name: string
+  platform: string
+  managed: boolean
+  online: boolean
+  brains: string[]
+  enabled: boolean
+  reason: string | null
+  missing: string | null
+}
+
+export interface InsightWaitCard {
+  kind: string
+  machineId?: string
+  computer?: string
+  waiting?: boolean
+  maintenance?: boolean
+}
+
+export interface InsightMoveCounts {
+  moved: number
+  skipped: number
+  resumed: number
+  stillWaiting: number
+  tone: string
+}
+
+export interface InsightMachineOutages {
+  headline: string
+  tone: string
+  icon: string
+  offlineCodes: string[]
+  moveErrors: string[]
+  brains: { claudeCode: string; codex: string; opencode: string; unknown: string }
+  names: { first: InsightOutageNames; none: InsightOutageNames }
+  notice: {
+    machineId: string
+    computer: string
+    platform: string
+    first: string
+    second: string | null
+    more: number
+    agentIds: string[]
+    tasks: number
+  }
+  counts: { total: number; tasks: number; serverTasks: number; idle: number }
+  phrases: {
+    routines: InsightOutagePhrase | null
+    conversations: InsightOutagePhrase | null
+    tasks: InsightOutagePhrase | null
+    none: InsightOutagePhrase | null
+  }
+  visible: { count: number; first: string | null }
+  waiting: { count: number; agents: string[] }
+  needed: string[]
+  targets: {
+    count: number
+    enabled: number
+    keys: string[]
+    first: InsightOutageTarget | null
+    offline: InsightOutageTarget | null
+    missing: InsightOutageTarget | null
+  }
+  keys: { default: string | null; picked: string | null; kept: string | null }
+  move: { mixed: InsightMoveCounts; clean: InsightMoveCounts }
+  cards: {
+    waiting: InsightWaitCard
+    moved: InsightWaitCard
+    maintenance: InsightWaitCard
+    back: InsightWaitCard
+    unknown: InsightWaitCard
+  }
+  waits: { offline: boolean; busy: boolean; none: boolean }
+  notices: { hidden: string[]; offline: boolean; busy: boolean }
+  meta: { brain: string; code: string | null; machineId: string | null } | null
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightApprovalCase {
   action: string
   risk: string
@@ -8052,6 +8144,7 @@ export interface BotInsights {
   agentwork: InsightAgentWork
   agentowners: InsightAgentOwners
   approvalreview: InsightApprovalReview
+  machineoutages: InsightMachineOutages
   routines: InsightRoutine[]
   usage: {
     used: number

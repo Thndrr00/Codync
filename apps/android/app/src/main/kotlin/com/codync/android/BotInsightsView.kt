@@ -1408,6 +1408,15 @@ import com.codync.android.design.*
                 row { ValueRow("Phase", approvalreview.phase.asking ?: "—") }
                 row { ValueRow("Change", approvalreview.change.kind ?: "—") }
             }
+            val machineoutages = insights.machineoutages
+            CardSection("Machine outages") {
+                row { Text(machineoutages.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Computer", "${machineoutages.notice.computer} · ${machineoutages.notice.tasks}") }
+                row { ValueRow("Visible", "${machineoutages.visible.count} · ${machineoutages.visible.first ?: "—"}") }
+                row { ValueRow("Targets", "${machineoutages.targets.enabled} / ${machineoutages.targets.count}") }
+                row { ValueRow("Default", machineoutages.keys.`default` ?: "—") }
+                row { ValueRow("Waits", if (machineoutages.waits.offline) "offline" else "—") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

@@ -372,6 +372,7 @@ data class BotInsights(
     val agentwork: InsightAgentWork = InsightAgentWork(),
     val agentowners: InsightAgentOwners = InsightAgentOwners(),
     val approvalreview: InsightApprovalReview = InsightApprovalReview(),
+    val machineoutages: InsightMachineOutages = InsightMachineOutages(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -661,6 +662,98 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of waiting for a computer that went offline: counts, notices, targets and cards. */
+@Serializable
+data class InsightMachineOutages(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val offlineCodes: List<String> = emptyList(), val moveErrors: List<String> = emptyList(),
+    val brains: Map<String, String> = emptyMap(), val names: Names = Names(),
+    val notice: Notice = Notice(), val counts: Counts = Counts(), val phrases: Phrases = Phrases(),
+    val visible: Visible = Visible(), val waiting: Waiting = Waiting(),
+    val needed: List<String> = emptyList(), val targets: Targets = Targets(),
+    val keys: Keys = Keys(), val move: Move = Move(), val cards: Cards = Cards(),
+    val waits: Waits = Waits(), val notices: Notices = Notices(), val meta: Meta? = null,
+    val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class NameParts(val first: String = "", val second: String? = null, val more: Long = 0)
+
+    @Serializable
+    data class Names(val first: NameParts = NameParts(), val none: NameParts = NameParts())
+
+    @Serializable
+    data class Notice(
+        val machineId: String = "", val computer: String = "", val platform: String = "",
+        val first: String = "", val second: String? = null, val more: Long = 0,
+        val agentIds: List<String> = emptyList(), val tasks: Long = 0,
+    )
+
+    @Serializable
+    data class Counts(val total: Long = 0, val tasks: Long = 0, val serverTasks: Long = 0, val idle: Long = 0)
+
+    @Serializable
+    data class Phrase(val kind: String = "", val count: Long = 0)
+
+    @Serializable
+    data class Phrases(
+        val routines: Phrase? = null, val conversations: Phrase? = null,
+        val tasks: Phrase? = null, val none: Phrase? = null,
+    )
+
+    @Serializable
+    data class Visible(val count: Long = 0, val first: String? = null)
+
+    @Serializable
+    data class Waiting(val count: Long = 0, val agents: List<String> = emptyList())
+
+    @Serializable
+    data class Target(
+        val key: String = "", val machineId: String = "", val name: String = "",
+        val platform: String = "", val managed: Boolean = false, val online: Boolean = false,
+        val brains: List<String> = emptyList(), val enabled: Boolean = false,
+        val reason: String? = null, val missing: String? = null,
+    )
+
+    @Serializable
+    data class Targets(
+        val count: Long = 0, val enabled: Long = 0, val keys: List<String> = emptyList(),
+        val first: Target? = null, val offline: Target? = null, val missing: Target? = null,
+    )
+
+    @Serializable
+    data class Keys(val `default`: String? = null, val picked: String? = null, val kept: String? = null)
+
+    @Serializable
+    data class MoveCounts(
+        val moved: Long = 0, val skipped: Long = 0, val resumed: Long = 0,
+        val stillWaiting: Long = 0, val tone: String = "",
+    )
+
+    @Serializable
+    data class Move(val mixed: MoveCounts = MoveCounts(), val clean: MoveCounts = MoveCounts())
+
+    @Serializable
+    data class Card(
+        val kind: String = "", val machineId: String? = null, val computer: String? = null,
+        val waiting: Boolean? = null, val maintenance: Boolean? = null,
+    )
+
+    @Serializable
+    data class Cards(
+        val waiting: Card = Card(), val moved: Card = Card(), val maintenance: Card = Card(),
+        val back: Card = Card(), val unknown: Card = Card(),
+    )
+
+    @Serializable
+    data class Waits(val offline: Boolean = false, val busy: Boolean = false, val none: Boolean = false)
+
+    @Serializable
+    data class Notices(val hidden: List<String> = emptyList(), val offline: Boolean = false, val busy: Boolean = false)
+
+    @Serializable
+    data class Meta(val brain: String = "", val code: String? = null, val machineId: String? = null)
+}
 
 /** A host-computed summary of what an approval would do, and a request as its review reads it. */
 @Serializable

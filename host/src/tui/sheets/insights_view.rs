@@ -1626,6 +1626,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let machineoutages = &data["machineoutages"];
+    if machineoutages.is_object() {
+        line(buf, &mut y, tr("Machine outages").into_owned(), t.bold.patch(t.panel));
+        let line_text = machineoutages["line"].as_str().unwrap_or("");
+        let waiting = machineoutages["waiting"]["count"].as_u64().unwrap_or(0);
+        line(buf, &mut y, format!("{line_text} - {waiting} waiting"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

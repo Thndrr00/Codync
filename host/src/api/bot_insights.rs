@@ -9035,6 +9035,11 @@ fn approval_review_view() -> Value {
     crate::bdots_approval_review::view()
 }
 
+/// Waiting for a computer that went offline: counts, notices, targets and cards.
+fn machine_outages_view() -> Value {
+    crate::bdots_machine_outages::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9457,6 +9462,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "agentwork": agent_work_view(),
         "agentowners": agent_owners_view(),
         "approvalreview": approval_review_view(),
+        "machineoutages": machine_outages_view(),
         "description": description,
         "model": model,
         "provider": provider,

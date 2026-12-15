@@ -706,6 +706,23 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Computadoras desconectadas de agentes-chat (30 adiciones + UI en 4 clientes)
+
+`bdots_machine_outages.rs` añade 18 helpers, 2 constantes y 10 tipos adaptados de `lib/machine-outages.ts` y `lib/outages.ts`
+de **agentes-chat** (Apache 2.0): esperar a una computadora que se desconectó. Los cerebros que corre una computadora por
+nombre de producto; la nota de un mensaje cuando el cerebro de un agente no puede responder (su cerebro, código,
+computadora, agente y reinicio) y si es por la computadora caída y no por una pausa o una herramienta apagada; cuántas
+tareas esperan un agente (y las de toda una computadora); qué cuenta la línea de espera de un agente (rutinas,
+conversaciones o tareas); los nombres como partes de una lista; el aviso de una caída; la computadora de cada agente; las
+caídas que merecen aviso (las más nuevas primero); los cerebros que necesitan los agentes elegidos; a dónde podrían ir (los
+destinos usables primero, uno deshabilitado guardando su razón y el cerebro que le falta); el destino elegido al principio y
+el que se conserva mientras sirve; qué dice «mover» (movidos, saltados, reanudados, aún esperando, su tono); si la nota
+espera a que su computadora vuelva (no a que haya sitio ni a que se reinicie un plan); dónde está la tarjeta de espera
+(esperando, movida o de vuelta); y qué avisos de cerebro reemplaza un mensaje más nuevo o la propia respuesta del agente.
+Los textos que necesitan idioma quedan como claves o hechos; los nombres de cerebros son los de los productos. Los tiempos
+son epoch en milisegundos. El endpoint `botInsights` añade el campo `machineoutages`; la sección «Machine outages» se
+muestra en los cuatro clientes.
+
 ## Revisión de aprobaciones de agentes-chat (30 adiciones + UI en 4 clientes)
 
 `bdots_approval_review.rs` añade 18 helpers, 2 constantes y 10 tipos adaptados de `lib/approval-kind.ts` y

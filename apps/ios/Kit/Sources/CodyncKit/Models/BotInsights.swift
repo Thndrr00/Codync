@@ -369,6 +369,7 @@ public struct BotInsights: Decodable, Sendable {
     public let agentwork: InsightAgentWork
     public let agentowners: InsightAgentOwners
     public let approvalreview: InsightApprovalReview
+    public let machineoutages: InsightMachineOutages
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -879,6 +880,140 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of waiting for a computer that went offline: counts, notices, targets and cards.
+public struct InsightMachineOutages: Decodable, Sendable {
+    public struct NameParts: Decodable, Sendable {
+        public let first: String
+        public let second: String?
+        public let more: Int
+    }
+    public struct Names: Decodable, Sendable {
+        public let first: NameParts
+        public let none: NameParts
+    }
+    public struct Notice: Decodable, Sendable {
+        public let machineId: String
+        public let computer: String
+        public let platform: String
+        public let first: String
+        public let second: String?
+        public let more: Int
+        public let agentIds: [String]
+        public let tasks: Int
+    }
+    public struct Counts: Decodable, Sendable {
+        public let total: Int
+        public let tasks: Int
+        public let serverTasks: Int
+        public let idle: Int
+    }
+    public struct Phrase: Decodable, Sendable {
+        public let kind: String
+        public let count: Int
+    }
+    public struct Phrases: Decodable, Sendable {
+        public let routines: Phrase?
+        public let conversations: Phrase?
+        public let tasks: Phrase?
+        public let none: Phrase?
+    }
+    public struct Visible: Decodable, Sendable {
+        public let count: Int
+        public let first: String?
+    }
+    public struct Waiting: Decodable, Sendable {
+        public let count: Int
+        public let agents: [String]
+    }
+    public struct Target: Decodable, Sendable {
+        public let key: String
+        public let machineId: String
+        public let name: String
+        public let platform: String
+        public let managed: Bool
+        public let online: Bool
+        public let brains: [String]
+        public let enabled: Bool
+        public let reason: String?
+        public let missing: String?
+    }
+    public struct Targets: Decodable, Sendable {
+        public let count: Int
+        public let enabled: Int
+        public let keys: [String]
+        public let first: Target?
+        public let offline: Target?
+        public let missing: Target?
+    }
+    public struct Keys: Decodable, Sendable {
+        public let `default`: String?
+        public let picked: String?
+        public let kept: String?
+    }
+    public struct MoveCounts: Decodable, Sendable {
+        public let moved: Int
+        public let skipped: Int
+        public let resumed: Int
+        public let stillWaiting: Int
+        public let tone: String
+    }
+    public struct Move: Decodable, Sendable {
+        public let mixed: MoveCounts
+        public let clean: MoveCounts
+    }
+    public struct Card: Decodable, Sendable {
+        public let kind: String
+        public let machineId: String?
+        public let computer: String?
+        public let waiting: Bool?
+        public let maintenance: Bool?
+    }
+    public struct Cards: Decodable, Sendable {
+        public let waiting: Card
+        public let moved: Card
+        public let maintenance: Card
+        public let back: Card
+        public let unknown: Card
+    }
+    public struct Waits: Decodable, Sendable {
+        public let offline: Bool
+        public let busy: Bool
+        public let none: Bool
+    }
+    public struct Notices: Decodable, Sendable {
+        public let hidden: [String]
+        public let offline: Bool
+        public let busy: Bool
+    }
+    public struct Meta: Decodable, Sendable {
+        public let brain: String
+        public let code: String?
+        public let machineId: String?
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let offlineCodes: [String]
+    public let moveErrors: [String]
+    public let brains: [String: String]
+    public let names: Names
+    public let notice: Notice
+    public let counts: Counts
+    public let phrases: Phrases
+    public let visible: Visible
+    public let waiting: Waiting
+    public let needed: [String]
+    public let targets: Targets
+    public let keys: Keys
+    public let move: Move
+    public let cards: Cards
+    public let waits: Waits
+    public let notices: Notices
+    public let meta: Meta?
     public let line: String
     public let summary: [InsightSummaryRow]
 }
