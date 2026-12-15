@@ -1797,6 +1797,16 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let chartspec = &data["chartspec"];
+    if chartspec.is_object() {
+        line(buf, &mut y, tr("Chart").into_owned(), t.bold.patch(t.panel));
+        let line_text = chartspec["line"].as_str().unwrap_or("");
+        let kind = chartspec["spec"]["kind"].as_str().unwrap_or("");
+        let bars = chartspec["segments"].as_array().map_or(0, Vec::len);
+        line(buf, &mut y, format!("{line_text} - {kind} - {bars} bars"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

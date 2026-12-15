@@ -387,6 +387,7 @@ public struct BotInsights: Decodable, Sendable {
     public let linkpills: InsightLinkPills
     public let msgmarks: InsightMessageMarks
     public let consultations: InsightConsultations
+    public let chartspec: InsightChartSpec
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -899,6 +900,67 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let ticket: Ticket?
     public let line: String
     public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of charts in messages: the spec, its segments, its values and its table.
+public struct InsightChartSpec: Decodable, Sendable {
+    public struct Limits: Decodable, Sendable {
+        public let points: Int
+        public let series: Int
+        public let title: Int
+        public let label: Int
+        public let unit: Int
+    }
+    public struct Series: Decodable, Sendable {
+        public let name: String
+        public let values: [Double]
+    }
+    public struct Chart: Decodable, Sendable {
+        public let kind: String
+        public let title: String
+        public let unit: String?
+        public let vertical: Bool
+        public let stacked: Bool
+        public let labels: [String]
+        public let series: [Series]
+    }
+    public struct Segment: Decodable, Sendable {
+        public let series: Int
+        public let value: Double
+        public let from: Double
+        public let to: Double
+        public let end: Bool
+    }
+    public struct Table: Decodable, Sendable {
+        public let header: [String]
+        public let rows: [[String]]
+    }
+    public struct NumberChart: Decodable, Sendable {
+        public let kind: String
+        public let value: Double?
+        public let unit: String?
+        public let delta: String?
+    }
+    public struct Checks: Decodable, Sendable {
+        public let bad: Bool
+        public let pie: Bool
+        public let stacked: Bool
+        public let digits: [Int]
+        public let prefix: [Bool]
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let limits: Limits
+    public let spec: Chart
+    public let segments: [[Segment]]
+    public let point: String
+    public let values: [String]
+    public let shares: [Double]
+    public let table: Table
+    public let number: NumberChart
+    public let checks: Checks
+    public let line: String
 }
 
 /// A host-computed summary of consultations between agents: the subject, the answer, the relay line and the times.

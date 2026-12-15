@@ -390,6 +390,7 @@ data class BotInsights(
     val linkpills: InsightLinkPills = InsightLinkPills(),
     val msgmarks: InsightMessageMarks = InsightMessageMarks(),
     val consultations: InsightConsultations = InsightConsultations(),
+    val chartspec: InsightChartSpec = InsightChartSpec(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -679,6 +680,51 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of charts in messages: the spec, its segments, its values and its table. */
+@Serializable
+data class InsightChartSpec(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val limits: Limits = Limits(), val spec: Chart = Chart(),
+    val segments: List<List<Segment>> = emptyList(), val point: String = "",
+    val values: List<String> = emptyList(), val shares: List<Double> = emptyList(),
+    val table: Table = Table(), val number: NumberChart = NumberChart(),
+    val checks: Checks = Checks(), val line: String = "",
+) {
+    @Serializable
+    data class Limits(val points: Long = 0, val series: Long = 0, val title: Long = 0, val label: Long = 0, val unit: Long = 0)
+
+    @Serializable
+    data class Series(val name: String = "", val values: List<Double> = emptyList())
+
+    @Serializable
+    data class Chart(
+        val kind: String = "", val title: String = "", val unit: String? = null,
+        val vertical: Boolean = false, val stacked: Boolean = false,
+        val labels: List<String> = emptyList(), val series: List<Series> = emptyList(),
+    )
+
+    @Serializable
+    data class Segment(
+        val series: Long = 0, val value: Double = 0.0, val from: Double = 0.0,
+        val to: Double = 0.0, val end: Boolean = false,
+    )
+
+    @Serializable
+    data class Table(val header: List<String> = emptyList(), val rows: List<List<String>> = emptyList())
+
+    @Serializable
+    data class NumberChart(
+        val kind: String = "", val value: Double? = null,
+        val unit: String? = null, val delta: String? = null,
+    )
+
+    @Serializable
+    data class Checks(
+        val bad: Boolean = false, val pie: Boolean = false, val stacked: Boolean = false,
+        val digits: List<Long> = emptyList(), val prefix: List<Boolean> = emptyList(),
+    )
+}
 
 /** A host-computed summary of consultations between agents: the subject, the answer, the relay line and the times. */
 @Serializable

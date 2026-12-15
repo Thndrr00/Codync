@@ -1573,6 +1573,16 @@ import com.codync.android.design.*
                 row { ValueRow("Preview", consultations.preview) }
                 row { ValueRow("Limits", "${consultations.limits.minutes} min · ${consultations.limits.subjectChars}") }
             }
+            val chartspec = insights.chartspec
+            CardSection("Chart") {
+                row { Text(chartspec.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Spec", "${chartspec.spec.title} · ${chartspec.spec.kind}") }
+                row { ValueRow("Point", chartspec.point) }
+                row { ValueRow("Values", chartspec.values.joinToString(" · ")) }
+                row { ValueRow("Table", "${chartspec.table.header.joinToString(" · ")} (${chartspec.table.rows.size})") }
+                row { ValueRow("Segments", "${chartspec.segments.size} · ${chartspec.shares.joinToString(" / ") { "${Math.round(it * 100)}%" }}") }
+                row { ValueRow("Number", "${chartspec.number.value ?: "—"} · ${chartspec.number.delta ?: "—"}") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

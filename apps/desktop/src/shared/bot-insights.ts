@@ -505,6 +505,43 @@ export interface InsightRoleHolders {
   roles: InsightRoleHolder[]
 }
 
+export interface InsightChartSegment {
+  series: number
+  value: number
+  from: number
+  to: number
+  end: boolean
+}
+
+export interface InsightChartSeries {
+  name: string
+  values: number[]
+}
+
+export interface InsightChartSpec {
+  headline: string
+  tone: string
+  icon: string
+  limits: { points: number; series: number; title: number; label: number; unit: number }
+  spec: {
+    kind: string
+    title: string
+    unit: string | null
+    vertical: boolean
+    stacked: boolean
+    labels: string[]
+    series: InsightChartSeries[]
+  }
+  segments: InsightChartSegment[][]
+  point: string
+  values: string[]
+  shares: number[]
+  table: { header: string[]; rows: string[][] }
+  number: { kind: string; value: number | null; unit: string | null; delta: string | null }
+  checks: { bad: boolean; pie: boolean; stacked: boolean; digits: number[]; prefix: boolean[] }
+  line: string
+}
+
 export interface InsightConsultation {
   agent: string
   id: string
@@ -9139,6 +9176,7 @@ export interface BotInsights {
   linkpills: InsightLinkPills
   msgmarks: InsightMessageMarks
   consultations: InsightConsultations
+  chartspec: InsightChartSpec
   routines: InsightRoutine[]
   usage: {
     used: number

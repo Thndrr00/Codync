@@ -706,6 +706,18 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Gráficas de agentes-chat (27 adiciones + UI en 4 clientes)
+
+`bdots_charts.rs` añade 17 helpers, 5 constantes y 5 tipos adaptados de `lib/chart.ts` de **agentes-chat** (Apache 2.0):
+las gráficas en los mensajes, el bloque `chart` de un agente. El pequeño JSON del bloque leído y comprobado (solo datos,
+nunca código: si algo no cuadra, el bloque se ve como código); su tipo (`kpi` leído como número), su título, etiquetas y
+series, con un valor por etiqueta; las reglas propias de una tarta o de un número; la orientación y el apilado de barras (una
+parte negativa no cabe en una pila); los segmentos de una gráfica de barras por etiqueta, lado a lado o apilados sobre una
+escala; lo que una gráfica de barras o líneas dice de una etiqueta; un número como lo escribe una gráfica (15 → «15%», 1200
+→ «R$ 1.200», 6,7 → «6,7%», 120 con «ms» → «120 ms»); las partes de una tarta; y los mismos datos como tabla (las etiquetas,
+una columna por serie y la parte para una tarta). Reutiliza `bdots_localfmt::format_int` y `bdots_localfmt::decimal_sign`. El
+endpoint `botInsights` añade el campo `chartspec`; la sección «Gráfica» se muestra en los cuatro clientes.
+
 ## Consultas entre agentes de agentes-chat (21 adiciones + UI en 4 clientes)
 
 `bdots_consultations.rs` añade 16 helpers, 2 constantes y 3 tipos adaptados de `lib/consultations.ts` y `ui/src/agent-talk.ts`

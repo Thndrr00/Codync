@@ -9125,6 +9125,11 @@ fn consultations_view() -> Value {
     crate::bdots_consultations::view()
 }
 
+/// Charts in messages: the spec, its segments, its values and its table.
+fn chart_spec_view() -> Value {
+    crate::bdots_charts::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9565,6 +9570,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "linkpills": link_pills_view(),
         "msgmarks": message_marks_view(),
         "consultations": consultations_view(),
+        "chartspec": chart_spec_view(),
         "description": description,
         "model": model,
         "provider": provider,
