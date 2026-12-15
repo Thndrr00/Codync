@@ -505,6 +505,32 @@ export interface InsightRoleHolders {
   roles: InsightRoleHolder[]
 }
 
+export interface InsightScopeGroups {
+  headline: string
+  tone: string
+  icon: string
+  limits: { builtin: string; access: string[] }
+  keys: { grant: string; builtin: string; safe: string; scope: string; tool: string; name: string; description: string }
+  brands: string[]
+  groups: { id: string; name: string; note: string; scopes: { key: string; label: string; sensitive: boolean }[] }[]
+  custom: { note: string; plain: string; scopes: string[] }
+  summary: {
+    rows: { id: string; granted: string; gated: string[] }[]
+    total: number
+    granted: number
+    connectors: number
+  }
+  checks: {
+    keys: string[]
+    plain: string[]
+    gated: string[]
+    group: number
+    total: number
+    connector: string | null
+  }
+  line: string
+}
+
 export interface InsightMessageLength {
   headline: string
   tone: string
@@ -9260,6 +9286,7 @@ export interface BotInsights {
   choicecards: InsightChoiceCards
   recents: InsightRecents
   msglength: InsightMessageLength
+  scopegroups: InsightScopeGroups
   routines: InsightRoutine[]
   usage: {
     used: number

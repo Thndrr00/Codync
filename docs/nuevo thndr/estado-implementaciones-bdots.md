@@ -706,6 +706,18 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Permisos de agente de agentes-chat (30 adiciones + UI en 4 clientes)
+
+`bdots_scopes.rs` añade 19 helpers, 2 constantes y 9 tipos adaptados de `lib/scopes.ts` de **agentes-chat** (Apache 2.0):
+los permisos de un agente en dos capas (ADR 0016), los scopes integrados más los de cada conector que el espacio conectó.
+La clave de un permiso (su conexión y su scope); un id como se escribe su clave i18n (todo lo que no sea letra o dígito es un
+guion bajo); las claves de las palabras de un scope, de una herramienta integrada y del nombre y la descripción de un
+conector; la marca de un conector, sin lo que distingue a una variante; un scope como fila (su permiso, sus palabras y si es
+sensible); los grupos que muestran las pantallas (integrados primero, luego uno por conexión activa, luego los servidores MCP
+personalizados que un admin revisó); los dos scopes de un servidor personalizado y su nota; y el resumen de un perfil: lo
+concedido por grupo y qué scopes concedidos piden aprobación. El endpoint `botInsights` añade el campo `scopegroups`; la
+sección «Scopes» se muestra en los cuatro clientes.
+
 ## Longitud de mensajes de agentes-chat (27 adiciones + UI en 4 clientes)
 
 `bdots_message_length.rs` añade 19 helpers, 4 constantes y 4 tipos adaptados de `lib/message-length.ts` de **agentes-chat**

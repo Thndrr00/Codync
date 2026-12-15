@@ -1610,6 +1610,15 @@ import com.codync.android.design.*
                 row { ValueRow("Whole", msglength.shown.joinToString(", ").ifEmpty { "—" }) }
                 row { ValueRow("Answers", msglength.answers.afterMine.joinToString(", ").ifEmpty { "—" }) }
             }
+            val scopegroups = insights.scopegroups
+            CardSection("Scopes") {
+                row { Text(scopegroups.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Groups", scopegroups.groups.joinToString(" · ") { it.name }) }
+                row { ValueRow("Granted", "${scopegroups.summary.granted} / ${scopegroups.summary.total} · ${scopegroups.summary.connectors}") }
+                row { ValueRow("Gated", scopegroups.summary.rows.flatMap { it.gated }.joinToString(", ").ifEmpty { "—" }) }
+                row { ValueRow("Brands", scopegroups.brands.joinToString(" · ")) }
+                row { ValueRow("Grant", scopegroups.keys.grant) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

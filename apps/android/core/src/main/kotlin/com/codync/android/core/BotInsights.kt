@@ -394,6 +394,7 @@ data class BotInsights(
     val choicecards: InsightChoiceCards = InsightChoiceCards(),
     val recents: InsightRecents = InsightRecents(),
     val msglength: InsightMessageLength = InsightMessageLength(),
+    val scopegroups: InsightScopeGroups = InsightScopeGroups(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -683,6 +684,52 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of an agent's permissions: the scope groups, their rows and the profile's summary. */
+@Serializable
+data class InsightScopeGroups(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val limits: Limits = Limits(), val keys: Keys = Keys(), val brands: List<String> = emptyList(),
+    val groups: List<Group> = emptyList(), val custom: Custom = Custom(),
+    val summary: Summary = Summary(), val checks: Checks = Checks(), val line: String = "",
+) {
+    @Serializable
+    data class Limits(val builtin: String = "", val access: List<String> = emptyList())
+
+    @Serializable
+    data class Keys(
+        val grant: String = "", val builtin: String = "", val safe: String = "",
+        val scope: String = "", val tool: String = "", val name: String = "", val description: String = "",
+    )
+
+    @Serializable
+    data class Row(val key: String = "", val label: String = "", val sensitive: Boolean = false)
+
+    @Serializable
+    data class Group(
+        val id: String = "", val name: String = "", val note: String = "",
+        val scopes: List<Row> = emptyList(),
+    )
+
+    @Serializable
+    data class Custom(val note: String = "", val plain: String = "", val scopes: List<String> = emptyList())
+
+    @Serializable
+    data class SummaryRow(val id: String = "", val granted: String = "", val gated: List<String> = emptyList())
+
+    @Serializable
+    data class Summary(
+        val rows: List<SummaryRow> = emptyList(), val total: Long = 0,
+        val granted: Long = 0, val connectors: Long = 0,
+    )
+
+    @Serializable
+    data class Checks(
+        val keys: List<String> = emptyList(), val plain: List<String> = emptyList(),
+        val gated: List<String> = emptyList(), val group: Long = 0,
+        val total: Long = 0, val connector: String? = null,
+    )
+}
 
 /** A host-computed summary of how long a message may be, and how a long one shows. */
 @Serializable

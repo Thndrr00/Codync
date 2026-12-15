@@ -302,6 +302,7 @@ mod bdots_routine_board;
 mod bdots_routine_view;
 mod bdots_routines;
 mod bdots_rrule;
+mod bdots_scopes;
 mod bdots_screen_control;
 mod bdots_screen_viewport;
 mod bdots_search;

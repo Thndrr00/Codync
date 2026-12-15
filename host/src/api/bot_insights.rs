@@ -9145,6 +9145,11 @@ fn message_length_view() -> Value {
     crate::bdots_message_length::view()
 }
 
+/// An agent's permissions: the scope groups, their rows and the profile's summary.
+fn scope_groups_view() -> Value {
+    crate::bdots_scopes::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9589,6 +9594,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "choicecards": choice_cards_view(),
         "recents": recents_view(),
         "msglength": message_length_view(),
+        "scopegroups": scope_groups_view(),
         "description": description,
         "model": model,
         "provider": provider,

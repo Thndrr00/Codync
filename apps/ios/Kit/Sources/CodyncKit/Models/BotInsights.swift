@@ -391,6 +391,7 @@ public struct BotInsights: Decodable, Sendable {
     public let choicecards: InsightChoiceCards
     public let recents: InsightRecents
     public let msglength: InsightMessageLength
+    public let scopegroups: InsightScopeGroups
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -903,6 +904,69 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let ticket: Ticket?
     public let line: String
     public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of an agent's permissions: the scope groups, their rows and the profile's summary.
+public struct InsightScopeGroups: Decodable, Sendable {
+    public struct Limits: Decodable, Sendable {
+        public let builtin: String
+        public let access: [String]
+    }
+    public struct Keys: Decodable, Sendable {
+        public let grant: String
+        public let builtin: String
+        public let safe: String
+        public let scope: String
+        public let tool: String
+        public let name: String
+        public let description: String
+    }
+    public struct Row: Decodable, Sendable {
+        public let key: String
+        public let label: String
+        public let sensitive: Bool
+    }
+    public struct Group: Decodable, Sendable {
+        public let id: String
+        public let name: String
+        public let note: String
+        public let scopes: [Row]
+    }
+    public struct Custom: Decodable, Sendable {
+        public let note: String
+        public let plain: String
+        public let scopes: [String]
+    }
+    public struct SummaryRow: Decodable, Sendable {
+        public let id: String
+        public let granted: String
+        public let gated: [String]
+    }
+    public struct Summary: Decodable, Sendable {
+        public let rows: [SummaryRow]
+        public let total: Int
+        public let granted: Int
+        public let connectors: Int
+    }
+    public struct Checks: Decodable, Sendable {
+        public let keys: [String]
+        public let plain: [String]
+        public let gated: [String]
+        public let group: Int
+        public let total: Int
+        public let connector: String?
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let limits: Limits
+    public let keys: Keys
+    public let brands: [String]
+    public let groups: [Group]
+    public let custom: Custom
+    public let summary: Summary
+    public let checks: Checks
+    public let line: String
 }
 
 /// A host-computed summary of how long a message may be, and how a long one shows.

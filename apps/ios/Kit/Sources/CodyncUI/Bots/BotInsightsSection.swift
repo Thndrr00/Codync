@@ -794,6 +794,10 @@ struct BotInsightsSection: View {
                     Text(msglength.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Limits")): \(msglength.limits.max) · \(L10n.tr("Counted")) \(msglength.sizes.counted) · \(L10n.tr("Clipped")) \(msglength.long.clipped.map(String.init) ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Whole")): \(msglength.shown.joined(separator: ", ")) · \(L10n.tr("Answers")) \(msglength.answers.afterMine.joined(separator: ", "))").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let scopegroups = insights.scopegroups
+                    Text(scopegroups.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Groups")): \(scopegroups.groups.map(\.name).joined(separator: " · ")) · \(L10n.tr("Granted")) \(scopegroups.summary.granted) / \(scopegroups.summary.total)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Gated")): \(scopegroups.summary.rows.flatMap(\.gated).joined(separator: ", ")) · \(L10n.tr("Brands")) \(scopegroups.brands.joined(separator: " · ")) · \(scopegroups.keys.grant)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)
