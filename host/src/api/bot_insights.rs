@@ -9110,6 +9110,11 @@ fn channel_refs_view() -> Value {
     crate::bdots_channel_refs::view()
 }
 
+/// Link pills: a bare address of a known service read as its logo and a few words.
+fn link_pills_view() -> Value {
+    crate::bdots_link_pills::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9547,6 +9552,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "voicenotes": voice_notes_view(),
         "quotepassages": quote_passages_view(),
         "channelrefs": channel_refs_view(),
+        "linkpills": link_pills_view(),
         "description": description,
         "model": model,
         "provider": provider,

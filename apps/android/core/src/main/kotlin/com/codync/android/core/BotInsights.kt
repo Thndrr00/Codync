@@ -387,6 +387,7 @@ data class BotInsights(
     val voicenotes: InsightVoiceNotes = InsightVoiceNotes(),
     val quotepassages: InsightQuotePassages = InsightQuotePassages(),
     val channelrefs: InsightChannelRefs = InsightChannelRefs(),
+    val linkpills: InsightLinkPills = InsightLinkPills(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -676,6 +677,36 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of link pills: a bare address of a known service read as its logo and a few words. */
+@Serializable
+data class InsightLinkPills(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val limits: Limits = Limits(), val pull: Pill? = null, val repo: String? = null,
+    val merge: Merge? = null, val issue: String? = null, val sheet: String? = null,
+    val customer: String? = null, val plain: Boolean = false, val rewritten: Boolean = false,
+    val title: String = "", val short: String = "", val decoded: String = "",
+    val kinds: List<String> = emptyList(), val words: List<String> = emptyList(),
+    val checks: Checks = Checks(), val line: String = "",
+) {
+    @Serializable
+    data class Limits(val services: Long = 0, val pages: Long = 0)
+
+    @Serializable
+    data class Pill(
+        val service: String = "", val icon: String = "", val text: String = "", val label: String = "",
+        val kind: String? = null, val name: String? = null, val ref: String? = null, val color: String? = null,
+    )
+
+    @Serializable
+    data class Merge(val text: String = "", val kind: String? = null)
+
+    @Serializable
+    data class Checks(
+        val parse: List<Boolean> = emptyList(), val rewrite: List<Boolean> = emptyList(),
+        val page: List<Boolean> = emptyList(), val host: String = "",
+    )
+}
 
 /** A host-computed summary of `#channel` references: where they are, which channel each means, and the picker's rules. */
 @Serializable

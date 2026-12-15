@@ -1544,6 +1544,16 @@ import com.codync.android.design.*
                 row { ValueRow("Stored", channelrefs.stored ?: "—") }
                 row { ValueRow("At", channelrefs.at?.let { "${it.start} · ${it.name}" } ?: "—") }
             }
+            val linkpills = insights.linkpills
+            CardSection("Link pills") {
+                row { Text(linkpills.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Address", linkpills.pull?.text ?: "—") }
+                row { ValueRow("Service", "${linkpills.pull?.service ?: "—"} · ${linkpills.pull?.kind ?: "—"}") }
+                row { ValueRow("Repository", linkpills.repo ?: "—") }
+                row { ValueRow("Words", "${linkpills.sheet ?: "—"} · ${linkpills.customer ?: "—"}") }
+                row { ValueRow("Limits", "${linkpills.limits.services} · ${linkpills.limits.pages}") }
+                row { ValueRow("Owner", linkpills.checks.host) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

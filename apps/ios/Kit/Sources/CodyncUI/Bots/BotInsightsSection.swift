@@ -766,6 +766,10 @@ struct BotInsightsSection: View {
                     Text(channelrefs.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Names")): \(channelrefs.names.joined(separator: ", ")) · #\(channelrefs.query.query) · \(L10n.tr("Caret")) \(channelrefs.written.caret)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Options")): \(channelrefs.options.joined(separator: ", ")) · \(L10n.tr("Stored")) \(channelrefs.stored ?? "—") · \(L10n.tr("At")) \(channelrefs.at.map { "\($0.start) · \($0.name)" } ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let linkpills = insights.linkpills
+                    Text(linkpills.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Address")): \(linkpills.pull?.text ?? "—") · \(linkpills.pull?.service ?? "—") \(linkpills.pull?.kind ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Repository")): \(linkpills.repo ?? "—") · \(linkpills.sheet ?? "—") · \(linkpills.customer ?? "—") · \(linkpills.limits.services) / \(linkpills.limits.pages)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

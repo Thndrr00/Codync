@@ -505,6 +505,39 @@ export interface InsightRoleHolders {
   roles: InsightRoleHolder[]
 }
 
+export interface InsightLinkPill {
+  service: string
+  icon: string
+  text: string
+  label: string
+  kind: string | null
+  name: string | null
+  ref: string | null
+  color: string | null
+}
+
+export interface InsightLinkPills {
+  headline: string
+  tone: string
+  icon: string
+  limits: { services: number; pages: number }
+  pull: InsightLinkPill | null
+  repo: string | null
+  merge: { text: string; kind: string | null } | null
+  issue: string | null
+  sheet: string | null
+  customer: string | null
+  plain: boolean
+  rewritten: boolean
+  title: string
+  short: string
+  decoded: string
+  kinds: string[]
+  words: string[]
+  checks: { parse: boolean[]; rewrite: boolean[]; page: boolean[]; host: string }
+  line: string
+}
+
 export interface InsightChannelRefPart {
   text: string
   name: string | null
@@ -9056,6 +9089,7 @@ export interface BotInsights {
   voicenotes: InsightVoiceNotes
   quotepassages: InsightQuotePassages
   channelrefs: InsightChannelRefs
+  linkpills: InsightLinkPills
   routines: InsightRoutine[]
   usage: {
     used: number

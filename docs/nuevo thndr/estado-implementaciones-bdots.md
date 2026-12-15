@@ -706,6 +706,19 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Píldoras de enlace de agentes-chat (29 adiciones + UI en 4 clientes)
+
+`bdots_link_pills.rs` añade 22 helpers, 2 constantes y 5 tipos adaptados de `lib/link-pills.ts` de **agentes-chat** (Apache
+2.0): cómo se muestra una dirección suelta de un servicio conocido en un mensaje, su logo y unas palabras leídas de la
+dirección. La dirección partida en autoridad y ruta, y las rutas que un navegador reescribe (quedan como enlace normal); el
+host en minúsculas y sin `www.`; un segmento decodificado, un título guardado en una dirección como palabras, un commit
+corto; qué servicio es un host y si una ruta encaja en sus formas (pull, issue, commit, release, blob y repositorio de
+GitHub; merge requests, issues y commits de GitLab bajo cualquier grupo; el issue de Linear; el browse de Jira; los archivos
+de Figma; las páginas de Notion; documentos, hojas, presentaciones, archivos y carpetas de Google; clientes, pagos,
+facturas y suscripciones de Stripe; despliegues de Vercel); la píldora de una dirección, o ninguna cuando sigue siendo un
+enlace normal; y lo que dice una píldora, cómo lo lee un lector de pantalla y dónde se dibuja su marca. El endpoint
+`botInsights` añade el campo `linkpills`; la sección «Píldoras de enlace» se muestra en los cuatro clientes.
+
 ## Referencias a canales de agentes-chat (22 adiciones + UI en 4 clientes)
 
 `bdots_channel_refs.rs` añade 15 helpers, 2 constantes y 5 tipos adaptados de `lib/channel-refs.ts` y

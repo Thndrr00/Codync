@@ -384,6 +384,7 @@ public struct BotInsights: Decodable, Sendable {
     public let voicenotes: InsightVoiceNotes
     public let quotepassages: InsightQuotePassages
     public let channelrefs: InsightChannelRefs
+    public let linkpills: InsightLinkPills
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -896,6 +897,53 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let ticket: Ticket?
     public let line: String
     public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of link pills: a bare address of a known service read as its logo and a few words.
+public struct InsightLinkPills: Decodable, Sendable {
+    public struct Limits: Decodable, Sendable {
+        public let services: Int
+        public let pages: Int
+    }
+    public struct Pill: Decodable, Sendable {
+        public let service: String
+        public let icon: String
+        public let text: String
+        public let label: String
+        public let kind: String?
+        public let name: String?
+        public let ref: String?
+        public let color: String?
+    }
+    public struct Merge: Decodable, Sendable {
+        public let text: String
+        public let kind: String?
+    }
+    public struct Checks: Decodable, Sendable {
+        public let parse: [Bool]
+        public let rewrite: [Bool]
+        public let page: [Bool]
+        public let host: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let limits: Limits
+    public let pull: Pill?
+    public let repo: String?
+    public let merge: Merge?
+    public let issue: String?
+    public let sheet: String?
+    public let customer: String?
+    public let plain: Bool
+    public let rewritten: Bool
+    public let title: String
+    public let short: String
+    public let decoded: String
+    public let kinds: [String]
+    public let words: [String]
+    public let checks: Checks
+    public let line: String
 }
 
 /// A host-computed summary of `#channel` references: where they are, which channel each means, and the picker's rules.
