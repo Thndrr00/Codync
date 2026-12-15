@@ -1399,6 +1399,15 @@ import com.codync.android.design.*
                 row { ValueRow("Outcome", "${agentowners.outcome.done} · ${agentowners.outcome.partial}") }
                 row { ValueRow("Owner set", agentowners.said.setKey) }
             }
+            val approvalreview = insights.approvalreview
+            CardSection("Approval review") {
+                row { Text(approvalreview.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Action", "${approvalreview.kinds.merge.action} · ${approvalreview.kinds.merge.risk}") }
+                row { ValueRow("Target", approvalreview.target.repo ?: "—") }
+                row { ValueRow("Warning", approvalreview.warning.warning ?: "—") }
+                row { ValueRow("Phase", approvalreview.phase.asking ?: "—") }
+                row { ValueRow("Change", approvalreview.change.kind ?: "—") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

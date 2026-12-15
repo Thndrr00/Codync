@@ -1617,6 +1617,15 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let approvalreview = &data["approvalreview"];
+    if approvalreview.is_object() {
+        line(buf, &mut y, tr("Approval review").into_owned(), t.bold.patch(t.panel));
+        let line_text = approvalreview["line"].as_str().unwrap_or("");
+        let actions = approvalreview["actions"].as_array().map_or(0, Vec::len);
+        line(buf, &mut y, format!("{line_text} - {actions} actions"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

@@ -368,6 +368,7 @@ public struct BotInsights: Decodable, Sendable {
     public let appclients: InsightAppClients
     public let agentwork: InsightAgentWork
     public let agentowners: InsightAgentOwners
+    public let approvalreview: InsightApprovalReview
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -878,6 +879,115 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let full: Bool
     public let admitLine: String
     public let ticket: Ticket?
+    public let line: String
+    public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of what an approval would do, and a request as its review reads it.
+public struct InsightApprovalReview: Decodable, Sendable {
+    public struct Case: Decodable, Sendable {
+        public let action: String
+        public let risk: String
+        public let traits: [String]
+        public let effect: String?
+        public let undo: String?
+        public let warning: String?
+        public let tone: String?
+    }
+    public struct Kinds: Decodable, Sendable {
+        public let merge: Case
+        public let deploy: Case
+        public let delete: Case
+        public let send: Case
+        public let draft: Case
+        public let read: Case
+        public let widget: Case
+    }
+    public struct Sql: Decodable, Sendable {
+        public let target: String?
+        public let none: String?
+    }
+    public struct Always: Decodable, Sendable {
+        public let offered: Bool
+        public let decided: Bool
+        public let undeclared: Bool
+    }
+    public struct Phase: Decodable, Sendable {
+        public let asking: String?
+        public let scheduled: String?
+        public let ran: String?
+        public let lapsed: String?
+        public let unapproved: String?
+        public let canceled: String?
+        public let none: String?
+    }
+    public struct Ended: Decodable, Sendable {
+        public let pending: Int?
+        public let decided: Int?
+        public let expired: Int?
+        public let lapsed: Int?
+        public let canceled: Int?
+    }
+    public struct Mail: Decodable, Sendable {
+        public let key: String
+        public let to: String
+        public let more: Int
+    }
+    public struct Text: Decodable, Sendable {
+        public let key: String?
+        public let text: String?
+    }
+    public struct Target: Decodable, Sendable {
+        public let repo: String?
+        public let channel: String?
+        public let none: String?
+    }
+    public struct Card: Decodable, Sendable {
+        public let marked: String?
+        public let named: String?
+        public let builtin: String?
+    }
+    public struct Detail: Decodable, Sendable {
+        public let connector: String
+        public let email: String
+        public let values: String
+    }
+    public struct Change: Decodable, Sendable {
+        public let kind: String?
+        public let key: String?
+        public let text: String?
+        public let none: Change?
+    }
+    public struct WarningLine: Decodable, Sendable {
+        public let warning: String?
+        public let tone: String?
+    }
+    public struct Steps: Decodable, Sendable {
+        public let before: Int
+        public let after: Int
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let sqlPrefix: String
+    public let productionKeys: [String]
+    public let actions: [String]
+    public let traits: [String]
+    public let kinds: Kinds
+    public let sql: Sql
+    public let always: Always
+    public let phase: Phase
+    public let ended: Ended
+    public let email: Mail
+    public let draft: Mail
+    public let text: Text
+    public let target: Target
+    public let place: String?
+    public let card: Card
+    public let detail: Detail
+    public let change: Change
+    public let warning: WarningLine
+    public let steps: Steps
     public let line: String
     public let summary: [InsightSummaryRow]
 }

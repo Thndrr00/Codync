@@ -488,6 +488,72 @@ export interface InsightServerPlaces {
   summary: { key: string; value: string }[]
 }
 
+export interface InsightApprovalCase {
+  action: string
+  risk: string
+  traits: string[]
+  effect: string | null
+  undo: string | null
+  warning: string | null
+  tone: string | null
+}
+
+export interface InsightApprovalChange {
+  kind: string | null
+  key: string | null
+  text: string | null
+  none?: InsightApprovalChange | null
+}
+
+export interface InsightApprovalReview {
+  headline: string
+  tone: string
+  icon: string
+  sqlPrefix: string
+  productionKeys: string[]
+  actions: string[]
+  traits: string[]
+  kinds: {
+    merge: InsightApprovalCase
+    deploy: InsightApprovalCase
+    delete: InsightApprovalCase
+    send: InsightApprovalCase
+    draft: InsightApprovalCase
+    read: InsightApprovalCase
+    widget: InsightApprovalCase
+  }
+  sql: { target: string | null; none: string | null }
+  always: { offered: boolean; decided: boolean; undeclared: boolean }
+  phase: {
+    asking: string | null
+    scheduled: string | null
+    ran: string | null
+    lapsed: string | null
+    unapproved: string | null
+    canceled: string | null
+    none: string | null
+  }
+  ended: {
+    pending: number | null
+    decided: number | null
+    expired: number | null
+    lapsed: number | null
+    canceled: number | null
+  }
+  email: { key: string; to: string; more: number }
+  draft: { key: string; to: string; more: number }
+  text: { key: string | null; text: string | null }
+  target: { repo: string | null; channel: string | null; none: string | null }
+  place: string | null
+  card: { marked: string | null; named: string | null; builtin: string | null }
+  detail: { connector: string; email: string; values: string }
+  change: InsightApprovalChange
+  warning: { warning: string | null; tone: string | null }
+  steps: { before: number; after: number }
+  line: string
+  summary: { key: string; value: string }[]
+}
+
 export interface InsightAgentOwnerKind {
   kind: string
   id?: string
@@ -7985,6 +8051,7 @@ export interface BotInsights {
   appclients: InsightAppClients
   agentwork: InsightAgentWork
   agentowners: InsightAgentOwners
+  approvalreview: InsightApprovalReview
   routines: InsightRoutine[]
   usage: {
     used: number

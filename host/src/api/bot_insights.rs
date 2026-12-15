@@ -9030,6 +9030,11 @@ fn agent_owners_view() -> Value {
     crate::bdots_agents_owner::view()
 }
 
+/// What an approval would do, and a request as its review reads it.
+fn approval_review_view() -> Value {
+    crate::bdots_approval_review::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9451,6 +9456,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "appclients": app_clients_view(),
         "agentwork": agent_work_view(),
         "agentowners": agent_owners_view(),
+        "approvalreview": approval_review_view(),
         "description": description,
         "model": model,
         "provider": provider,

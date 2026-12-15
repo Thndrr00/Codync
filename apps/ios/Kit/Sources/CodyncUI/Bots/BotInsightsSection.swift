@@ -702,6 +702,10 @@ struct BotInsightsSection: View {
                     Text(agentowners.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Role")): \(agentowners.owner.role.kind) · \(agentowners.owner.role.id ?? "—") · \(L10n.tr("Split")) \(agentowners.split.can) / \(agentowners.split.cannot)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Sectors")): \(agentowners.sectors.count) · \(L10n.tr("Outcome")) \(agentowners.outcome.done) · \(agentowners.outcome.partial) · \(agentowners.said.setKey)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let approvalreview = insights.approvalreview
+                    Text(approvalreview.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Action")): \(approvalreview.kinds.merge.action) · \(approvalreview.kinds.merge.risk) · \(L10n.tr("Target")) \(approvalreview.target.repo ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Warning")): \(approvalreview.warning.warning ?? "—") · \(L10n.tr("Phase")) \(approvalreview.phase.asking ?? "—") · \(L10n.tr("Change")) \(approvalreview.change.kind ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

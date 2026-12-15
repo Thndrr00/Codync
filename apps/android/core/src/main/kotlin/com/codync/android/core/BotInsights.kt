@@ -371,6 +371,7 @@ data class BotInsights(
     val appclients: InsightAppClients = InsightAppClients(),
     val agentwork: InsightAgentWork = InsightAgentWork(),
     val agentowners: InsightAgentOwners = InsightAgentOwners(),
+    val approvalreview: InsightApprovalReview = InsightApprovalReview(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -660,6 +661,81 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of what an approval would do, and a request as its review reads it. */
+@Serializable
+data class InsightApprovalReview(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val sqlPrefix: String = "", val productionKeys: List<String> = emptyList(),
+    val actions: List<String> = emptyList(), val traits: List<String> = emptyList(),
+    val kinds: Kinds = Kinds(), val sql: Sql = Sql(), val always: Always = Always(),
+    val phase: Phase = Phase(), val ended: Ended = Ended(), val email: Mail = Mail(),
+    val draft: Mail = Mail(), val text: Text = Text(), val target: Target = Target(),
+    val place: String? = null, val card: Card = Card(), val detail: Detail = Detail(),
+    val change: Change = Change(), val warning: WarningLine = WarningLine(),
+    val steps: Steps = Steps(), val line: String = "",
+    val summary: List<InsightSummaryRow> = emptyList(),
+) {
+    @Serializable
+    data class Case(
+        val action: String = "", val risk: String = "", val traits: List<String> = emptyList(),
+        val effect: String? = null, val undo: String? = null,
+        val warning: String? = null, val tone: String? = null,
+    )
+
+    @Serializable
+    data class Kinds(
+        val merge: Case = Case(), val deploy: Case = Case(), val delete: Case = Case(),
+        val send: Case = Case(), val draft: Case = Case(), val read: Case = Case(),
+        val widget: Case = Case(),
+    )
+
+    @Serializable
+    data class Sql(val target: String? = null, val none: String? = null)
+
+    @Serializable
+    data class Always(val offered: Boolean = false, val decided: Boolean = false, val undeclared: Boolean = false)
+
+    @Serializable
+    data class Phase(
+        val asking: String? = null, val scheduled: String? = null, val ran: String? = null,
+        val lapsed: String? = null, val unapproved: String? = null,
+        val canceled: String? = null, val none: String? = null,
+    )
+
+    @Serializable
+    data class Ended(
+        val pending: Long? = null, val decided: Long? = null, val expired: Long? = null,
+        val lapsed: Long? = null, val canceled: Long? = null,
+    )
+
+    @Serializable
+    data class Mail(val key: String = "", val to: String = "", val more: Long = 0)
+
+    @Serializable
+    data class Text(val key: String? = null, val text: String? = null)
+
+    @Serializable
+    data class Target(val repo: String? = null, val channel: String? = null, val none: String? = null)
+
+    @Serializable
+    data class Card(val marked: String? = null, val named: String? = null, val builtin: String? = null)
+
+    @Serializable
+    data class Detail(val connector: String = "", val email: String = "", val values: String = "")
+
+    @Serializable
+    data class Change(
+        val kind: String? = null, val key: String? = null,
+        val text: String? = null, val none: Change? = null,
+    )
+
+    @Serializable
+    data class WarningLine(val warning: String? = null, val tone: String? = null)
+
+    @Serializable
+    data class Steps(val before: Long = 0, val after: Long = 0)
+}
 
 /** A host-computed summary of who answers for an agent, and many agents changed at once. */
 @Serializable

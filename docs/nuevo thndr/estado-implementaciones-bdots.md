@@ -706,6 +706,23 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Revisión de aprobaciones de agentes-chat (30 adiciones + UI en 4 clientes)
+
+`bdots_approval_review.rs` añade 18 helpers, 2 constantes y 10 tipos adaptados de `lib/approval-kind.ts` y
+`lib/approval-review.ts` de **agentes-chat** (Apache 2.0): qué haría una aprobación, y una petición tal como la lee su
+revisión. Su verbo (el botón principal: fusionar, desplegar, revertir, publicar, borrar, enviar, borrador u otro) desde la
+herramienta y el alcance que pidió el agente (los alcances de un buzón dicen exactamente qué hace una herramienta de
+correo); cuánto riesgo tiene (desplegar, revertir, borrar o enviar piden una pausa); por qué se guarda una regla «aprobar
+siempre lecturas»; si se ofrece «aprobar siempre»; dónde está una acción preparada por adelantado (preguntando, agendada,
+ejecutada, vencida, sin aprobar, cancelada) y cuándo terminó una petición; qué toca (producción desde la acción o un valor
+que nombra el entorno, nunca desde palabras en un texto que escribe); la clave y los valores del título de una aprobación de
+correo; el texto que publicará (el más largo de sus valores de texto); dónde aterriza y dónde actúa (un repositorio y su
+número, un canal, una ruta); los pasos de la corrida partidos en la petición; lo que una tarjeta dice bajo su título (el
+lugar de un conector, una vez, nunca los valores con los que corre); el texto que escribirá, por tipo; y su único aviso.
+Reutiliza `bdots_approval_words` (solo lecturas y la carta de un conector) y `bdots_tool_labels::tool_key`. Los textos se
+unen con « · »; los tiempos son epoch en milisegundos. El endpoint `botInsights` añade el campo `approvalreview`; la
+sección «Approval review» se muestra en los cuatro clientes.
+
 ## Dueños y cambios masivos de agentes-chat (30 adiciones + UI en 4 clientes)
 
 `bdots_agents_owner.rs` añade 20 helpers, 1 constante y 9 tipos adaptados de `lib/agent-owner.ts` y `lib/agents-bulk.ts` de
