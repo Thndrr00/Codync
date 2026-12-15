@@ -388,6 +388,7 @@ data class BotInsights(
     val quotepassages: InsightQuotePassages = InsightQuotePassages(),
     val channelrefs: InsightChannelRefs = InsightChannelRefs(),
     val linkpills: InsightLinkPills = InsightLinkPills(),
+    val msgmarks: InsightMessageMarks = InsightMessageMarks(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -677,6 +678,55 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of the marks over channels, DMs and messages: unread, seen, pins and reactions. */
+@Serializable
+data class InsightMessageMarks(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val limits: Limits = Limits(), val totals: Totals = Totals(),
+    val looks: List<Boolean> = emptyList(), val hidden: List<Boolean> = emptyList(),
+    val threads: Threads = Threads(), val seen: Seen = Seen(), val reads: List<Read> = emptyList(),
+    val pins: Pins = Pins(), val reactions: Reactions = Reactions(),
+    val titles: Titles = Titles(), val line: String = "",
+) {
+    @Serializable
+    data class Limits(val channelUnread: Long = 0, val badgeMax: Long = 0)
+
+    @Serializable
+    data class Totals(
+        val dms: Long = 0, val mentions: Long = 0, val all: Long = 0,
+        val badge: String = "", val big: String = "",
+    )
+
+    @Serializable
+    data class Threads(val count: Long = 0, val waiting: Long = 0)
+
+    @Serializable
+    data class Seen(val id: String? = null, val readAt: Long = 0)
+
+    @Serializable
+    data class Read(val user: String = "", val at: Long = 0)
+
+    @Serializable
+    data class Pins(val thread: List<String> = emptyList(), val all: Long = 0)
+
+    @Serializable
+    data class Given(val reaction: String = "", val count: Long = 0, val mine: Boolean = false)
+
+    @Serializable
+    data class Taken(val reaction: String = "", val count: Long = 0)
+
+    @Serializable
+    data class Reactions(
+        val total: Long = 0, val given: List<Given> = emptyList(), val taken: List<Taken> = emptyList(),
+    )
+
+    @Serializable
+    data class Titles(
+        val first: String = "", val prefix: String = "", val again: String = "",
+        val own: String = "", val ownPrefix: String = "",
+    )
+}
 
 /** A host-computed summary of link pills: a bare address of a known service read as its logo and a few words. */
 @Serializable

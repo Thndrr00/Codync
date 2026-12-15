@@ -770,6 +770,10 @@ struct BotInsightsSection: View {
                     Text(linkpills.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Address")): \(linkpills.pull?.text ?? "—") · \(linkpills.pull?.service ?? "—") \(linkpills.pull?.kind ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Repository")): \(linkpills.repo ?? "—") · \(linkpills.sheet ?? "—") · \(linkpills.customer ?? "—") · \(linkpills.limits.services) / \(linkpills.limits.pages)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let msgmarks = insights.msgmarks
+                    Text(msgmarks.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Unread")): \(msgmarks.totals.all) · \(msgmarks.totals.badge) · \(msgmarks.totals.dms) \(L10n.tr("DMs")) · \(msgmarks.totals.mentions) \(L10n.tr("Mentions"))").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Threads")): \(msgmarks.threads.count) · \(L10n.tr("Waiting")) \(msgmarks.threads.waiting) · \(L10n.tr("Seen")) \(msgmarks.seen.id ?? "—") · \(L10n.tr("Title")) \(msgmarks.titles.first)").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

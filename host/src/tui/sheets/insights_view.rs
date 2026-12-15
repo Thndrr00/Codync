@@ -1777,6 +1777,16 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let msgmarks = &data["msgmarks"];
+    if msgmarks.is_object() {
+        line(buf, &mut y, tr("Marks").into_owned(), t.bold.patch(t.panel));
+        let line_text = msgmarks["line"].as_str().unwrap_or("");
+        let unread = msgmarks["totals"]["all"].as_i64().unwrap_or(0);
+        let waiting = msgmarks["threads"]["waiting"].as_i64().unwrap_or(0);
+        line(buf, &mut y, format!("{line_text} - {unread} unread - {waiting} waiting"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

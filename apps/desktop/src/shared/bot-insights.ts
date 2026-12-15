@@ -505,6 +505,27 @@ export interface InsightRoleHolders {
   roles: InsightRoleHolder[]
 }
 
+export interface InsightMessageMarks {
+  headline: string
+  tone: string
+  icon: string
+  limits: { channelUnread: number; badgeMax: number }
+  totals: { dms: number; mentions: number; all: number; badge: string; big: string }
+  looks: boolean[]
+  hidden: boolean[]
+  threads: { count: number; waiting: number }
+  seen: { id: string | null; readAt: number }
+  reads: { user: string; at: number }[]
+  pins: { thread: string[]; all: number }
+  reactions: {
+    total: number
+    given: { reaction: string; count: number; mine: boolean }[]
+    taken: { reaction: string; count: number }[]
+  }
+  titles: { first: string; prefix: string; again: string; own: string; ownPrefix: string }
+  line: string
+}
+
 export interface InsightLinkPill {
   service: string
   icon: string
@@ -9090,6 +9111,7 @@ export interface BotInsights {
   quotepassages: InsightQuotePassages
   channelrefs: InsightChannelRefs
   linkpills: InsightLinkPills
+  msgmarks: InsightMessageMarks
   routines: InsightRoutine[]
   usage: {
     used: number

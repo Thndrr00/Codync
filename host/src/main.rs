@@ -222,6 +222,7 @@ mod bdots_member_invites;
 mod bdots_memory;
 mod bdots_memory_embed;
 mod bdots_memoryctx;
+mod bdots_message_marks;
 mod bdots_message_receipts;
 mod bdots_message_search;
 mod bdots_mini_bots;

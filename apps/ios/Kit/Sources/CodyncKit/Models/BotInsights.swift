@@ -385,6 +385,7 @@ public struct BotInsights: Decodable, Sendable {
     public let quotepassages: InsightQuotePassages
     public let channelrefs: InsightChannelRefs
     public let linkpills: InsightLinkPills
+    public let msgmarks: InsightMessageMarks
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -897,6 +898,72 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let ticket: Ticket?
     public let line: String
     public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of the marks over channels, DMs and messages: unread, seen, pins and reactions.
+public struct InsightMessageMarks: Decodable, Sendable {
+    public struct Limits: Decodable, Sendable {
+        public let channelUnread: Int
+        public let badgeMax: Int
+    }
+    public struct Totals: Decodable, Sendable {
+        public let dms: Int
+        public let mentions: Int
+        public let all: Int
+        public let badge: String
+        public let big: String
+    }
+    public struct Threads: Decodable, Sendable {
+        public let count: Int
+        public let waiting: Int
+    }
+    public struct Seen: Decodable, Sendable {
+        public let id: String?
+        public let readAt: Int
+    }
+    public struct Read: Decodable, Sendable {
+        public let user: String
+        public let at: Int
+    }
+    public struct Pins: Decodable, Sendable {
+        public let thread: [String]
+        public let all: Int
+    }
+    public struct Given: Decodable, Sendable {
+        public let reaction: String
+        public let count: Int
+        public let mine: Bool
+    }
+    public struct Taken: Decodable, Sendable {
+        public let reaction: String
+        public let count: Int
+    }
+    public struct Reactions: Decodable, Sendable {
+        public let total: Int
+        public let given: [Given]
+        public let taken: [Taken]
+    }
+    public struct Titles: Decodable, Sendable {
+        public let first: String
+        public let prefix: String
+        public let again: String
+        public let own: String
+        public let ownPrefix: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let limits: Limits
+    public let totals: Totals
+    public let looks: [Bool]
+    public let hidden: [Bool]
+    public let threads: Threads
+    public let seen: Seen
+    public let reads: [Read]
+    public let pins: Pins
+    public let reactions: Reactions
+    public let titles: Titles
+    public let line: String
 }
 
 /// A host-computed summary of link pills: a bare address of a known service read as its logo and a few words.

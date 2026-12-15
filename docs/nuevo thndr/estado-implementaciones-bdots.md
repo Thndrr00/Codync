@@ -706,6 +706,20 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Marcas de mensajes de agentes-chat (28 adiciones + UI en 4 clientes)
+
+`bdots_message_marks.rs` añade 18 helpers, 2 constantes y 8 tipos adaptados de `lib/unread.ts`, `lib/seen.ts`,
+`lib/pins.ts` y `lib/reactions.ts` de **agentes-chat** (Apache 2.0): las marcas sobre los canales, los DM y los mensajes.
+Un canal que se ve sin leer (la pastilla, su nombre en tinta llena): algo nuevo que no he silenciado. El número del título
+de la pestaña y del icono del teléfono: mensajes sin leer de DM (personas y agentes, pero no los agentes que mis listas
+dejan fuera) más menciones mías en canales (también silenciados); un número como lo muestra una insignia («99+»), y un
+título con el total delante que solo quita el prefijo que puso la vez anterior. Las marcas de la entrada Hilos: hilos que
+sigo con algo sin leer y hilos que me esperan. «Visto» en un DM entre personas: mi último mensaje, cuando la otra persona
+lo ha leído y nada suyo vino después; un evento de lectura plegado en las lecturas del DM, la más reciente gana. Los fijados
+que muestra la barra de una conversación: en un hilo, su raíz y sus respuestas; en la línea principal, todos los del canal.
+Y las reacciones de un mensaje con la mía puesta o quitada, como responderá el servidor, y lo que suman. El endpoint
+`botInsights` añade el campo `msgmarks`; la sección «Marcas» se muestra en los cuatro clientes.
+
 ## Píldoras de enlace de agentes-chat (29 adiciones + UI en 4 clientes)
 
 `bdots_link_pills.rs` añade 22 helpers, 2 constantes y 5 tipos adaptados de `lib/link-pills.ts` de **agentes-chat** (Apache

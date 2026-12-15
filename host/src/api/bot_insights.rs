@@ -9115,6 +9115,11 @@ fn link_pills_view() -> Value {
     crate::bdots_link_pills::view()
 }
 
+/// The marks over channels, DMs and messages: unread, seen, pins and reactions.
+fn message_marks_view() -> Value {
+    crate::bdots_message_marks::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9553,6 +9558,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "quotepassages": quote_passages_view(),
         "channelrefs": channel_refs_view(),
         "linkpills": link_pills_view(),
+        "msgmarks": message_marks_view(),
         "description": description,
         "model": model,
         "provider": provider,

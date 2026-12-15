@@ -1554,6 +1554,16 @@ import com.codync.android.design.*
                 row { ValueRow("Limits", "${linkpills.limits.services} · ${linkpills.limits.pages}") }
                 row { ValueRow("Owner", linkpills.checks.host) }
             }
+            val msgmarks = insights.msgmarks
+            CardSection("Marks") {
+                row { Text(msgmarks.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Unread", "${msgmarks.totals.all} · ${msgmarks.totals.badge}") }
+                row { ValueRow("Total", "${msgmarks.totals.dms} DMs · ${msgmarks.totals.mentions} mentions") }
+                row { ValueRow("Threads", "${msgmarks.threads.count} · ${msgmarks.threads.waiting} waiting") }
+                row { ValueRow("Seen", msgmarks.seen.id ?: "—") }
+                row { ValueRow("Pins", "${msgmarks.pins.thread.size} · ${msgmarks.pins.all}") }
+                row { ValueRow("Title", msgmarks.titles.first) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }
