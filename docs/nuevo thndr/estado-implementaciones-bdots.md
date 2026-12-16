@@ -706,6 +706,18 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Tablas de agentes-chat (21 adiciones + UI en 4 clientes)
+
+`bdots_table_cells.rs` añade 17 helpers, 2 constantes y 2 tipos adaptados de `lib/table.ts` de **agentes-chat** (Apache 2.0):
+cómo se dispone una tabla Markdown en una conversación. Cada columna según lo que llevan sus celdas, para que la tabla quepa
+en el ancho que tiene antes de desplazarse: una columna que solo cuenta las filas queda estrecha; los números, las palabras
+cortas y los enlaces quedan en una línea; solo una columna de texto más largo envuelve. Una celda como la lee su columna (sus
+palabras sin marcas, y si es solo un enlace); un número como lo escribe la gente, con una unidad corta; una cuenta; el nombre
+que muestra un enlace (su sitio, sin `https://`, `www.` ni la ruta); cuántas filas muestra una tabla antes de «Ver todo»; y
+la tabla como la toma una hoja de cálculo del portapapeles (celdas por tabuladores, filas por saltos de línea). Reutiliza
+`bdots_markdown::plain_inline` y `bdots_auth_return::authority_of`, `host_of`, `is_https` e `is_http`. El endpoint
+`botInsights` añade el campo `tablecells`; la sección «Tabla» se muestra en los cuatro clientes.
+
 ## Guardas de agentes-chat (27 adiciones + UI en 4 clientes)
 
 `bdots_guards.rs` añade 18 helpers, 5 constantes y 4 tipos adaptados de `lib/guards.ts` de **agentes-chat** (Apache 2.0):

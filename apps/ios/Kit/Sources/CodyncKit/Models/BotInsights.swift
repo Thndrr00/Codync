@@ -393,6 +393,7 @@ public struct BotInsights: Decodable, Sendable {
     public let msglength: InsightMessageLength
     public let scopegroups: InsightScopeGroups
     public let guards: InsightGuards
+    public let tablecells: InsightTableCells
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -905,6 +906,52 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let ticket: Ticket?
     public let line: String
     public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of a Markdown table: its columns, its cells, its link sites and its clipboard text.
+public struct InsightTableCells: Decodable, Sendable {
+    public struct Limits: Decodable, Sendable {
+        public let short: Int
+        public let preview: Int
+        public let previewed: Bool
+    }
+    public struct Cell: Decodable, Sendable {
+        public let text: String
+        public let link: Bool
+    }
+    public struct Sites: Decodable, Sendable {
+        public let github: String?
+        public let mobile: String?
+        public let web: String?
+        public let ftp: String?
+        public let bad: String?
+        public let name: String
+    }
+    public struct Kinds: Decodable, Sendable {
+        public let link: Bool
+        public let nope: Bool
+        public let text: String
+    }
+    public struct Checks: Decodable, Sendable {
+        public let cells: [Int]
+        public let kinds: Kinds
+        public let clean: String
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let limits: Limits
+    public let kinds: [String]
+    public let read: Cell
+    public let links: [Bool]
+    public let numbers: [Bool]
+    public let counts: [Bool]
+    public let sites: Sites
+    public let previews: [Bool]
+    public let tsv: String
+    public let breaks: String
+    public let checks: Checks
+    public let line: String
 }
 
 /// A host-computed summary of safe redirects and links, invitations, and where a sign-in leads.

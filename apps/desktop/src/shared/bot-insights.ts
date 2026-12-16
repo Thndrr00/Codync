@@ -505,6 +505,29 @@ export interface InsightRoleHolders {
   roles: InsightRoleHolder[]
 }
 
+export interface InsightTableCell {
+  text: string
+  link: boolean
+}
+
+export interface InsightTableCells {
+  headline: string
+  tone: string
+  icon: string
+  limits: { short: number; preview: number; previewed: boolean }
+  kinds: string[]
+  read: InsightTableCell
+  links: boolean[]
+  numbers: boolean[]
+  counts: boolean[]
+  sites: { github: string | null; mobile: string | null; web: string | null; ftp: string | null; bad: string | null; name: string }
+  previews: boolean[]
+  tsv: string
+  breaks: string
+  checks: { cells: number[]; kinds: { link: boolean; nope: boolean; text: string }; clean: string }
+  line: string
+}
+
 export interface InsightSignIn {
   kind: string
   value: string
@@ -9338,6 +9361,7 @@ export interface BotInsights {
   msglength: InsightMessageLength
   scopegroups: InsightScopeGroups
   guards: InsightGuards
+  tablecells: InsightTableCells
   routines: InsightRoutine[]
   usage: {
     used: number

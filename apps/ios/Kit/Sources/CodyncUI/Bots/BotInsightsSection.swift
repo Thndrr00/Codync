@@ -802,6 +802,10 @@ struct BotInsightsSection: View {
                     Text(guards.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Redirect")): \(guards.redirects.ok ?? "—") · \(L10n.tr("Sign in")) \(guards.signin.path)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Leads")): \(guards.signin.invite.map { "\($0.kind) \($0.value)" } ?? "—") · \(L10n.tr("Workspace")) \(guards.workspaces.landing.kind) · \(L10n.tr("Proofs")) \(guards.limits.proofChars)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let tablecells = insights.tablecells
+                    Text(tablecells.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Columns")): \(tablecells.kinds.joined(separator: " · ")) · \(L10n.tr("Cell")) \(tablecells.read.text) · \(L10n.tr("Site")) \(tablecells.sites.github ?? "—")").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Preview")): \(tablecells.limits.preview) · \(tablecells.limits.previewed) · \(L10n.tr("Clipboard")) \(tablecells.tsv.split(separator: "\n").first.map(String.init) ?? "—")").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

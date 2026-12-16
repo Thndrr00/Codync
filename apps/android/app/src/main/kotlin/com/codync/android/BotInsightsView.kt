@@ -1629,6 +1629,15 @@ import com.codync.android.design.*
                 row { ValueRow("Workspace", "${guards.workspaces.landing.kind} · ${guards.workspaces.joining ?: "—"}") }
                 row { ValueRow("Proofs", "${guards.limits.proofChars} · ${if (guards.proofs.token != null) "valid" else "none"}") }
             }
+            val tablecells = insights.tablecells
+            CardSection("Table") {
+                row { Text(tablecells.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Columns", tablecells.kinds.joinToString(" · ")) }
+                row { ValueRow("Cell", "${tablecells.read.text} · ${if (tablecells.read.link) "link" else "text"}") }
+                row { ValueRow("Site", tablecells.sites.github ?: "—") }
+                row { ValueRow("Preview", "${tablecells.limits.preview} · ${tablecells.limits.previewed}") }
+                row { ValueRow("Clipboard", tablecells.tsv.lineSequence().firstOrNull() ?: "—") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

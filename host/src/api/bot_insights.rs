@@ -9155,6 +9155,11 @@ fn guards_view() -> Value {
     crate::bdots_guards::view()
 }
 
+/// A Markdown table's columns, its cells, its link sites and its clipboard text.
+fn table_cells_view() -> Value {
+    crate::bdots_table_cells::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9601,6 +9606,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "msglength": message_length_view(),
         "scopegroups": scope_groups_view(),
         "guards": guards_view(),
+        "tablecells": table_cells_view(),
         "description": description,
         "model": model,
         "provider": provider,

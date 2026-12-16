@@ -341,6 +341,7 @@ mod bdots_storage_scopes;
 mod bdots_stream;
 mod bdots_stripe_balance;
 mod bdots_subscriptions;
+mod bdots_table_cells;
 mod bdots_tailscale;
 mod bdots_task_manager;
 mod bdots_teach;

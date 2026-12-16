@@ -396,6 +396,7 @@ data class BotInsights(
     val msglength: InsightMessageLength = InsightMessageLength(),
     val scopegroups: InsightScopeGroups = InsightScopeGroups(),
     val guards: InsightGuards = InsightGuards(),
+    val tablecells: InsightTableCells = InsightTableCells(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -685,6 +686,35 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of a Markdown table: its columns, its cells, its link sites and its clipboard text. */
+@Serializable
+data class InsightTableCells(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val limits: Limits = Limits(), val kinds: List<String> = emptyList(), val read: Cell = Cell(),
+    val links: List<Boolean> = emptyList(), val numbers: List<Boolean> = emptyList(),
+    val counts: List<Boolean> = emptyList(), val sites: Sites = Sites(),
+    val previews: List<Boolean> = emptyList(), val tsv: String = "", val breaks: String = "",
+    val checks: Checks = Checks(), val line: String = "",
+) {
+    @Serializable
+    data class Limits(val short: Long = 0, val preview: Long = 0, val previewed: Boolean = false)
+
+    @Serializable
+    data class Cell(val text: String = "", val link: Boolean = false)
+
+    @Serializable
+    data class Sites(
+        val github: String? = null, val mobile: String? = null, val web: String? = null,
+        val ftp: String? = null, val bad: String? = null, val name: String = "",
+    )
+
+    @Serializable
+    data class Kinds(val link: Boolean = false, val nope: Boolean = false, val text: String = "")
+
+    @Serializable
+    data class Checks(val cells: List<Long> = emptyList(), val kinds: Kinds = Kinds(), val clean: String = "")
+}
 
 /** A host-computed summary of safe redirects and links, invitations, and where a sign-in leads. */
 @Serializable
