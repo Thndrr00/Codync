@@ -706,6 +706,20 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Referencias entre mensajes de agentes-chat (24 adiciones + UI en 4 clientes)
+
+`bdots_message_refs.rs` añade 16 helpers, 1 constante y 7 tipos adaptados de `lib/reply.ts` y `lib/message-links.ts` con
+`tokens/message-links.ts` de **agentes-chat** (Apache 2.0): cómo un mensaje apunta a otro. El enlace permanente de un mensaje
+(`/org/<org>/c/<canal>?m=<id>`, o `/org/<org>/threads/<hilo>?m=<id>` para una respuesta) y el de un archivo
+(`/org/<org>/drive?artifact=<id>`); ambos leídos de vuelta desde una ruta o desde una dirección completa en uno de los
+orígenes de este servidor, la de otro servidor queda como texto; la etiqueta que dice la píldora de la tarjeta de un
+mensaje; el extracto de una cita (una línea de palabras llanas, cortada hacia doscientos); `meta.replyTo` cuando está bien
+formado (su autor, su medio para un GIF o sticker citado, su marca de borrado); el tipo de medio de un mensaje citado; el
+`meta` optimista de un mensaje que se envía (su cita, un mensaje de voz citado por sus palabras escritas o nombrado cuando no
+las tiene, sus artefactos); y las palabras que muestra una cita. Reutiliza `bdots_markdown::{is_uuid, plain_line}` y
+`bdots_voice_notes::{listed_text, voice_of}`. El endpoint `botInsights` añade el campo `msrefs`; la sección «Refs. de
+mensaje» se muestra en los cuatro clientes.
+
 ## Tablas de agentes-chat (21 adiciones + UI en 4 clientes)
 
 `bdots_table_cells.rs` añade 17 helpers, 2 constantes y 2 tipos adaptados de `lib/table.ts` de **agentes-chat** (Apache 2.0):

@@ -394,6 +394,7 @@ public struct BotInsights: Decodable, Sendable {
     public let scopegroups: InsightScopeGroups
     public let guards: InsightGuards
     public let tablecells: InsightTableCells
+    public let msrefs: InsightMessageRefs
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -906,6 +907,82 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let ticket: Ticket?
     public let line: String
     public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of how one message points at another: permalinks, quotes and replies.
+public struct InsightMessageRefs: Decodable, Sendable {
+    public struct Limits: Decodable, Sendable {
+        public let excerpt: Int
+    }
+    public struct Paths: Decodable, Sendable {
+        public let channel: String
+        public let thread: String
+        public let root: String
+        public let file: String
+        public let latest: String
+    }
+    public struct FileRef: Decodable, Sendable {
+        public let artifact: String
+        public let version: Int?
+    }
+    public struct Links: Decodable, Sendable {
+        public let channel: String?
+        public let thread: String?
+        public let message: String?
+        public let remote: Bool
+        public let foreign: Bool
+        public let bad: Bool
+        public let file: FileRef?
+        public let api: Int?
+    }
+    public struct Excerpt: Decodable, Sendable {
+        public let short: String
+        public let long: Int
+    }
+    public struct Reply: Decodable, Sendable {
+        public let id: String
+        public let thread: String?
+        public let author: String
+        public let authorId: String?
+        public let name: String
+        public let excerpt: String
+        public let media: String?
+        public let deleted: Bool
+        public let plain: String?
+        public let bad: Bool
+        public let none: Bool
+    }
+    public struct Artifact: Decodable, Sendable {
+        public let id: String
+        public let title: String
+    }
+    public struct Local: Decodable, Sendable {
+        public struct Empty: Decodable, Sendable {}
+        public let excerpt: String
+        public let media: String?
+        public let artifacts: [Artifact]?
+        public let bareExcerpt: String
+        public let bareMedia: String?
+        public let none: Empty
+    }
+    public struct Checks: Decodable, Sendable {
+        public let origin: [Bool]
+        public let version: [Int?]
+        public let param: [String?]
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let limits: Limits
+    public let paths: Paths
+    public let links: Links
+    public let keys: [String]
+    public let excerpt: Excerpt
+    public let reply: Reply
+    public let media: [String?]
+    public let local: Local
+    public let checks: Checks
+    public let line: String
 }
 
 /// A host-computed summary of a Markdown table: its columns, its cells, its link sites and its clipboard text.

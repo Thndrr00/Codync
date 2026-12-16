@@ -505,6 +505,54 @@ export interface InsightRoleHolders {
   roles: InsightRoleHolder[]
 }
 
+export interface InsightMessageRefs {
+  headline: string
+  tone: string
+  icon: string
+  limits: { excerpt: number }
+  paths: { channel: string; thread: string; root: string; file: string; latest: string }
+  links: {
+    channel: string | null
+    thread: string | null
+    message: string | null
+    remote: boolean
+    foreign: boolean
+    bad: boolean
+    file: { artifact: string; version: number | null } | null
+    api: number | null
+  }
+  keys: string[]
+  excerpt: { short: string; long: number }
+  reply: {
+    id: string
+    thread: string | null
+    author: string
+    authorId: string | null
+    name: string
+    excerpt: string
+    media: string | null
+    deleted: boolean
+    plain: string | null
+    bad: boolean
+    none: boolean
+  }
+  media: (string | null)[]
+  local: {
+    excerpt: string
+    media: string | null
+    artifacts: { id: string; title: string }[] | null
+    bareExcerpt: string
+    bareMedia: string | null
+    none: Record<string, never>
+  }
+  checks: {
+    origin: boolean[]
+    version: (number | null)[]
+    param: (string | null)[]
+  }
+  line: string
+}
+
 export interface InsightTableCell {
   text: string
   link: boolean
@@ -9362,6 +9410,7 @@ export interface BotInsights {
   scopegroups: InsightScopeGroups
   guards: InsightGuards
   tablecells: InsightTableCells
+  msrefs: InsightMessageRefs
   routines: InsightRoutine[]
   usage: {
     used: number

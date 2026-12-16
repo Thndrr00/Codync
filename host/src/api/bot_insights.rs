@@ -9160,6 +9160,11 @@ fn table_cells_view() -> Value {
     crate::bdots_table_cells::view()
 }
 
+/// How one message points at another: permalinks, quotes and replies.
+fn message_refs_view() -> Value {
+    crate::bdots_message_refs::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9607,6 +9612,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "scopegroups": scope_groups_view(),
         "guards": guards_view(),
         "tablecells": table_cells_view(),
+        "msrefs": message_refs_view(),
         "description": description,
         "model": model,
         "provider": provider,

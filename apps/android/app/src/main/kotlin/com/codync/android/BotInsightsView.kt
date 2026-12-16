@@ -1638,6 +1638,15 @@ import com.codync.android.design.*
                 row { ValueRow("Preview", "${tablecells.limits.preview} · ${tablecells.limits.previewed}") }
                 row { ValueRow("Clipboard", tablecells.tsv.lineSequence().firstOrNull() ?: "—") }
             }
+            val msrefs = insights.msrefs
+            CardSection("Message refs") {
+                row { Text(msrefs.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Link", msrefs.paths.thread) }
+                row { ValueRow("Quote", msrefs.excerpt.short) }
+                row { ValueRow("Reply", "${msrefs.reply.author} ${msrefs.reply.name} · ${msrefs.reply.media ?: "—"}") }
+                row { ValueRow("File", msrefs.paths.file) }
+                row { ValueRow("Keys", "${msrefs.keys.size} · ${msrefs.links.bad}") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

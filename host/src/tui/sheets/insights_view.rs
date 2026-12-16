@@ -1867,6 +1867,16 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let msrefs = &data["msrefs"];
+    if msrefs.is_object() {
+        line(buf, &mut y, tr("Message refs").into_owned(), t.bold.patch(t.panel));
+        let line_text = msrefs["line"].as_str().unwrap_or("");
+        let keys = msrefs["keys"].as_array().map_or(0, Vec::len);
+        let media = msrefs["reply"]["media"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{line_text} - {keys} keys - {media}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

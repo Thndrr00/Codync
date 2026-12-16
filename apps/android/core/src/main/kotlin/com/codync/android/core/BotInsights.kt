@@ -397,6 +397,7 @@ data class BotInsights(
     val scopegroups: InsightScopeGroups = InsightScopeGroups(),
     val guards: InsightGuards = InsightGuards(),
     val tablecells: InsightTableCells = InsightTableCells(),
+    val msrefs: InsightMessageRefs = InsightMessageRefs(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -686,6 +687,65 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of how one message points at another: permalinks, quotes and replies. */
+@Serializable
+data class InsightMessageRefs(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val limits: Limits = Limits(), val paths: Paths = Paths(), val links: Links = Links(),
+    val keys: List<String> = emptyList(), val excerpt: Excerpt = Excerpt(),
+    val reply: Reply = Reply(), val media: List<String?> = emptyList(),
+    val local: Local = Local(), val checks: Checks = Checks(), val line: String = "",
+) {
+    @Serializable
+    data class Limits(val excerpt: Long = 0)
+
+    @Serializable
+    data class Paths(
+        val channel: String = "", val thread: String = "", val root: String = "",
+        val file: String = "", val latest: String = "",
+    )
+
+    @Serializable
+    data class FileRef(val artifact: String = "", val version: Long? = null)
+
+    @Serializable
+    data class Links(
+        val channel: String? = null, val thread: String? = null, val message: String? = null,
+        val remote: Boolean = false, val foreign: Boolean = false, val bad: Boolean = false,
+        val file: FileRef? = null, val api: Long? = null,
+    )
+
+    @Serializable
+    data class Excerpt(val short: String = "", val long: Long = 0)
+
+    @Serializable
+    data class Reply(
+        val id: String = "", val thread: String? = null, val author: String = "",
+        val authorId: String? = null, val name: String = "", val excerpt: String = "",
+        val media: String? = null, val deleted: Boolean = false, val plain: String? = null,
+        val bad: Boolean = false, val none: Boolean = false,
+    )
+
+    @Serializable
+    data class Artifact(val id: String = "", val title: String = "")
+
+    @Serializable
+    data class Local(
+        val excerpt: String = "", val media: String? = null,
+        val artifacts: List<Artifact>? = null, val bareExcerpt: String = "",
+        val bareMedia: String? = null, val none: Empty = Empty(),
+    ) {
+        @Serializable
+        class Empty
+    }
+
+    @Serializable
+    data class Checks(
+        val origin: List<Boolean> = emptyList(), val version: List<Long?> = emptyList(),
+        val param: List<String?> = emptyList(),
+    )
+}
 
 /** A host-computed summary of a Markdown table: its columns, its cells, its link sites and its clipboard text. */
 @Serializable
