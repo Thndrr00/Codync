@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -93,8 +94,6 @@ internal fun withUnreadLine(items: List<ChatItem>, unreadMark: Long?): List<Chat
     return buildList { for (item in items) { if (item === first) add(ChatItem.NewLine("new-${item.id}")); add(item) } }
 }
 
-/** Chat-visible entries plus time separators (gaps over an hour) and author grouping. */
-internal fun chatItems(entries: List<Entry>, pending: List<PendingSend>): List<ChatItem> {
 /** Chat-visible entries plus time separators (gaps over an hour) and author grouping. While the bot is [busy], queued
  *  messages wait above the composer instead ([queuedMessages]); the send each came from doesn't show again either. */
 internal fun chatItems(entries: List<Entry>, pending: List<PendingSend>, busy: Boolean = false): List<ChatItem> {
@@ -296,12 +295,6 @@ internal val Entry.reactions: List<String> get() = (data["reactions"] as? JsonAr
                 messageMenu(context, entry, reply, null, store, quote = { store.quoteMessage(entry, thread) }, forward = forward, speeds = speeds,
                     branch = branch)
             }) { UserText(entry.text) }
-        SendStatusLine(entry.status, state.bots.firstOrNull { it.id == entry.botId }?.status == "working")
-        val quote = entry.replyTo
-        if (entry.text.isNotEmpty() || quote != null) Box(Modifier.clip(RoundedRectangle(18.dp)).background(Palette.bubbleUser)
-            .contextActions(reactions = reactionPick(entry, store), onClick = { focus.clearFocus() }, preview = { SelectionContainer { UserText(entry.text, quote) } }) {
-                messageMenu(context, entry, reply, null)
-            }) { UserText(entry.text, quote) }
         SendStatusLine(entry.status)
     }
 }
@@ -494,6 +487,9 @@ internal val Entry.reactions: List<String> get() = (data["reactions"] as? JsonAr
             Text(text, style = Type.chatFootnote, color = Palette.secondary)
         }
         else -> Text(text, Modifier.fillMaxWidth(), style = Type.chatFootnote, color = Palette.secondary, textAlign = TextAlign.Center)
+    }
+}
+
 /** A line from the computer. `addFallback`, on a failure the bot's fallbacks could have carried, opens them. */
 @Composable private fun NoticeRow(entry: Entry, addFallback: (() -> Unit)?) {
     val text = tr(entry.text)
@@ -514,6 +510,23 @@ internal val Entry.reactions: List<String> get() = (data["reactions"] as? JsonAr
         }
         "agentSwitch" in entry.data -> AgentSwitchLine(text, (entry.data["agentSwitch"] as? JsonObject)?.text("carried"))
         else -> Text(tr(text), Modifier.fillMaxWidth(), style = Type.footnote, color = Palette.secondary, textAlign = TextAlign.Center)
+    }
+}
+
+/** An agent taking over from another, with what it was told folded under the line. */
+@Composable private fun AgentSwitchLine(text: String, carried: String?) {
+    val label: @Composable RowScope.() -> Unit = {
+        Symbol("arrow.turn.down.right", size = 13.dp, tint = Palette.secondary)
+        Spacer(Modifier.width(6.dp))
+        Text(text, Modifier.weight(1f, fill = false), style = Type.footnote, color = Palette.secondary)
+    }
+    var expanded by remember { mutableStateOf(false) }
+    if (carried.isNullOrEmpty()) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, content = label)
+    else Disclosure(expanded, { expanded = !expanded }, Modifier.fillMaxWidth(), label) {
+        SelectionContainer {
+            Text(carried, Modifier.fillMaxWidth().clip(RoundedRectangle(12.dp)).background(Palette.bubbleAgent).padding(12.dp),
+                style = Type.footnote, color = Palette.secondary)
+        }
     }
 }
 

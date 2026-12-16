@@ -51,12 +51,13 @@ internal val AppState.mismatch: VersionMismatch? get() {
         Symbol("arrow.down.circle", size = 22.dp, tint = Palette.warning)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(when (mismatch) {
-                is VersionMismatch.UpdateApp -> "Update this app"
+                is VersionMismatch.UpdateApp, is VersionMismatch.AppFloor -> "Update this app"
                 is VersionMismatch.UpdateHost -> "Update Codync on $host"
             }, style = Type.subheadline.semibold, color = Palette.text)
             when (mismatch) {
                 is VersionMismatch.UpdateApp -> Text("${state.hello?.text("version")?.let { "$host runs Codync $it and" } ?: host} needs this app to be " +
                     "${mismatch.minimum} or newer. Your chats are safe on the computer.", style = Type.footnote, color = Palette.secondary)
+                is VersionMismatch.AppFloor -> Text(mismatch.reason, style = Type.footnote, color = Palette.secondary)
                 is VersionMismatch.UpdateHost -> {
                     val notice = hostUpdateNotice(host, mismatch, state.hello?.text("os"), state.canUpdateHost, state.hostUpdate, now)
                     Text(notice.detail, style = Type.footnote, color = Palette.secondary)

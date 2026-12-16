@@ -78,7 +78,12 @@ class MenuItem(
     val enabled: Boolean = true,
     val children: List<MenuItem>? = null,
     val action: () -> Unit = {},
-)
+    /** Shows [title] as it is, never translated: a name the user gave. */
+    val verbatim: Boolean = false,
+) {
+    /** [title] as the row shows it: through [translate], unless [verbatim]. */
+    fun shownTitle(translate: (String) -> String): String = if (verbatim) title else translate(title)
+}
 
 /** A row of emoji above a message's menu (Slack's quick reactions). */
 class ReactionPick(val emoji: List<String>, val chosen: List<String>, val toggle: (String) -> Unit)
@@ -96,7 +101,7 @@ class ReactionPick(val emoji: List<String>, val chosen: List<String>, val toggle
 }
 
 /** Long-press then move: the row leaves its menu and follows the finger, as iOS list rows reorder. */
-class ContextDrag(val start: () -> Unit, val move: (Float) -> Unit, val end: () -> Unit)
+class ContextDrag(val start: () -> Unit, val move: (Float) -> Unit, val end: () -> Unit, val cancel: (() -> Unit)? = null)
 
 /**
  * Long-press opens the menu under a lifted copy of the content; `reactions` adds the emoji row.
@@ -259,7 +264,7 @@ private val MenuShape = RoundedRectangle(26.dp)
         Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
             if (leading != null) Symbol(leading, size = 21.dp, tint = ink)
         }
-        Text(tr(item.title), Modifier.weight(1f), style = if (bold) Type.body.semibold else Type.body, color = ink)
+        Text(item.shownTitle { text -> tr(text) }, Modifier.weight(1f), style = if (bold) Type.body.semibold else Type.body, color = ink)
         if (item.children != null) Symbol("chevron.right", size = 16.dp, tint = Palette.secondary)
     }
 }

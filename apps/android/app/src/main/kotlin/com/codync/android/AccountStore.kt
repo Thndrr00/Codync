@@ -12,6 +12,51 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import kotlinx.serialization.json.JsonObject
 
+/** Everything the account screens render about the active account context. */
+data class AccountContext(
+    val contextId: String = "local",
+    val generation: Int = 0,
+    val account: AccountState = AccountState(),
+    val computers: List<Computer> = emptyList(),
+    /** The account's computers as Codync Cloud lists them. */
+    val cloudComputers: List<CloudComputer> = emptyList(),
+    /** Access requests waiting for approval on account computers, by computer ID. */
+    val access: Map<String, AccessTicket> = emptyMap(),
+    /** Account computers an access request is being sent to. */
+    val asking: Set<String> = emptySet(),
+    /** The request each computer was approved through most recently. */
+    val approvedAccess: Map<String, String> = emptyMap(),
+    val lastComputerId: String? = null,
+    val shortcutLeadComputer: String? = null,
+    val tasks: Boolean = true,
+    val setupComplete: Boolean = false,
+    val withoutAccount: Boolean = false,
+    val loading: Boolean = true,
+    val cloudLoaded: Boolean = false,
+    val removedChat: Boolean = false,
+    val busy: Set<String> = emptySet(),
+    val failedAction: String? = null,
+    val error: String? = null,
+    val appFloor: String? = null,
+    /** The account's Codync Cloud computers and whether it may have them; null until asked. */
+    val cloudOffer: CloudOffer? = null,
+    /** Codync Cloud sheets open over the account. */
+    val cloudSheets: Int = 0,
+    /** Computers → Codync Cloud's card is on screen. */
+    val cloudCardShown: Boolean = false,
+    /** First run: a cloud computer was made from setup and setup waits for it. */
+    val startedCloud: Boolean = false,
+    /** Cloud computers setup was left waiting for with Back. */
+    val passedCloud: Set<String> = emptySet(),
+) {
+    /** The computer the Usage sheet and widget show: the last active one, else the first. */
+    val currentComputerId: String? get() = lastComputerId?.takeIf { it in computers.map { computer -> computer.id } }
+        ?: computers.firstOrNull()?.id
+
+    /** Codync Cloud runs this account computer: its provider, region and whether it's asleep. */
+    internal fun cloudOf(computerId: String?): CloudPlacement? = cloudComputers.firstOrNull { it.computerId == computerId }?.cloud
+}
+
 /**
  * The ViewModel the UI talks to (iOS `AccountStore`): the active account, its computers with one
  * [AppStore] each, and the one writer of [AccountContext]. This file holds the account context's
@@ -43,7 +88,7 @@ class AccountStore(application: Application) : AndroidViewModel(application) {
     /** Every computer's state, by computer ID. */
     @OptIn(ExperimentalCoroutinesApi::class)
     val computerStates: StateFlow<Map<String, AppState>> = mutableStores.flatMapLatest { stores ->
-        if (stores.isEmpty()) flowOf(emptyMap()) else combine(stores.map { it.state }) { states -> states.associateBy { it.computer.id } }
+        if (stores.isEmpty()) flowOf(emptyMap()) else combine(stores.map { it.state }) { states -> states.associateBy { it.computer?.id.orEmpty() } }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
     internal var foreground = false
     internal var widgetOwner: WidgetOwner? = null
@@ -54,11 +99,6 @@ class AccountStore(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             withContext(Dispatchers.IO) { PushPreferences.splitSwitch(getApplication()) }
             transitions.withLock { loadContext(null) }
-            launch {
-                try { NativeAccounts.signInForDevelopment(getApplication()) }
-                catch (cancelled: CancellationException) { throw cancelled }
-                catch (error: Exception) { mutableState.update { it.copy(error = "Couldn't sign in to the test account: ${error.message}") } }
-            }
             NativeAccounts.observe(viewModelScope) { account ->
                 mutableState.update { it.copy(account = account) }
                 if (account.ready) transitions.withLock {

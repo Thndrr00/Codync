@@ -10,6 +10,7 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import kotlinx.serialization.json.*
 
@@ -18,9 +19,12 @@ import kotlinx.serialization.json.*
  * the account context's lifecycle (load, retire), the mirror refresh and the helpers every feature
  * uses; the features themselves are `AppStore` extensions in the `AppStore*.kt` files beside it.
  */
-class AppStore(application: Application) : AndroidViewModel(application) {
+class AppStore(application: Application, injectedLocal: LocalStore? = null, injectedComputer: Computer? = null,
+    injectedContextId: String = "local", injectedGeneration: Int = 0, injectedParent: Job? = null,
+    saveComputer: suspend (Computer) -> Unit = {}, opened: (AppStore) -> Unit = {},
+    usageRead: suspend (AppStore) -> Unit = {}) : AndroidViewModel(application) {
     internal val activityOwnerId: String = UUID.randomUUID().toString()
-    internal var local = LocalStore(application)
+    internal var local = injectedLocal ?: LocalStore(application)
     private var contextJob = SupervisorJob(viewModelScope.coroutineContext[Job])
     internal var contextScope = CoroutineScope(contextJob + Dispatchers.Main.immediate)
     internal val transitions = Mutex()
@@ -41,7 +45,9 @@ class AppStore(application: Application) : AndroidViewModel(application) {
     internal val shareRequests = java.util.concurrent.atomic.AtomicInteger()
     internal var attachments = AttachmentFiles(application, local.directory)
     internal val downloadLocks = ConcurrentHashMap<String, Mutex>()
-    internal val mutableState = MutableStateFlow(AppState())
+    internal val mutableState = MutableStateFlow(if (injectedComputer != null) AppState(
+        computers = listOf(injectedComputer), contextId = injectedContextId,
+        generation = injectedGeneration, loading = false) else AppState())
     val state = mutableState.asStateFlow()
     internal var database: MirrorDatabase? = null
     internal var draftBook: DraftBook? = null
@@ -67,12 +73,18 @@ class AppStore(application: Application) : AndroidViewModel(application) {
     /** The message sent from here last: its row in the queue scrolls into view ([QueuedMessages]). */
     internal var lastSentNonce: String? = null
     internal val actions = mutableMapOf<String, Job>()
-    /** The bots as the mirror last had them; the state shows them with [pendingSectionMoves] laid over (`withMoves`). */
+    /** What the account asks when this computer's mirror or chat changes. */
+    internal var saveComputer: suspend (Computer) -> Unit = saveComputer
+    internal var opened: (AppStore) -> Unit = opened
+    internal var usageRead: suspend (AppStore) -> Unit = usageRead
+    /** The paired computer's id, for the account's map of stores. */
+    val id: String get() = state.value.computer?.id.orEmpty()
+    /** The bots as the mirror last had them. */
     internal var mirrorBots: List<Bot> = emptyList()
-    /** Section moves shown but not answered yet, oldest first. */
-    internal val pendingSectionMoves = mutableListOf<SectionMove>()
     /** Queued messages taken back here, by the `rev` they had; the state leaves them out until a newer one (`withRemovals`). */
     internal val pendingRemovals = mutableMapOf<String, Long>()
+    /** The agents' order waiting to go to the host (`setUsageOrder`). */
+    internal val usageOrders = Channel<List<String>>(Channel.CONFLATED)
     internal var pluginsRefreshAgain = false
     internal var messageSpeech: MessageSpeech? = null
     internal var widgetOwner: WidgetOwner? = null
@@ -80,7 +92,8 @@ class AppStore(application: Application) : AndroidViewModel(application) {
     internal var rewoundFor: String? = null
 
     init {
-        viewModelScope.launch {
+        // An account-owned store already has its computer, context and mirror path: don't load them again.
+        if (injectedComputer == null) viewModelScope.launch {
             withContext(Dispatchers.IO) { PushPreferences.splitSwitch(getApplication()) }
             transitions.withLock { loadContext(null) }
             NativeAccounts.observe(viewModelScope) { account ->
@@ -172,7 +185,7 @@ class AppStore(application: Application) : AndroidViewModel(application) {
         connectionJob = null; graceJob = null
         actions.clear(); sends.clear(); downloadLocks.clear()
         // A cancelled section move never heard back: it would lie over the next mirror for good.
-        pendingSectionMoves.clear(); mirrorBots = emptyList()
+        mirrorBots = emptyList()
         pendingRemovals.clear()
         pluginsRefreshAgain = false
         rewoundFor = null
@@ -205,7 +218,7 @@ class AppStore(application: Application) : AndroidViewModel(application) {
             database = MirrorDatabase(getApplication(), local.directory, computer.id)
             database?.recoverInterrupted()
             val snapshot = requireNotNull(database).snapshot()
-            val restored = book.recover(snapshot)
+            val restored = book.recover(snapshot.pending.map { it.nonce }.toSet())
             savedDrafts = restored.associateBy { it.lane }
             mutableState.update { it.copy(drafts = restored.associateBy { draft -> draft.lane }) }
             attachments.retainPending(snapshot.pending.flatMap { it.files } + restored.flatMap { it.files })
@@ -222,12 +235,10 @@ class AppStore(application: Application) : AndroidViewModel(application) {
         withContext(Dispatchers.IO) { retired.forEach(attachments::discard) }
         // Like iOS, a screen state this app can't read is a host without remote screen.
         val screen = snapshot.screen?.let { runCatching { ScreenState.decode(it) }.getOrNull() }
-        val visible = snapshot.entries.visibleEntries()
-        mutableState.update { current -> current.copy(bots = snapshot.bots, entries = visible,
-            pending = snapshot.pending, usage = snapshot.usage, screen = screen, mirrorRevision = snapshot.rev,
         mirrorBots = snapshot.bots
-        mutableState.update { current -> current.copy(bots = withMoves(snapshot.bots, pendingSectionMoves), entries = withRemovals(snapshot.entries, pendingRemovals),
-            pending = snapshot.pending, usage = snapshot.usage, screen = screen, mirrorRevision = snapshot.rev, icons = snapshot.icons,
+        mutableState.update { current -> current.copy(bots = snapshot.bots,
+            entries = withRemovals(snapshot.entries.visibleEntries(), pendingRemovals),
+            pending = snapshot.pending, usage = snapshot.usage, screen = screen, mirrorRevision = snapshot.rev,
             selectedBot = current.selectedBot?.takeIf { id -> snapshot.bots.any { it.id == id } }) }
         if (voiceBinding != null && snapshot.bots.none { it.id == voiceBinding?.botId && !it.deleted }) endVoice("Voice chat ended because its bot was removed.")
         if (PushPreferences.tasks(getApplication())) {
@@ -290,6 +301,45 @@ class AppStore(application: Application) : AndroidViewModel(application) {
                 }
         }
     }
+
+    /** Deleting the account or starting over: the computer drops this device. Best effort, three seconds at most. */
+    internal suspend fun forgetDevice() {
+        val link = channel?.takeIf { it.state.value is LinkState.Ready } ?: return
+        withTimeoutOrNull(3_000) {
+            for (method in listOf("forgetDevice", "unregisterDevice")) try { link.call(method); return@withTimeoutOrNull }
+                catch (error: CancellationException) { throw error }
+                catch (_: Exception) { }
+        }
+    }
+
+    /** Opens this computer's mirror and, in the foreground, its link (iOS `BotStore.open`). */
+    internal suspend fun open() {
+        openMirror()
+        if (foreground) connect()
+    }
+
+    /** Outgoing files no queued message or draft needs anymore. */
+    internal fun pendingFiles(): List<OutgoingFile> =
+        state.value.pending.flatMap { it.files } + state.value.drafts.values.flatMap { it.files }
+
+    /** The account tells this computer's store what Codync Cloud says about it (iOS `BotStore.setAccountView`). */
+    internal fun setAccountView(cloud: CloudPlacement?, appFloor: String?) {
+        mutableState.update { it.copy(cloudHosting = cloud, appFloor = appFloor) }
+    }
+
+    /** A renamed cloud computer's new name reaches the paired computer too. */
+    internal fun setHostName(name: String) {
+        mutableState.update { current ->
+            val computer = current.computer ?: return@update current
+            current.copy(computers = current.computers.map { if (it.id == computer.id) it.copy(name = name) else it })
+        }
+    }
+
+    /** Closes this computer's link when the account forgets it. */
+    internal suspend fun retire() = retireContext(Retirement.Computer)
+
+    /** Closes the link from outside a coroutine (the account's `onCleared`). */
+    internal fun close(scope: CoroutineScope) { scope.launch { retireContext(Retirement.Computer) } }
 
     override fun onCleared() {
         state.value.voice?.id?.let { VoiceService.stop(getApplication(), it) }

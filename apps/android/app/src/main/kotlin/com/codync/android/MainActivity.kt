@@ -188,4 +188,5 @@ internal object AccountImages {
     }
     @Synchronized fun close(images: ImageLoader) { images.shutdown(); if (current === images) current = null }
     @Synchronized fun retire() { current?.shutdown(); current = null }
+    fun cacheDir(context: android.content.Context, referenceId: String) = File(context.cacheDir, "codync-images-$referenceId")
 }

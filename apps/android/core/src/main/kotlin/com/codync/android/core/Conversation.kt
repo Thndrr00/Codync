@@ -138,7 +138,7 @@ private fun isVideoName(name: String) = name.substringAfterLast('.', "").lowerca
 private val CONTROLS = setOf(Character.CONTROL, Character.FORMAT)
 
 @Serializable
-enum class SendStatus { Sending, Waiting, Delivering, Failed }
+enum class SendStatus { Sending, Waiting, Delivering, Failed, Held }
 
 @Serializable
 data class PendingSend(
