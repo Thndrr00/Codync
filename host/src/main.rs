@@ -170,6 +170,7 @@ mod bdots_github;
 mod bdots_global_defaults;
 mod bdots_greeting;
 mod bdots_groups;
+mod bdots_guards;
 mod bdots_handoffs;
 mod bdots_health;
 mod bdots_history;

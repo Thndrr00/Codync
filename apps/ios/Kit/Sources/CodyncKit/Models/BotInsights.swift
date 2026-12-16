@@ -392,6 +392,7 @@ public struct BotInsights: Decodable, Sendable {
     public let recents: InsightRecents
     public let msglength: InsightMessageLength
     public let scopegroups: InsightScopeGroups
+    public let guards: InsightGuards
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -904,6 +905,89 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let ticket: Ticket?
     public let line: String
     public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of safe redirects and links, invitations, and where a sign-in leads.
+public struct InsightGuards: Decodable, Sendable {
+    public struct Limits: Decodable, Sendable {
+        public let proofChars: Int
+        public let access: String
+        public let invitation: String
+        public let mail: String
+        public let mailParam: String
+    }
+    public struct Redirects: Decodable, Sendable {
+        public let ok: String?
+        public let plain: String?
+        public let open: String?
+        public let decoded: String?
+        public let control: String?
+        public let backslash: String?
+        public let none: String?
+        public let web: String?
+        public let http: String?
+        public let bad: String?
+        public let empty: String?
+    }
+    public struct Proofs: Decodable, Sendable {
+        public let mail: String?
+        public let token: String?
+        public let short: String?
+        public let bad: String?
+        public let none: String?
+    }
+    public struct Headers: Decodable, Sendable {
+        public let early: [[String]]
+        public let none: [[String]]
+        public let state: String?
+        public let stateNone: String?
+    }
+    public struct SignIn: Decodable, Sendable {
+        public let kind: String
+        public let value: String
+    }
+    public struct Signin: Decodable, Sendable {
+        public let path: String
+        public let email: String
+        public let invite: SignIn?
+        public let connect: SignIn?
+        public let create: SignIn?
+        public let authorize: SignIn?
+        public let none: SignIn?
+        public let empty: SignIn?
+        public let encoded: String
+    }
+    public struct Landing: Decodable, Sendable {
+        public let kind: String
+        public let orgId: String?
+        public let token: String?
+    }
+    public struct Workspaces: Decodable, Sendable {
+        public let joining: String?
+        public let setUp: String?
+        public let landing: Landing
+        public let studying: Landing
+        public let alone: Landing
+        public let first: String?
+        public let member: String?
+        public let none: Bool
+    }
+    public struct Checks: Decodable, Sendable {
+        public let settingUp: [Bool]
+        public let ready: [String]
+        public let unsafe: [Bool]
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let limits: Limits
+    public let redirects: Redirects
+    public let proofs: Proofs
+    public let headers: Headers
+    public let signin: Signin
+    public let workspaces: Workspaces
+    public let checks: Checks
+    public let line: String
 }
 
 /// A host-computed summary of an agent's permissions: the scope groups, their rows and the profile's summary.

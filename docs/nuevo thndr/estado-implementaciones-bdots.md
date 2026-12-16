@@ -706,6 +706,19 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Guardas de agentes-chat (27 adiciones + UI en 4 clientes)
+
+`bdots_guards.rs` añade 18 helpers, 5 constantes y 4 tipos adaptados de `lib/guards.ts` de **agentes-chat** (Apache 2.0):
+entradas seguras, invitaciones y inicio de sesión. Solo redirecciones relativas al mismo sitio (sin redirección abierta a otro
+host); solo direcciones http(s), los únicos enlaces que las apps abren de lo que escribieron agentes o personas; la forma de
+la prueba del correo de una invitación y de un token de acceso anticipado (43 caracteres base64url); las cabeceras por las
+que viaja un token de acceso anticipado, y el valor que un inicio de sesión con proveedor guarda en su estado; la página de
+inicio de sesión que vuelve a un sitio, con la dirección que la página anterior ya conocía; a dónde lleva un inicio de
+sesión (una invitación, conectar una IA, crear un agente, autorizar una app); un espacio creado y aún sin configurar; la
+invitación que abre quien no tiene ningún espacio configurado en vez de crear uno; a dónde manda `/` a alguien con sesión; y
+la pertenencia para una ruta de organización. Reutiliza `bdots_auth_return::percent_decode`, `is_https`, `is_http` y
+`query_param`. El endpoint `botInsights` añade el campo `guards`; la sección «Guardas» se muestra en los cuatro clientes.
+
 ## Permisos de agente de agentes-chat (30 adiciones + UI en 4 clientes)
 
 `bdots_scopes.rs` añade 19 helpers, 2 constantes y 9 tipos adaptados de `lib/scopes.ts` de **agentes-chat** (Apache 2.0):

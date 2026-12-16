@@ -505,6 +505,56 @@ export interface InsightRoleHolders {
   roles: InsightRoleHolder[]
 }
 
+export interface InsightSignIn {
+  kind: string
+  value: string
+}
+
+export interface InsightGuards {
+  headline: string
+  tone: string
+  icon: string
+  limits: { proofChars: number; access: string; invitation: string; mail: string; mailParam: string }
+  redirects: {
+    ok: string | null
+    plain: string | null
+    open: string | null
+    decoded: string | null
+    control: string | null
+    backslash: string | null
+    none: string | null
+    web: string | null
+    http: string | null
+    bad: string | null
+    empty: string | null
+  }
+  proofs: { mail: string | null; token: string | null; short: string | null; bad: string | null; none: string | null }
+  headers: { early: [string, string][]; none: [string, string][]; state: string | null; stateNone: string | null }
+  signin: {
+    path: string
+    email: string
+    invite: InsightSignIn | null
+    connect: InsightSignIn | null
+    create: InsightSignIn | null
+    authorize: InsightSignIn | null
+    none: InsightSignIn | null
+    empty: InsightSignIn | null
+    encoded: string
+  }
+  workspaces: {
+    joining: string | null
+    setUp: string | null
+    landing: { kind: string; orgId?: string; token?: string }
+    studying: { kind: string; orgId?: string; token?: string }
+    alone: { kind: string; orgId?: string; token?: string }
+    first: string | null
+    member: string | null
+    none: boolean
+  }
+  checks: { settingUp: boolean[]; ready: string[]; unsafe: boolean[] }
+  line: string
+}
+
 export interface InsightScopeGroups {
   headline: string
   tone: string
@@ -9287,6 +9337,7 @@ export interface BotInsights {
   recents: InsightRecents
   msglength: InsightMessageLength
   scopegroups: InsightScopeGroups
+  guards: InsightGuards
   routines: InsightRoutine[]
   usage: {
     used: number

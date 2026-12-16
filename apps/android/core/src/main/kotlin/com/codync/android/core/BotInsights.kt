@@ -395,6 +395,7 @@ data class BotInsights(
     val recents: InsightRecents = InsightRecents(),
     val msglength: InsightMessageLength = InsightMessageLength(),
     val scopegroups: InsightScopeGroups = InsightScopeGroups(),
+    val guards: InsightGuards = InsightGuards(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -684,6 +685,68 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of safe redirects and links, invitations, and where a sign-in leads. */
+@Serializable
+data class InsightGuards(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val limits: Limits = Limits(), val redirects: Redirects = Redirects(),
+    val proofs: Proofs = Proofs(), val headers: Headers = Headers(),
+    val signin: Signin = Signin(), val workspaces: Workspaces = Workspaces(),
+    val checks: Checks = Checks(), val line: String = "",
+) {
+    @Serializable
+    data class Limits(
+        val proofChars: Long = 0, val access: String = "", val invitation: String = "",
+        val mail: String = "", val mailParam: String = "",
+    )
+
+    @Serializable
+    data class Redirects(
+        val ok: String? = null, val plain: String? = null, val open: String? = null,
+        val decoded: String? = null, val control: String? = null, val backslash: String? = null,
+        val none: String? = null, val web: String? = null, val http: String? = null,
+        val bad: String? = null, val empty: String? = null,
+    )
+
+    @Serializable
+    data class Proofs(
+        val mail: String? = null, val token: String? = null, val short: String? = null,
+        val bad: String? = null, val none: String? = null,
+    )
+
+    @Serializable
+    data class Headers(
+        val early: List<List<String>> = emptyList(), val none: List<List<String>> = emptyList(),
+        val state: String? = null, val stateNone: String? = null,
+    )
+
+    @Serializable
+    data class SignIn(val kind: String = "", val value: String = "")
+
+    @Serializable
+    data class Signin(
+        val path: String = "", val email: String = "", val invite: SignIn? = null,
+        val connect: SignIn? = null, val create: SignIn? = null, val authorize: SignIn? = null,
+        val none: SignIn? = null, val empty: SignIn? = null, val encoded: String = "",
+    )
+
+    @Serializable
+    data class Landing(val kind: String = "", val orgId: String? = null, val token: String? = null)
+
+    @Serializable
+    data class Workspaces(
+        val joining: String? = null, val setUp: String? = null, val landing: Landing = Landing(),
+        val studying: Landing = Landing(), val alone: Landing = Landing(),
+        val first: String? = null, val member: String? = null, val none: Boolean = false,
+    )
+
+    @Serializable
+    data class Checks(
+        val settingUp: List<Boolean> = emptyList(), val ready: List<String> = emptyList(),
+        val unsafe: List<Boolean> = emptyList(),
+    )
+}
 
 /** A host-computed summary of an agent's permissions: the scope groups, their rows and the profile's summary. */
 @Serializable

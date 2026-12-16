@@ -9150,6 +9150,11 @@ fn scope_groups_view() -> Value {
     crate::bdots_scopes::view()
 }
 
+/// Safe redirects and links, invitations, and where a sign-in leads.
+fn guards_view() -> Value {
+    crate::bdots_guards::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9595,6 +9600,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "recents": recents_view(),
         "msglength": message_length_view(),
         "scopegroups": scope_groups_view(),
+        "guards": guards_view(),
         "description": description,
         "model": model,
         "provider": provider,

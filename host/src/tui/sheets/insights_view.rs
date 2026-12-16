@@ -1847,6 +1847,16 @@ pub fn draw(buf: &mut Buffer, area: Rect, app: &App, i: &Insights) {
         y += 1;
     }
 
+    let guards = &data["guards"];
+    if guards.is_object() {
+        line(buf, &mut y, tr("Guards").into_owned(), t.bold.patch(t.panel));
+        let line_text = guards["line"].as_str().unwrap_or("");
+        let chars = guards["limits"]["proofChars"].as_u64().unwrap_or(0);
+        let landing = guards["workspaces"]["landing"]["kind"].as_str().unwrap_or("");
+        line(buf, &mut y, format!("{line_text} - {chars} chars - {landing}"), t.text.patch(t.panel));
+        y += 1;
+    }
+
     let powerlid = &data["powerlid"];
     if powerlid.is_object() {
         line(buf, &mut y, tr("Power").into_owned(), t.bold.patch(t.panel));

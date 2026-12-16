@@ -1619,6 +1619,16 @@ import com.codync.android.design.*
                 row { ValueRow("Brands", scopegroups.brands.joinToString(" · ")) }
                 row { ValueRow("Grant", scopegroups.keys.grant) }
             }
+            val guards = insights.guards
+            CardSection("Guards") {
+                row { Text(guards.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Redirect", guards.redirects.ok ?: "—") }
+                row { ValueRow("Refused", listOf(guards.redirects.open, guards.redirects.control, guards.redirects.backslash).count { it != null }.toString()) }
+                row { ValueRow("Sign in", guards.signin.path) }
+                row { ValueRow("Leads", guards.signin.invite?.let { "${it.kind} ${it.value}" } ?: "—") }
+                row { ValueRow("Workspace", "${guards.workspaces.landing.kind} · ${guards.workspaces.joining ?: "—"}") }
+                row { ValueRow("Proofs", "${guards.limits.proofChars} · ${if (guards.proofs.token != null) "valid" else "none"}") }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }
