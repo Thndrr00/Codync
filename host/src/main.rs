@@ -296,6 +296,7 @@ mod bdots_recents;
 mod bdots_release_pick;
 mod bdots_reminders;
 mod bdots_reply_policy;
+mod bdots_retries;
 mod bdots_review;
 mod bdots_right_hand;
 mod bdots_roles;

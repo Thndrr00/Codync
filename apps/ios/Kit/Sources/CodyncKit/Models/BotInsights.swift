@@ -395,6 +395,7 @@ public struct BotInsights: Decodable, Sendable {
     public let guards: InsightGuards
     public let tablecells: InsightTableCells
     public let msrefs: InsightMessageRefs
+    public let retries: InsightRetries
     public let routines: [InsightRoutine]
     public let usage: InsightUsage
     public let skills: InsightSkills
@@ -907,6 +908,47 @@ public struct InsightLinkAdmission: Decodable, Sendable {
     public let ticket: Ticket?
     public let line: String
     public let summary: [InsightSummaryRow]
+}
+
+/// A host-computed summary of how long to wait before trying again: reconnect steps, busy retries and the pacer.
+public struct InsightRetries: Decodable, Sendable {
+    public struct Limits: Decodable, Sendable {
+        public let base: Int
+        public let cap: Int
+        public let healthy: Int
+        public let busy: Int
+        public let restart: Int
+        public let delayCap: Int
+    }
+    public struct Reasons: Decodable, Sendable {
+        public let reason: String
+        public let from: Int?
+        public let cap: Int?
+        public let none: Int?
+        public let missing: Int?
+    }
+    public struct Pacer: Decodable, Sendable {
+        public let first: Bool
+        public let second: Bool
+        public let queued: Bool
+        public let released: Bool
+        public let after: Bool
+        public let unknown: Bool
+    }
+    public let headline: String
+    public let tone: String
+    public let icon: String
+    public let limits: Limits
+    public let steps: [Int]
+    public let delays: [Int]
+    public let hints: [Int]
+    public let reasons: Reasons
+    public let kinds: [String]
+    public let retry: [Bool?]
+    public let waits: [Int]
+    public let healthy: [Bool]
+    public let pacer: Pacer
+    public let line: String
 }
 
 /// A host-computed summary of how one message points at another: permalinks, quotes and replies.

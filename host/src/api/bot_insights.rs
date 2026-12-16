@@ -9165,6 +9165,11 @@ fn message_refs_view() -> Value {
     crate::bdots_message_refs::view()
 }
 
+/// How long to wait before trying again: reconnect steps, busy retries and the pacer.
+fn retries_view() -> Value {
+    crate::bdots_retries::view()
+}
+
 fn bot_key(id: &str) -> String {
     id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
@@ -9613,6 +9618,7 @@ pub(super) fn read(hub: &Arc<Hub>, bot: &str) -> Result<Value> {
         "guards": guards_view(),
         "tablecells": table_cells_view(),
         "msrefs": message_refs_view(),
+        "retries": retries_view(),
         "description": description,
         "model": model,
         "provider": provider,

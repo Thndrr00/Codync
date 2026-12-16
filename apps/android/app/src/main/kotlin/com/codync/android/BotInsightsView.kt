@@ -1647,6 +1647,15 @@ import com.codync.android.design.*
                 row { ValueRow("File", msrefs.paths.file) }
                 row { ValueRow("Keys", "${msrefs.keys.size} · ${msrefs.links.bad}") }
             }
+            val retries = insights.retries
+            CardSection("Retries") {
+                row { Text(retries.headline, style = Type.subheadline.semibold, color = Palette.text) }
+                row { ValueRow("Steps", retries.steps.joinToString(" · ")) }
+                row { ValueRow("Tries", "${retries.limits.busy} · ${retries.limits.restart}") }
+                row { ValueRow("Reason", retries.reasons.reason) }
+                row { ValueRow("Wait", "${retries.waits.joinToString(" · ")} ms") }
+                row { ValueRow("Kinds", retries.kinds.joinToString(" · ")) }
+            }
             val powerlid = insights.powerlid
             CardSection("Power") {
                 row { Text(powerlid.headline, style = Type.subheadline.semibold, color = Palette.text) }

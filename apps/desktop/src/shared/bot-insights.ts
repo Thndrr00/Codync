@@ -505,6 +505,29 @@ export interface InsightRoleHolders {
   roles: InsightRoleHolder[]
 }
 
+export interface InsightRetries {
+  headline: string
+  tone: string
+  icon: string
+  limits: { base: number; cap: number; healthy: number; busy: number; restart: number; delayCap: number }
+  steps: number[]
+  delays: number[]
+  hints: number[]
+  reasons: {
+    reason: string
+    from: number | null
+    cap: number | null
+    none: number | null
+    missing: number | null
+  }
+  kinds: string[]
+  retry: (boolean | null)[]
+  waits: number[]
+  healthy: boolean[]
+  pacer: { first: boolean; second: boolean; queued: boolean; released: boolean; after: boolean; unknown: boolean }
+  line: string
+}
+
 export interface InsightMessageRefs {
   headline: string
   tone: string
@@ -9411,6 +9434,7 @@ export interface BotInsights {
   guards: InsightGuards
   tablecells: InsightTableCells
   msrefs: InsightMessageRefs
+  retries: InsightRetries
   routines: InsightRoutine[]
   usage: {
     used: number

@@ -810,6 +810,10 @@ struct BotInsightsSection: View {
                     Text(msrefs.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("Link")): \(msrefs.paths.thread) · \(L10n.tr("Quote")) \(msrefs.excerpt.short)").font(.footnote).foregroundStyle(Palette.secondary)
                     Text("\(L10n.tr("Reply")): \(msrefs.reply.author) \(msrefs.reply.name) · \(msrefs.reply.media ?? "—") · \(L10n.tr("File")) \(msrefs.paths.file)").font(.footnote).foregroundStyle(Palette.tertiary)
+                    let retries = insights.retries
+                    Text(retries.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text("\(L10n.tr("Steps")): \(retries.steps.map(String.init).joined(separator: " · ")) · \(L10n.tr("Tries")) \(retries.limits.busy) / \(retries.limits.restart)").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(L10n.tr("Reason")): \(retries.reasons.reason) · \(L10n.tr("Wait")) \(retries.waits.map(String.init).joined(separator: " · ")) ms").font(.footnote).foregroundStyle(Palette.tertiary)
                     let powerlid = insights.powerlid
                     Text(powerlid.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text("\(L10n.tr("State")): \(powerlid.state)").font(.footnote).foregroundStyle(Palette.secondary)

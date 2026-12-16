@@ -706,6 +706,19 @@ carácter), una URL de descarga con o sin sesión según el origen (reutiliza `b
 página de un PDF hasta 15 MB, el PDF local y su ruta decodificada (reutiliza `percent_decode`), y el paso de página.
 El endpoint `botInsights` añade el campo `fileview`; la sección «File cards» se muestra en los cuatro clientes.
 
+## Reintentos de agentes-chat (25 adiciones + UI en 4 clientes)
+
+`bdots_retries.rs` añade 16 helpers, 6 constantes y 3 tipos adaptados de `lib/backoff.ts`, `lib/busy-retry.ts` y `lib/pace.ts`
+de **agentes-chat** (Apache 2.0): cuánto esperar antes de reintentar. Las esperas de reconexión que comparten todos los
+sockets largos al servidor: pasos exponenciales con jitter completo, para que los clientes que una caída dejó juntos se
+repartan por todo el paso en vez de volver en ola; cuánto debe durar arriba una conexión para que su siguiente caída empiece
+de cero; la espera tras pedirla un servidor como mínimo (nunca antes, y repartida por otro tanto); un motivo de cierre que
+pide una espera, leído de vuelta y limitado; la negativa de un servidor sobrecargado (503 `server_busy`) y la respuesta
+propia de un reinicio (un error de red, o un 502, 503 o 504 de un proxy sin código nuestro), y cuántos intentos permite cada
+uno; la espera antes de que vuelva una lectura (el `Retry-After` del servidor, o si no el doble hasta medio minuto); y un
+pacer por clave: correr ya, luego como mucho una vez por hueco, y las llamadas dentro del hueco son una corrida más al
+terminar. El endpoint `botInsights` añade el campo `retries`; la sección «Reintentos» se muestra en los cuatro clientes.
+
 ## Referencias entre mensajes de agentes-chat (24 adiciones + UI en 4 clientes)
 
 `bdots_message_refs.rs` añade 16 helpers, 1 constante y 7 tipos adaptados de `lib/reply.ts` y `lib/message-links.ts` con

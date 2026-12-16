@@ -398,6 +398,7 @@ data class BotInsights(
     val guards: InsightGuards = InsightGuards(),
     val tablecells: InsightTableCells = InsightTableCells(),
     val msrefs: InsightMessageRefs = InsightMessageRefs(),
+    val retries: InsightRetries = InsightRetries(),
     val routines: List<InsightRoutine> = emptyList(),
     val usage: InsightUsage = InsightUsage(),
     val skills: InsightSkills = InsightSkills(),
@@ -687,6 +688,35 @@ data class InsightLinkAdmission(
     val refused: Boolean = false, val full: Boolean = false, val admitLine: String = "",
     val line: String = "", val summary: List<InsightSummaryRow> = emptyList(),
 )
+
+/** A host-computed summary of how long to wait before trying again: reconnect steps, busy retries and the pacer. */
+@Serializable
+data class InsightRetries(
+    val headline: String = "", val tone: String = "", val icon: String = "",
+    val limits: Limits = Limits(), val steps: List<Long> = emptyList(), val delays: List<Long> = emptyList(),
+    val hints: List<Long> = emptyList(), val reasons: Reasons = Reasons(),
+    val kinds: List<String> = emptyList(), val retry: List<Boolean?> = emptyList(),
+    val waits: List<Long> = emptyList(), val healthy: List<Boolean> = emptyList(),
+    val pacer: Pacer = Pacer(), val line: String = "",
+) {
+    @Serializable
+    data class Limits(
+        val base: Long = 0, val cap: Long = 0, val healthy: Long = 0,
+        val busy: Long = 0, val restart: Long = 0, val delayCap: Long = 0,
+    )
+
+    @Serializable
+    data class Reasons(
+        val reason: String = "", val from: Long? = null, val cap: Long? = null,
+        val none: Long? = null, val missing: Long? = null,
+    )
+
+    @Serializable
+    data class Pacer(
+        val first: Boolean = false, val second: Boolean = false, val queued: Boolean = false,
+        val released: Boolean = false, val after: Boolean = false, val unknown: Boolean = false,
+    )
+}
 
 /** A host-computed summary of how one message points at another: permalinks, quotes and replies. */
 @Serializable
